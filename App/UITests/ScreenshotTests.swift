@@ -31,6 +31,15 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["joost"].waitForExistence(timeout: 15), "mate's drinks missing")
         snap("08-home-populated")
 
+        // The end of the glass row: the baby bottle is the tenth glass, so it
+        // only shows after the row has been swiped (swipe on a glass cell, not
+        // the screen: the feed below is its own scroll view).
+        let bottle = app.buttons["home.drink.babymilk"]
+        for _ in 0..<4 where !(bottle.exists && bottle.isHittable) { log.swipeLeft() }
+        snap("08j-glass-row-end")
+        if app.buttons["home.drink.whisky"].exists { app.buttons["home.drink.whisky"].swipeRight() }
+        if log.exists { log.swipeRight() }
+
         // The view-once photo (functions emulator serves getPhotoOnce). The seed
         // photo has a border, diagonals and a disc: any scaling is visible.
         // View-once means once: the light run uses it up, the dark run finds the
