@@ -26,5 +26,6 @@ describe("beerPushCopy", () => {
     expect(beerPushCopy({ ownerUid: "u", ownerName: "PubDates", hasPhoto: true, drink: "pint", place: "Café De Zon" }))
       .toEqual({ title: "PubDates is having a pint 🍺 at Café De Zon", body: "They added a photo. You get one look." });
     expect(beerPushCopy({ ownerUid: "u", ownerName: "Tim", hasPhoto: false }).title).toBe("Tim is having a pils 🍺");
+    expect(beerPushCopy({ ownerUid: "u", ownerName: "Tim", hasPhoto: false, drink: "babymilk" }).title).toBe("Tim is having a bottle of baby milk 🍼");
   });
 });

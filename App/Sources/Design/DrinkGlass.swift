@@ -72,7 +72,7 @@ struct DrinkGlassView: View {
 
 // MARK: - Picker
 
-/// The hero of Home: seven glasses, "empty-ish", one tap each, in the canonical
+/// The hero of Home: ten glasses, "empty-ish", one tap each, in the canonical
 /// `DrinkKind` order — the row never reshuffles, so the glass you reach for is
 /// always in the same place. Tapping pours the glass full over `Theme.pour` and
 /// hands the kind to `onPick` — which in Home opens the camera, since every drink
@@ -261,7 +261,7 @@ struct DrinkPickerView<Accessory: View>: View {
 }
 
 /// Convenience for the common case (no accessory cell): the previews and any
-/// caller that just wants the seven glasses.
+/// caller that just wants the ten glasses.
 extension DrinkPickerView where Accessory == EmptyView {
     init(
         selected: Binding<DrinkKind?>,
@@ -344,7 +344,7 @@ extension DrinkKind {
     var hasHead: Bool {
         switch self {
         case .pils, .pint, .stein, .special, .stout: return true
-        case .wine, .bubbles, .cocktail, .whisky: return false
+        case .wine, .bubbles, .cocktail, .whisky, .babymilk: return false
         }
     }
     /// Head thickness as a fraction of the glass height.
@@ -452,6 +452,7 @@ private enum DrinkGlassGeometry {
         case .bubbles: return 0.42
         case .cocktail: return 0.64
         case .whisky: return 0.62
+        case .babymilk: return 0.50       // a slim bottle, teat on top
         }
     }
 
@@ -468,6 +469,7 @@ private enum DrinkGlassGeometry {
         case .bubbles: return (0.03, 0.57)
         case .cocktail: return (0.06, 0.52)
         case .whisky: return (0.42, 0.97)
+        case .babymilk: return (0.30, 0.97)  // the body; collar and teat sit above
         }
     }
 
@@ -586,6 +588,17 @@ private enum DrinkGlassGeometry {
             path.addLine(to: p(0.25, 0.97, rect))
             path.addQuadCurve(to: p(0.16, 0.90, rect), control: p(0.16, 0.97, rect))
             path.closeSubpath()
+        case .babymilk:
+            // Feeding bottle: a straight body on a rounded base. The collar
+            // and teat are decoration above it (see `decorationPath`), so the
+            // milk never climbs into the teat.
+            path.move(to: p(0.14, 0.30, rect))
+            path.addLine(to: p(0.86, 0.30, rect))
+            path.addLine(to: p(0.86, 0.88, rect))
+            path.addQuadCurve(to: p(0.76, 0.97, rect), control: p(0.86, 0.97, rect))
+            path.addLine(to: p(0.24, 0.97, rect))
+            path.addQuadCurve(to: p(0.14, 0.88, rect), control: p(0.14, 0.97, rect))
+            path.closeSubpath()
         }
         return path
     }
@@ -611,6 +624,22 @@ private enum DrinkGlassGeometry {
             addStem(&path, in: rect, top: 0.56, halfWidth: 0.055, footWidth: 0.66, footY: 0.94)
         case .cocktail:
             addStem(&path, in: rect, top: 0.50, halfWidth: 0.030, footWidth: 0.44, footY: 0.94)
+        case .babymilk:
+            // Collar: a ring narrower than the shoulders, standing on the body.
+            path.move(to: p(0.22, 0.30, rect))
+            path.addLine(to: p(0.22, 0.21, rect))
+            path.addLine(to: p(0.78, 0.21, rect))
+            path.addLine(to: p(0.78, 0.30, rect))
+            // Teat: a dome on the collar.
+            path.move(to: p(0.36, 0.21, rect))
+            path.addCurve(to: p(0.64, 0.21, rect),
+                          control1: p(0.38, 0.02, rect), control2: p(0.62, 0.02, rect))
+            // Measuring ticks down the left wall: at 44 pt they are what say
+            // "baby bottle" rather than "jar with a lid".
+            for y in [0.45, 0.58, 0.71, 0.84] as [CGFloat] {
+                path.move(to: p(0.14, y, rect))
+                path.addLine(to: p(0.28, y, rect))
+            }
         }
         return path
     }
@@ -650,6 +679,7 @@ private enum DrinkGlassPalette {
         case .bubbles: return bubbles
         case .cocktail: return cocktail
         case .whisky: return whisky
+        case .babymilk: return milk
         }
     }
 
@@ -667,7 +697,9 @@ private enum DrinkGlassPalette {
     static let cocktail = paired(light: (0.60, 0.81, 0.56), dark: (0.66, 0.87, 0.62))
     /// Caramel.
     static let whisky = paired(light: (0.74, 0.44, 0.11), dark: (0.85, 0.54, 0.18))
-    /// Cola brown.
+    /// Warm milk white: a touch warmer than the foam, so a full bottle does not
+    /// read as the head of a beer, and still visible on a white ground.
+    static let milk = paired(light: (0.96, 0.94, 0.88), dark: (0.92, 0.90, 0.84))
     /// The head: cream rather than pure white, so it reads on both grounds.
     static let foam = paired(light: (0.99, 0.98, 0.94), dark: (0.94, 0.92, 0.87))
 

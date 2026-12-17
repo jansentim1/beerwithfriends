@@ -46,7 +46,7 @@ crews, never a personal score. Since 2026-10-15 nothing ranks by how much anyone
   review), Photo viewer (view once), Mates (requests, list, search, QR, invite), Map (mates'
   drinks at the bar's position, opt-in), Settings (profile, change username, privacy toggle,
   blocked users, sign out, delete account).
-- Drinks: seven kinds (pils, special, wine, bubbles, cocktail, whisky, soft) drawn as vector
+- Drinks: ten kinds (pils, pint, stein, special, stout, wine, bubbles, cocktail, whisky, baby milk) drawn as vector
   glasses that fill on tap and empty in 15 minutes.
 - Feed rows: owner, relative time, photo chip (sealed / seen / none), cheers pill.
 - Photos: camera only, JPEG ≤ 1080 px, 24 h, view once per friend, screenshot receipts.

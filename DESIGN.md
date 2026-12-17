@@ -28,8 +28,8 @@ colors:
   liquid-cocktail-dark: "#A8DE9E"
   liquid-whisky: "#BD701C"
   liquid-whisky-dark: "#D98A2E"
-  liquid-soft: "#472617"
-  liquid-soft-dark: "#8F5736"
+  liquid-milk: "#F5F0E0"
+  liquid-milk-dark: "#EBE6D6"
   foam: "#FCFAF0"
   foam-dark: "#F0EBDE"
 typography:
@@ -209,6 +209,7 @@ Content colours: each drink is an explicit, scheme-aware liquid, lifted in dark 
 - **Stein** (`pint-amber`): the house pils in a straight mug, the one glass whose decoration is a handle beside the body rather than a stem under it.
 - **Pint** (`liquid-pint`): copper, a shade deeper than the house pils, in a nonic glass (straight sides, a bulge a hand's width down).
 - **Stout** (`liquid-stout`): near-black with a red cast in a waisted tulip pint, under a head half again as thick as the other beers' (0.12 of the glass against 0.07).
+- **Baby milk** (`liquid-milk`, `liquid-milk-dark`): warm milk white in a feeding bottle; collar, teat and four measuring ticks stroked only, the milk stays in the body.
 - **Foam** (`foam`, `foam-dark`): cream rather than pure white, the head on a pils or a special beer, so it reads on both grounds.
 - **Glass outline** (`glass-outline`, `glass-outline-dark`): the system label colour at 55%, stroked at 2.8% of the glass height (2 pt at 72 pt, 1.2 pt at 44 pt), round caps and joins. **Glass body** (`glass-body`, `glass-body-dark`): label at 5%, the fill of the empty cavity.
 
@@ -223,7 +224,7 @@ Content colours: each drink is an explicit, scheme-aware liquid, lifted in dark 
 ### Named Rules
 **The Fill-Or-Ink Rule.** Pint Amber is a fill; Amber Ink is a word. Any amber that carries text or a glyph on a light background uses `amber-ink`, never `pint-amber` (2.3:1 on white). Settings tints its list with `amber-ink` and its toggle with `pint-amber` for exactly this reason. If a control has amber on both sides, the label is Stout Ink.
 
-**The Content Colour Rule.** Colour beyond amber lives only inside a drawn glass. Burgundy, gold, green, caramel and cola are liquids; they never become a badge, a chart, a tint or a second accent. The pils liquid is the accent, which is what makes the row read as one family.
+**The Content Colour Rule.** Colour beyond amber lives only inside a drawn glass. Burgundy, gold, green, caramel and milk white are liquids; they never become a badge, a chart, a tint or a second accent. The pils liquid is the accent, which is what makes the row read as one family.
 
 **The Wash Ceiling Rule.** Amber Ink on Amber Wash clears WCAG AA at 4.6:1 with thin headroom. Do not darken the wash, lighten the ink, or stack a wash on a wash; when a state needs more presence, step up to a filled pill with Stout Ink.
 
@@ -304,7 +305,7 @@ The object the whole app is built around: never an image, always drawn, so it ca
 - **Accessibility:** decorative by itself; the containing row carries the label ("Tim is having Wine, glass 60 percent").
 
 ### Glass row (`DrinkPickerView`, signature)
-Nine glasses in canonical order — the beers first, small to dark (pils, pint, stein, special beer, stout), then wine, bubbles, cocktail, whisky — one tap each, in a horizontal `ScrollView` with view-aligned paging.
+Ten glasses in canonical order — the beers first, small to dark (pils, pint, stein, special beer, stout), then wine, bubbles, cocktail, whisky, and last the baby bottle, the one without alcohol — one tap each, in a horizontal `ScrollView` with view-aligned paging.
 - **Cell:** glass over a caption, 66 pt minimum width, 6/2 pt padding, plain button style (the glass is the button, no tint on top). The last picked kind sits on a 12 pt Amber Wash tile with its caption in Amber Ink; other captions are secondary.
 - **Tap:** `.success` haptic, the glass pours full on `pour`, the kind is handed off, and the glass then stays full, emptying with the drink over fifteen minutes. Taps within a minute of a log shake the glass instead (warning haptic). While a photo uploads the whole row dims to 50%.
 - **Accessory:** the camera cell wears the same vertical chrome (6 pt inside, 4 pt on the scroll view) so "Photo" shares the captions' baseline. In the build it is pinned outside the scroll so it never leaves the first viewport.

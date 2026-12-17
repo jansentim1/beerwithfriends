@@ -17,6 +17,7 @@ export type BeerDoc = { ownerUid: string; ownerName: string; hasPhoto: boolean; 
 const drinkPhrase: Record<string, string> = {
   pils: "a pils 🍺", pint: "a pint 🍺", stein: "a stein 🍻", special: "a special beer 🍻", stout: "a stout 🍺",
   wine: "a glass of wine 🍷", bubbles: "bubbles 🥂", cocktail: "a cocktail 🍸", whisky: "a whisky 🥃",
+  babymilk: "a bottle of baby milk 🍼",
 };
 
 export async function fanoutBeerCreated(db: Firestore, push: Pusher, beerId: string, beer: BeerDoc) {

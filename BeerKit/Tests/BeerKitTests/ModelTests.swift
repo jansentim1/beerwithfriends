@@ -3,6 +3,20 @@ import Testing
 @testable import BeerKit
 
 @Suite struct ModelTests {
+    @Test func everyDrinkKindHasCopyAndRoundTrips() throws {
+        #expect(DrinkKind.allCases.count == 10)
+        #expect(DrinkKind.allCases.last == .babymilk)
+        for kind in DrinkKind.allCases {
+            #expect(!kind.label.isEmpty)
+            #expect(!kind.emoji.isEmpty)
+            #expect(kind.pushPhrase.hasPrefix("a ") || kind == .bubbles)
+            let data = try JSONEncoder().encode(kind)
+            #expect(try JSONDecoder().decode(DrinkKind.self, from: data) == kind)
+        }
+        // The wire value is what firestore.rules pins.
+        #expect(DrinkKind.babymilk.rawValue == "babymilk")
+        #expect(DrinkKind.babymilk.pushPhrase == "a bottle of baby milk")
+    }
     @Test func beerLogRoundTripsJSON() throws {
         let log = BeerLog(id: "b1", ownerUid: "u1", ownerName: "Tim",
                           createdAt: Date(timeIntervalSince1970: 1000),

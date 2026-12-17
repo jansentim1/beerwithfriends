@@ -192,7 +192,9 @@ public enum DrinkKind: String, Codable, CaseIterable, Sendable {
     // Beers first, in the order you'd meet them at a bar: the small one, the
     // big one, the interesting one, the dark one. Gijs, 2026-09-17: "je kan
     // pils, speciaal bier, maar geen pint, of stout".
-    case pils, pint, stein, special, stout, wine, bubbles, cocktail, whisky
+    // Last, the one without alcohol: the bottle for whoever is on baby duty
+    // (Tim, 2026-12-17: "een flesje babymelk als drankje").
+    case pils, pint, stein, special, stout, wine, bubbles, cocktail, whisky, babymilk
 
     public var label: String {
         switch self {
@@ -205,6 +207,7 @@ public enum DrinkKind: String, Codable, CaseIterable, Sendable {
         case .bubbles: return "Bubbles"
         case .cocktail: return "Cocktail"
         case .whisky: return "Whisky"
+        case .babymilk: return "Baby milk"
         }
     }
     public var emoji: String {
@@ -218,6 +221,7 @@ public enum DrinkKind: String, Codable, CaseIterable, Sendable {
         case .bubbles: return "🥂"
         case .cocktail: return "🍸"
         case .whisky: return "🥃"
+        case .babymilk: return "🍼"
         }
     }
     /// "Tim is having a pils 🍺" / "Tim is having a glass of wine 🍷"
@@ -232,6 +236,7 @@ public enum DrinkKind: String, Codable, CaseIterable, Sendable {
         case .bubbles: return "bubbles"
         case .cocktail: return "a cocktail"
         case .whisky: return "a whisky"
+        case .babymilk: return "a bottle of baby milk"
         }
     }
 }

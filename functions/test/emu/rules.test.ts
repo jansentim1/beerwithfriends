@@ -117,6 +117,7 @@ describe("firestore rules: beers", () => {
   it("beer create: drink enum and place coordinate (only with a place)", async () => {
     const me = fs("owner");
     await assertSucceeds(setDoc(doc(me, "beers/bd1"), { ...validBeer("owner"), drink: "wine" }));
+    await assertSucceeds(setDoc(doc(me, "beers/bd6"), { ...validBeer("owner"), drink: "babymilk" }));
     await assertFails(setDoc(doc(me, "beers/bd2"), { ...validBeer("owner"), drink: "absinthe" }));
     await assertSucceeds(setDoc(doc(me, "beers/bd3"), { ...validBeer("owner"), place: "Café De Zon", placeCoordinate: new GeoPoint(52.37, 4.895) }));
     await assertFails(setDoc(doc(me, "beers/bd4"), { ...validBeer("owner"), placeCoordinate: new GeoPoint(52.37, 4.895) })); // no place
