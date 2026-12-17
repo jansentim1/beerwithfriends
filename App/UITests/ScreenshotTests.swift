@@ -34,11 +34,15 @@ final class ScreenshotTests: XCTestCase {
         // The end of the glass row: the baby bottle is the tenth glass, so it
         // only shows after the row has been swiped (swipe on a glass cell, not
         // the screen: the feed below is its own scroll view).
+        // Each swipe scrolls the glass it started on out of view, so every
+        // swipe starts on whichever glass is on screen at that moment.
         let bottle = app.buttons["home.drink.babymilk"]
-        for _ in 0..<4 where !(bottle.exists && bottle.isHittable) { log.swipeLeft() }
+        let glasses = app.buttons.matching(NSPredicate(format: "identifier == 'home.log' OR identifier BEGINSWITH 'home.drink.'"))
+        for _ in 0..<6 where !(bottle.exists && bottle.isHittable) {
+            guard let visible = glasses.allElementsBoundByIndex.last(where: { $0.isHittable }) else { break }
+            visible.swipeLeft()
+        }
         snap("08j-glass-row-end")
-        if app.buttons["home.drink.whisky"].exists { app.buttons["home.drink.whisky"].swipeRight() }
-        if log.exists { log.swipeRight() }
 
         // The view-once photo (functions emulator serves getPhotoOnce). The seed
         // photo has a border, diagonals and a disc: any scaling is visible.
