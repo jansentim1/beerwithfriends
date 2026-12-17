@@ -21,12 +21,12 @@ const PROJECT = process.env.RIG_PROJECT ?? "demo-pubdates";
 initializeApp({ projectId: PROJECT, storageBucket: `${PROJECT}.appspot.com` });
 const auth = getAuth(); const db = getFirestore();
 
-async function user(email, username) {
+async function user(email, username, displayName = username) {
   const u = await auth.createUser({ email, password: "pubdates1", emailVerified: true }).catch(async (e) => {
     if (e.code === "auth/email-already-exists") return auth.getUserByEmail(email);
     throw e;
   });
-  await db.doc(`users/${u.uid}`).set({ usernameLower: username, displayName: username, beerCount: 0, createdAt: Timestamp.now() });
+  await db.doc(`users/${u.uid}`).set({ usernameLower: username, displayName, beerCount: 0, createdAt: Timestamp.now() });
   await db.doc(`usernames/${username}`).set({ uid: u.uid });
   return u.uid;
 }
@@ -39,7 +39,10 @@ const menno = await user("menno@test.local", "menno");
 // In De Kroeg, but deliberately NOT one of tim's mates: the group's one-tap
 // "add everyone as mates" needs someone left to ask.
 const sander = await user("sander@test.local", "sander");
-for (const mate of [joost, menno]) {
+// On baby duty in Amsterdam-Noord: the one mate with the bottle (Tim, 2026-12-17:
+// "mila tequilla as example with the baby bottle ... location in amsterdam noord").
+const mila = await user("mila@test.local", "milatequilla", "Mila Tequilla");
+for (const mate of [joost, menno, mila]) {
   await db.doc(`friendships/${tim}/friends/${mate}`).set({ since: Timestamp.now() });
   await db.doc(`friendships/${mate}/friends/${tim}`).set({ since: Timestamp.now() });
 }
@@ -67,6 +70,10 @@ await mk("seed-wine", joost, "joost", "wine", 4, {
   replies: { [tim]: "🔥" }, replyNames: { [tim]: "Tim" },
 });
 await mk("seed-pils", menno, "menno", "pils", 40, { place: "Amsterdam", placeCoordinate: new GeoPoint(52.373, 4.9), replies: { [tim]: "🏃" }, replyNames: { [tim]: "Tim" } });
+await mk("seed-milk", mila, "Mila Tequilla", "babymilk", 2, {
+  place: "Amsterdam-Noord", placeCoordinate: new GeoPoint(52.397, 4.912),
+  cheersCount: 1, cheersBy: { [tim]: "Tim" },
+});
 await mk("seed-mine", tim, "tim", "special", 9, {
   cheersCount: 2, cheersBy: { [joost]: "Joost", [menno]: "Menno" },
   replies: { [menno]: "kom janne", [joost]: "😂" },
@@ -74,7 +81,7 @@ await mk("seed-mine", tim, "tim", "special", 9, {
 });
 
 const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-const usernames = { [tim]: "tim", [joost]: "joost", [menno]: "menno", [sander]: "sander" };
+const usernames = { [tim]: "tim", [joost]: "joost", [menno]: "menno", [sander]: "sander", [mila]: "milatequilla" };
 // `members` is [uid, todayCount, totalCount, minutesAgoOut] per person: the
 // detail sheet ranks people by who went out first (todayFirstAt), so a member
 // with a drink today needs the stamp; minutesAgoOut is null for one not out.
