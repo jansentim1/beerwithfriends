@@ -43,7 +43,7 @@ jobs:
         run: |
           java -version 2>&1 | head -1
           npm ci --prefix functions --silent && npm --prefix functions run build
-          npx -y firebase-tools@latest emulators:start --only auth,firestore,storage,functions --project demo-pubdates > emulators.log 2>&1 &
+          npx -y firebase-tools@15.29.0 emulators:start --only auth,firestore,storage,functions --project demo-pubdates > emulators.log 2>&1 &
           # Every port the seed and the app touch, storage and functions
           # included — storage comes up last and the seed uploads to it.
           for i in $(seq 1 90); do
