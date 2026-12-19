@@ -139,7 +139,7 @@ service cloud.firestore {
       // hasOnly also keeps clients from `noPush`, the flag on the review
       // mate's server-written drinks that skips the push fanout.
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['ownerUid','ownerName','createdAt','expiresAt','hasPhoto','photoPath','cheersCount','place','placeCoordinate','drink','caption'])
+        && request.resource.data.keys().hasOnly(['ownerUid','ownerName','createdAt','expiresAt','hasPhoto','photoPath','cheersCount','place','placeCoordinate','drink','caption','variant'])
         // Optional caption, drawn onto the photo and kept as text for VoiceOver.
         && (!('caption' in request.resource.data)
           || (request.resource.data.caption is string
@@ -153,9 +153,14 @@ service cloud.firestore {
         // Optional coordinate of that place (the bar's, never the person's); only with a place.
         && (!('placeCoordinate' in request.resource.data)
           || ('place' in request.resource.data && request.resource.data.placeCoordinate is latlng))
-        // What is in the glass; missing means pils.
+        // What is in the glass; missing means pils. `drink` is the ten-value
+        // glass apps from before families draw; `variant` the exact drink
+        // (BeerKit DrinkCatalog, functions/src/drinks.ts: a test keeps the
+        // three lists the same).
         && (!('drink' in request.resource.data)
           || request.resource.data.drink in ['pils','pint','stein','special','stout','wine','bubbles','cocktail','whisky','babymilk'])
+        && (!('variant' in request.resource.data)
+          || request.resource.data.variant in ['pils','witbier','blond','tripel','ipa','stout','special','pint','stein','red','white','rose','orange','bubbles','wine','whisky','rum','gin','jenever','cognac','cocktail','spritz','gintonic','mojito','margarita','shot','tequila','sambuca','vodka','jagermeister','babymilk','water','cola'])
         && request.resource.data.ownerUid == me()
         && request.resource.data.ownerName is string
         && request.resource.data.ownerName.size() >= 1

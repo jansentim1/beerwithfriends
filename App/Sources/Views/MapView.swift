@@ -118,7 +118,7 @@ struct MapView: View {
                 }
                 .overlay {
                     // The glass drains with the beer, exactly as in the feed.
-                    DrinkGlassView(kind: newest.drink, level: newest.fillLevel(now: Date()), size: 38)
+                    DrinkGlassView(drink: newest.served, level: newest.fillLevel(now: Date()), size: 38)
                 }
                 .overlay(alignment: .topTrailing) {
                     if cluster.beers.count > 1 {
@@ -234,7 +234,7 @@ struct MapView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
                     .font(.headline)
-                Text(beer.drink.label)
+                Text(beer.served.label)
                     .font(.subheadline)
                 if let place = beer.place, !place.isEmpty {
                     Text("📍 \(place)")
@@ -261,12 +261,12 @@ struct MapView: View {
     /// drawn glass, not an abstract bar — the same object the feed shows.
     private func glass(for beer: BeerLog) -> some View {
         let level = beer.fillLevel(now: Date())
-        return DrinkGlassView(kind: beer.drink, level: level, size: 32)
+        return DrinkGlassView(drink: beer.served, level: level, size: 32)
             .accessibilityHidden(true)
     }
 
     private func calloutAccessibilityLabel(for beer: BeerLog, name: String) -> String {
-        var parts = [name, beer.drink.label]
+        var parts = [name, beer.served.label]
         if let place = beer.place, !place.isEmpty { parts.append("at \(place)") }
         parts.append(beer.createdAt.formatted(.relative(presentation: .named)))
         parts.append("glass \(Int((beer.fillLevel(now: Date()) * 100).rounded())) percent full")
@@ -431,9 +431,9 @@ struct MapView: View {
             default: who = "\(names[0]) and \(names.count - 1) more"
             }
             if let place = newest.place, !place.isEmpty {
-                return "\(who), \(newest.drink.label) at \(place)"
+                return "\(who), \(newest.served.label) at \(place)"
             }
-            return "\(who), \(newest.drink.label)"
+            return "\(who), \(newest.served.label)"
         }
     }
 

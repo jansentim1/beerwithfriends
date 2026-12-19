@@ -165,7 +165,7 @@ public final class HomeViewModel: ObservableObject {
     /// drink as-is (normalized) with no coordinate, and the location lookup is
     /// skipped entirely.
     @discardableResult
-    public func logBeer(photoJPEG: Data?, drink: DrinkKind = .pils, caption: String? = nil,
+    public func logBeer(photoJPEG: Data?, drink: Drink = DrinkCatalog.default, caption: String? = nil,
                         typedPlace: String? = nil, myUid: String? = nil) async -> Bool {
         if let myUid, cooldownRemaining(myUid: myUid) > 0 { return false }
         if photoJPEG != nil {

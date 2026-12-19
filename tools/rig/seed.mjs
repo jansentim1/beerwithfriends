@@ -62,7 +62,11 @@ const mk = async (id, owner, ownerName, drink, minutesAgo, extra) => {
   });
 };
 await getStorage().bucket().file("photos/seed-wine.jpg").save(jpeg, { contentType: "image/jpeg" });
+// Since families (1.0.6) a doc names the exact drink in `variant` next to the
+// old ten-value `drink`; Joost's is a red, Mila's a shot of tequila (the
+// tumbler is what a pre-families app draws for a shot glass).
 await mk("seed-wine", joost, "joost", "wine", 4, {
+  variant: "red",
   hasPhoto: true, photoPath: "photos/seed-wine.jpg", place: "Café De Zon",
   placeCoordinate: new GeoPoint(52.37, 4.895), cheersCount: 2,
   // Who cheersed, for the reactions sheet (server-written in production).
@@ -70,7 +74,8 @@ await mk("seed-wine", joost, "joost", "wine", 4, {
   replies: { [tim]: "🔥" }, replyNames: { [tim]: "Tim" },
 });
 await mk("seed-pils", menno, "menno", "pils", 40, { place: "Amsterdam", placeCoordinate: new GeoPoint(52.373, 4.9), replies: { [tim]: "🏃" }, replyNames: { [tim]: "Tim" } });
-await mk("seed-milk", mila, "Mila Tequilla", "babymilk", 2, {
+await mk("seed-milk", mila, "Mila Tequilla", "whisky", 2, {
+  variant: "tequila",
   place: "Amsterdam-Noord", placeCoordinate: new GeoPoint(52.397, 4.912),
   cheersCount: 1, cheersBy: { [tim]: "Tim" },
 });

@@ -20,11 +20,12 @@ final class FakeBeerService: BeerServicing, @unchecked Sendable {
     var feedContinuation: AsyncThrowingStream<[BeerLog], Error>.Continuation?
     var nextId = 0
 
-    func newBeerLog(hasPhoto: Bool, drink: DrinkKind) -> BeerLog {
+    func newBeerLog(hasPhoto: Bool, drink: Drink) -> BeerLog {
         nextId += 1
         let now = Date(timeIntervalSince1970: 500 + Double(nextId))
         return BeerLog(id: "new\(nextId)", ownerUid: "me", ownerName: "Me", createdAt: now,
-                       expiresAt: BeerLog.expiry(from: now), hasPhoto: hasPhoto, drink: drink)
+                       expiresAt: BeerLog.expiry(from: now), hasPhoto: hasPhoto, drink: drink.legacyKind,
+                       variant: drink.id)
     }
     func logBeer(_ beer: BeerLog, photoJPEG: Data?) async throws {
         logged.append((beer, photoJPEG))
@@ -327,13 +328,13 @@ final class FakePlaces: PlaceProviding, @unchecked Sendable {
         let svc = FakeBeerService()
         var clock = Date(timeIntervalSince1970: 500)
         let vm = HomeViewModel(service: svc, now: { clock })
-        #expect(await vm.logBeer(photoJPEG: nil, drink: .pils, myUid: "me"))
+        #expect(await vm.logBeer(photoJPEG: nil, drink: DrinkCatalog.legacy(.pils), myUid: "me"))
         #expect(vm.cooldownRemaining(myUid: "me") > 0)
-        #expect(await vm.logBeer(photoJPEG: nil, drink: .wine, myUid: "me") == false)
+        #expect(await vm.logBeer(photoJPEG: nil, drink: DrinkCatalog.legacy(.wine), myUid: "me") == false)
         #expect(svc.logged.count == 1)
         clock = clock.addingTimeInterval(61)
         #expect(vm.cooldownRemaining(myUid: "me") == 0)
-        #expect(await vm.logBeer(photoJPEG: nil, drink: .wine, myUid: "me"))
+        #expect(await vm.logBeer(photoJPEG: nil, drink: DrinkCatalog.legacy(.wine), myUid: "me"))
         #expect(svc.logged.count == 2)
     }
     @Test @MainActor func latestOwnDrinkIgnoresMates() async {
@@ -352,9 +353,13 @@ final class FakePlaces: PlaceProviding, @unchecked Sendable {
     @Test @MainActor func logCarriesTheChosenDrink() async {
         let svc = FakeBeerService()
         let vm = HomeViewModel(service: svc, now: { Date(timeIntervalSince1970: 500) })
-        await vm.logBeer(photoJPEG: nil, drink: .wine)
-        #expect(svc.logged.first?.0.drink == .wine)
-        #expect(vm.feed.first?.drink == .wine)
+        let witbier = DrinkCatalog.drink(id: "witbier")!
+        await vm.logBeer(photoJPEG: nil, drink: witbier)
+        // Both fields go out: the exact drink, and the old-style glass for
+        // apps from before families (a witbier stands in as a pils).
+        #expect(svc.logged.first?.0.variant == "witbier")
+        #expect(svc.logged.first?.0.drink == .pils)
+        #expect(vm.feed.first?.served == witbier)
     }
     @Test func glassEmptiesInFifteenMinutes() {
         let t0 = Date(timeIntervalSince1970: 0)

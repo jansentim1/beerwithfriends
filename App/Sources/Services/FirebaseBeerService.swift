@@ -24,11 +24,13 @@ final class FirebaseBeerService: BeerServicing, @unchecked Sendable {
 
     // MARK: - Log a beer
 
-    func newBeerLog(hasPhoto: Bool, drink: DrinkKind) -> BeerLog {
+    func newBeerLog(hasPhoto: Bool, drink: Drink) -> BeerLog {
         let now = Date()
+        // Both fields: the exact drink, and the old-style glass an app from
+        // before families draws for it.
         return BeerLog(id: UUID().uuidString.lowercased(), ownerUid: uid, ownerName: ownerName,
                        createdAt: now, expiresAt: BeerLog.expiry(from: now), hasPhoto: hasPhoto,
-                       drink: drink)
+                       drink: drink.legacyKind, variant: drink.id)
     }
 
     /// Photo (if any) is uploaded to `photos/{beerId}.jpg` BEFORE the doc is
@@ -56,6 +58,7 @@ final class FirebaseBeerService: BeerServicing, @unchecked Sendable {
             "cheersCount": 0,
         ]
         data["drink"] = beer.drink.rawValue
+        if let variant = beer.variant { data["variant"] = variant }
         // Text as well as pixels: VoiceOver needs it, nothing else reads it.
         if let caption = beer.caption, !caption.isEmpty {
             data["caption"] = String(caption.prefix(Caption.maxLength))
@@ -157,7 +160,8 @@ final class FirebaseBeerService: BeerServicing, @unchecked Sendable {
             // Server-written names for the reactions sheet; absent on old docs.
             cheersBy: data["cheersBy"] as? [String: String] ?? [:],
             replyNames: data["replyNames"] as? [String: String] ?? [:],
-            caption: data["caption"] as? String
+            caption: data["caption"] as? String,
+            variant: data["variant"] as? String
         )
     }
 

@@ -17,6 +17,71 @@ import Testing
         #expect(DrinkKind.babymilk.rawValue == "babymilk")
         #expect(DrinkKind.babymilk.pushPhrase == "a bottle of baby milk")
     }
+    @Test func catalogueCoversEveryFamilyAndEveryOldGlass() {
+        // Six families across, each with at least two drinks to swipe between.
+        for family in DrinkFamily.allCases {
+            #expect(DrinkCatalog.drinks(in: family).count >= 2, "\(family)")
+            #expect(DrinkCatalog.drinks(in: family).allSatisfy { $0.family == family })
+        }
+        // No two drinks share an id, and every id is a plain lowercase word.
+        #expect(Set(DrinkCatalog.ids).count == DrinkCatalog.ids.count)
+        for drink in DrinkCatalog.all {
+            #expect(drink.id.range(of: "^[a-z]{2,20}$", options: .regularExpression) != nil, "\(drink.id)")
+            #expect(!drink.label.isEmpty)
+            #expect(drink.pushPhrase.hasPrefix("a ") || drink.pushPhrase.hasPrefix("an ") || drink.id == "bubbles", "\(drink.id)")
+            #expect(drink.hasHead == (drink.family == .beer))
+        }
+        // Every old `drink` value is a catalogue id, so old docs still name a drink.
+        for kind in DrinkKind.allCases {
+            #expect(DrinkCatalog.legacy(kind).id == kind.rawValue)
+            #expect(DrinkCatalog.legacy(kind).label == kind.label)
+        }
+        #expect(DrinkCatalog.drink(id: "wine")?.inPicker == false)
+        #expect(DrinkCatalog.first(in: .beer).id == "pils")
+        #expect(DrinkCatalog.first(in: .zero).id == "babymilk")
+        #expect(DrinkCatalog.drink(id: "stout")?.family == .beer)
+    }
+
+    @Test func servedResolvesVariantFirstThenTheOldGlass() {
+        let base = BeerLog(id: "b", ownerUid: "u", ownerName: "Tim", createdAt: Date(), expiresAt: Date(), hasPhoto: false)
+        var b = base
+        b.drink = .pils; b.variant = "witbier"
+        #expect(b.served.id == "witbier")
+        // A variant this app does not know yet: the writer's stand-in glass wins.
+        b.variant = "mead"
+        #expect(b.served.id == "pils")
+        b.variant = nil; b.drink = .wine
+        #expect(b.served.label == "Wine")
+        // Every new shape writes an old glass an older app can draw.
+        for drink in DrinkCatalog.all {
+            #expect(DrinkKind.allCases.contains(drink.legacyKind))
+        }
+        #expect(DrinkCatalog.drink(id: "tequila")?.legacyKind == .whisky)
+        #expect(DrinkCatalog.drink(id: "witbier")?.legacyKind == .pils)
+    }
+
+    /// The three lists that must agree: the catalogue here, the `variant`
+    /// enum in firestore.rules and the phrase table in functions/src/drinks.ts.
+    @Test func catalogueIdsMatchRulesAndFunctions() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let rules = try String(contentsOf: root.appendingPathComponent("firestore.rules"), encoding: .utf8)
+        let functions = try String(contentsOf: root.appendingPathComponent("functions/src/drinks.ts"), encoding: .utf8)
+        func quoted(_ text: String, after marker: String) -> [String] {
+            guard let range = text.range(of: marker) else { return [] }
+            let tail = text[range.upperBound...]
+            guard let close = tail.firstIndex(of: "]") else { return [] }
+            return tail[..<close].split(separator: ",").map {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "'\""))
+            }.filter { !$0.isEmpty }
+        }
+        let rulesIds = quoted(rules, after: "request.resource.data.variant in [")
+        let functionIds = quoted(functions, after: "export const DRINK_IDS = [")
+        #expect(rulesIds.count == DrinkCatalog.ids.count)
+        #expect(Set(rulesIds) == Set(DrinkCatalog.ids), "rules: \(Set(DrinkCatalog.ids).symmetricDifference(rulesIds))")
+        #expect(functionIds == DrinkCatalog.ids, "functions: \(Set(DrinkCatalog.ids).symmetricDifference(functionIds))")
+    }
+
     @Test func beerLogRoundTripsJSON() throws {
         let log = BeerLog(id: "b1", ownerUid: "u1", ownerName: "Tim",
                           createdAt: Date(timeIntervalSince1970: 1000),

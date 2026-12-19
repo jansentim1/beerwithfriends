@@ -1,6 +1,6 @@
 ---
 name: PubDates
-description: A row of drawn glasses; tap one and your mates hear it; each glass empties in 15 minutes, the row stays until you have seen it, then two hours.
+description: One big drawn glass, swiped through families of drinks; tap it and your mates hear it; each glass empties in 15 minutes, the row stays until you have seen it, then two hours.
 colors:
   pint-amber: "#E68A00"
   pint-amber-dark: "#FFA733"
@@ -30,6 +30,24 @@ colors:
   liquid-whisky-dark: "#D98A2E"
   liquid-milk: "#F5F0E0"
   liquid-milk-dark: "#EBE6D6"
+  liquid-hazy: "#EDDB94"
+  liquid-hazy-dark: "#F2E3A3"
+  liquid-blond: "#F2C74C"
+  liquid-blond-dark: "#F7D466"
+  liquid-white: "#F0E6A8"
+  liquid-white-dark: "#F2EBB8"
+  liquid-rose: "#ED9EA8"
+  liquid-rose-dark: "#F2ADB8"
+  liquid-orange: "#EB8C2E"
+  liquid-orange-dark: "#F5A142"
+  liquid-clear: "#C7DBEB"
+  liquid-clear-dark: "#B2C7DB"
+  liquid-gold: "#E6BD5C"
+  liquid-gold-dark: "#F0CC70"
+  liquid-cola: "#3D1F0F"
+  liquid-cola-dark: "#572E1A"
+  liquid-water: "#B2D6F2"
+  liquid-water-dark: "#9EC2E6"
   foam: "#FCFAF0"
   foam-dark: "#F0EBDE"
 typography:

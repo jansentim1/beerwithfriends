@@ -90,12 +90,20 @@ struct ReactionsSheet: View {
         )
     }
 
+    /// The drink's name mid-sentence: lower case ("your pils"), except a name
+    /// that is an acronym ("your IPA").
+    private var drinkInSentence: String {
+        let label = beer.served.label
+        let isAcronym = label.count > 1 && label.prefix(2).allSatisfy(\.isUppercase)
+        return isAcronym ? label : label.lowercased()
+    }
+
     /// Reachable from the long-press menu before anyone has reacted.
     private var emptyState: some View {
         VStack(spacing: 10) {
             Text("No cheers yet")
                 .font(Theme.displayTitle2)
-            Text("\(ownerLabel == "You" ? "Your" : "\(ownerLabel)'s") \(beer.drink.label.lowercased()) hasn't been cheersed.")
+            Text("\(ownerLabel == "You" ? "Your" : "\(ownerLabel)'s") \(drinkInSentence) hasn't been cheersed.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

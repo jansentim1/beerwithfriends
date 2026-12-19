@@ -107,7 +107,7 @@ export const onBeerCreated = onDocumentCreated("beers/{beerId}", async (event) =
   // Server-written drinks (the review mate's) set noPush; rules keep clients from it.
   if (beer.noPush === true) return;
   await fanoutBeerCreated(getFirestore(), push, event.params.beerId,
-    beer as { ownerUid: string; ownerName: string; hasPhoto: boolean; place?: string });
+    beer as { ownerUid: string; ownerName: string; hasPhoto: boolean; place?: string; drink?: string; variant?: string });
 });
 
 export const onCheersCreated = onDocumentCreated("beers/{beerId}/cheers/{uid}", async (event) => {

@@ -119,6 +119,11 @@ describe("firestore rules: beers", () => {
     await assertSucceeds(setDoc(doc(me, "beers/bd1"), { ...validBeer("owner"), drink: "wine" }));
     await assertSucceeds(setDoc(doc(me, "beers/bd6"), { ...validBeer("owner"), drink: "babymilk" }));
     await assertFails(setDoc(doc(me, "beers/bd2"), { ...validBeer("owner"), drink: "absinthe" }));
+    // Since families: `variant` names the exact drink next to the old glass.
+    await assertSucceeds(setDoc(doc(me, "beers/bd7"), { ...validBeer("owner"), drink: "pils", variant: "witbier" }));
+    await assertSucceeds(setDoc(doc(me, "beers/bd8"), { ...validBeer("owner"), drink: "whisky", variant: "tequila" }));
+    await assertFails(setDoc(doc(me, "beers/bd9"), { ...validBeer("owner"), drink: "pils", variant: "absinthe" }));
+    await assertFails(setDoc(doc(me, "beers/bd10"), { ...validBeer("owner"), drink: "pils", variant: 7 }));
     await assertSucceeds(setDoc(doc(me, "beers/bd3"), { ...validBeer("owner"), place: "Café De Zon", placeCoordinate: new GeoPoint(52.37, 4.895) }));
     await assertFails(setDoc(doc(me, "beers/bd4"), { ...validBeer("owner"), placeCoordinate: new GeoPoint(52.37, 4.895) })); // no place
     await assertFails(setDoc(doc(me, "beers/bd5"), { ...validBeer("owner"), place: "x", placeCoordinate: { lat: 1, lng: 2 } }));

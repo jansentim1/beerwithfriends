@@ -26,8 +26,12 @@ public struct BeerLog: Codable, Equatable, Identifiable, Sendable {
     /// `beers/{id}/replies/{uid}`. Free-form since 2026-09-18; older docs carry
     /// one of the two fixed kinds and decode to its emoji.
     public var replies: [String: String]
-    /// What is in the glass. Old docs without the field decode as `.pils`.
+    /// What is in the glass, as the ten-value field apps from before families
+    /// read. Old docs without the field decode as `.pils`.
     public var drink: DrinkKind
+    /// The exact drink (`DrinkCatalog` id), written next to `drink` since
+    /// families (1.0.6). Absent on older docs; `served` resolves both.
+    public var variant: String?
     /// The bar's or city's coordinate (never the device fix); only with `place`.
     public var placeCoordinate: Coordinate?
     /// Who cheersed, by uid → the name to show. Server-maintained next to
@@ -44,13 +48,18 @@ public struct BeerLog: Codable, Equatable, Identifiable, Sendable {
                 expiresAt: Date, hasPhoto: Bool, cheersCount: Int = 0, place: String? = nil,
                 replies: [String: String] = [:], drink: DrinkKind = .pils,
                 placeCoordinate: Coordinate? = nil, cheersBy: [String: String] = [:],
-                replyNames: [String: String] = [:], caption: String? = nil) {
+                replyNames: [String: String] = [:], caption: String? = nil,
+                variant: String? = nil) {
         self.id = id; self.ownerUid = ownerUid; self.ownerName = ownerName
         self.createdAt = createdAt; self.expiresAt = expiresAt
         self.hasPhoto = hasPhoto; self.cheersCount = cheersCount; self.place = place
         self.replies = replies; self.drink = drink; self.placeCoordinate = placeCoordinate
         self.cheersBy = cheersBy; self.replyNames = replyNames; self.caption = caption
+        self.variant = variant
     }
+
+    /// The drink this row shows and names: `variant` when known, else `drink`.
+    public var served: Drink { DrinkCatalog.resolve(variant: variant, drink: drink) }
 
     /// Has this drink run out for a viewer who first saw it at `seenAt`?
     /// Never seen (`nil`) means no: that is the whole point.
@@ -187,7 +196,9 @@ public struct Coordinate: Codable, Equatable, Sendable {
     }
 }
 
-/// What is in the glass. Raw values are the wire format (rules-pinned).
+/// The ten glasses from before families: still the wire format of `drink`
+/// (rules-pinned), now written as the stand-in for apps that predate
+/// `variant`. New code reads `BeerLog.served` and `DrinkCatalog`.
 public enum DrinkKind: String, Codable, CaseIterable, Sendable {
     // Beers first, in the order you'd meet them at a bar: the small one, the
     // big one, the interesting one, the dark one. Gijs, 2026-09-17: "je kan

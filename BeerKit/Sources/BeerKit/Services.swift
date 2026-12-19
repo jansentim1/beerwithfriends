@@ -24,7 +24,7 @@ public enum AccountDeletionError: Error, Equatable { case retryDelete }
 public protocol BeerServicing: Sendable {
     /// Instant, local: a fresh id + timestamps for an optimistic feed row. Nothing is
     /// written until `logBeer(_:photoJPEG:)`.
-    func newBeerLog(hasPhoto: Bool, drink: DrinkKind) -> BeerLog
+    func newBeerLog(hasPhoto: Bool, drink: Drink) -> BeerLog
     /// Persists `beer` (uploading `photoJPEG` first when present). Returns once the
     /// server accepted the write; the caller has already shown the row.
     func logBeer(_ beer: BeerLog, photoJPEG: Data?) async throws

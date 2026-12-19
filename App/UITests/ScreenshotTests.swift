@@ -24,25 +24,37 @@ final class ScreenshotTests: XCTestCase {
         let testSignIn = app.buttons["signin.test"]
         XCTAssertTrue(testSignIn.waitForExistence(timeout: 10))
         testSignIn.tap()
-        let log = app.buttons["home.log"]
+        let log = app.descendants(matching: .any)["home.log"]
         let home = log.waitForExistence(timeout: 20)
         if !home { snap("08x-after-seeded-signin") }
         XCTAssertTrue(home, "home did not appear for the seeded account")
         XCTAssertTrue(app.staticTexts["joost"].waitForExistence(timeout: 15), "mate's drinks missing")
         snap("08-home-populated")
 
-        // The end of the glass row: the baby bottle is the tenth glass, so it
-        // only shows after the row has been swiped (swipe on a glass cell, not
-        // the screen: the feed below is its own scroll view).
-        // Each swipe scrolls the glass it started on out of view, so every
-        // swipe starts on whichever glass is on screen at that moment.
+        // The hero: one big glass, families left and right, drinks up and
+        // down. Two swipes left on the disc land on spirits; the shots family
+        // is one further. Snap each so the shapes are checked by eye.
+        let hero = app.descendants(matching: .any)["home.log"]
+        XCTAssertTrue(hero.waitForExistence(timeout: 5), "hero missing")
+        hero.swipeLeft()
+        sleep(1)
+        snap("08j-hero-wine")
+        hero.swipeLeft()
+        hero.swipeLeft()
+        hero.swipeLeft()
+        sleep(1)
+        snap("08k-hero-shots")
+        // Every drink is also a list: the sheet is the VoiceOver path and the
+        // way to find the baby bottle without swiping.
+        let allDrinks = app.buttons["home.allDrinks"]
+        XCTAssertTrue(allDrinks.waitForExistence(timeout: 5), "All drinks button missing")
+        allDrinks.tap()
         let bottle = app.buttons["home.drink.babymilk"]
-        let glasses = app.buttons.matching(NSPredicate(format: "identifier == 'home.log' OR identifier BEGINSWITH 'home.drink.'"))
-        for _ in 0..<6 where !(bottle.exists && bottle.isHittable) {
-            guard let visible = glasses.allElementsBoundByIndex.last(where: { $0.isHittable }) else { break }
-            visible.swipeLeft()
-        }
-        snap("08j-glass-row-end")
+        if !bottle.waitForExistence(timeout: 5) { app.swipeUp(); app.swipeUp() }
+        XCTAssertTrue(bottle.waitForExistence(timeout: 5), "baby milk missing from the All drinks sheet")
+        snap("08l-all-drinks")
+        let done = app.buttons["home.allDrinks.done"]
+        if done.exists { done.tap() } else { app.swipeDown() }
 
         // The view-once photo (functions emulator serves getPhotoOnce). The seed
         // photo has a border, diagonals and a disc: any scaling is visible.
@@ -152,7 +164,7 @@ final class ScreenshotTests: XCTestCase {
         let testSignIn = app.buttons["signin.test"]
         XCTAssertTrue(testSignIn.waitForExistence(timeout: 10))
         testSignIn.tap()
-        let log = app.buttons["home.log"]
+        let log = app.descendants(matching: .any)["home.log"]
         XCTAssertTrue(log.waitForExistence(timeout: 20), "home did not appear")
         log.tap()
         let use = app.buttons["Use photo"]
@@ -190,7 +202,7 @@ final class ScreenshotTests: XCTestCase {
         snap("02-username")
         claim.tap()
 
-        let log = app.buttons["home.log"]
+        let log = app.descendants(matching: .any)["home.log"]
         XCTAssertTrue(log.waitForExistence(timeout: 20), "home screen did not appear")
         snap("03-home-empty")
 
@@ -228,6 +240,9 @@ final class ScreenshotTests: XCTestCase {
 
     // MARK: - Helpers
 
+    // `home.log` is the hero disc: a button that is also adjustable (VoiceOver
+    // swipes through the drinks), so it is looked up by identifier across all
+    // element types rather than under `app.buttons`.
     private func snap(_ name: String) {
         sleep(1) // let animations settle
         let shot = XCUIScreen.main.screenshot()

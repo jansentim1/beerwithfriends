@@ -4,15 +4,15 @@ import SwiftUI
 // COMPILE-PARKED (Task 10): no Xcode on this machine — written against
 // iOS 17 SDK APIs under Swift 6 concurrency, not yet compiled.
 
-/// The main screen: the drink picker — a tap pours the glass and goes straight
-/// to the camera — and the live feed.
+/// The main screen: the drink hero (one big glass; a tap pours it and goes
+/// straight to the camera) and the live feed.
 /// Consumes ONLY BeerKit (`HomeViewModel`, protocols) — never Firebase types;
 /// the screenshot reporter closure is injected pre-wired by RootView.
 ///
 /// Layout follows docs/design/direction.md: large title "PubDates" collapsing on
-/// scroll, then the hero — a row of drawn glasses, one tap each (all inside the
-/// scroll view, so the title collapses natively), then the last hour of
-/// drinks as plain rows.
+/// scroll, then the hero: one drawn glass on an amber disc, swiped through the
+/// families and their drinks, one tap to pour (all inside the scroll view, so
+/// the title collapses natively), then the last hour of drinks as plain rows.
 /// Every row carries the glass that was picked, draining over its first 15 minutes.
 struct HomeView: View {
     @StateObject private var viewModel: HomeViewModel
@@ -55,15 +55,22 @@ struct HomeView: View {
     @State private var blockTarget: BeerLog?
     @State private var showBlockDialog = false
     @State private var infoMessage: String?
-    /// The glass tapped this session (marks the favourite tile in the picker).
-    @State private var selectedDrink: DrinkKind?
+    /// The drink picked this session, on the disc or in the All drinks sheet
+    /// (the hero shows and pours it; the sheet ticks it).
+    @State private var selectedDrink: Drink?
     /// The glass that has been poured and is waiting for its photo. Set on the
     /// tap, consumed by `onCapture` — so a drink still sitting here when the
     /// camera closes is a cancelled shot, and nothing gets logged.
-    @State private var pendingDrink: DrinkKind?
+    @State private var pendingDrink: Drink?
     /// Bumped when the flow a tap started is over (photo taken, or cancelled):
-    /// the picker drops its local pour and the feed owns the glass again.
+    /// the hero drops its local pour and the feed owns the glass again.
     @State private var pourReset = 0
+    /// The All drinks sheet: every family as a section, the list fallback for
+    /// the hero's swipes.
+    @State private var showAllDrinks = false
+    /// The drink picked in that sheet, held until the sheet is really gone
+    /// (see `allDrinksDismissed`).
+    @State private var allDrinksPick: Drink?
     /// Anchor for the feed's minute tick. Stable across re-renders, unlike a
     /// fresh `.now` in the body, so the schedule never restarts.
     @State private var glassClock = Date()
@@ -190,7 +197,7 @@ struct HomeView: View {
             CameraView { data, caption in
                 // Consuming `pendingDrink` here is also how `cameraDismissed()`
                 // tells a used camera from a cancelled one.
-                let drink = pendingDrink ?? .pils
+                let drink = pendingDrink ?? DrinkCatalog.default
                 let place = typedPlace
                 pendingDrink = nil
                 typedPlace = nil
@@ -207,6 +214,15 @@ struct HomeView: View {
         // presentations handing over mid-flight is the one that never appears.
         .sheet(isPresented: $showTypedPlace, onDismiss: typedPlaceDismissed) {
             TypedPlaceSheet { place in typedPlace = place }
+        }
+        // A pick here is a tap on the disc: same lock, same pour, same camera,
+        // run from `onDismiss` so the camera never presents over a sheet that
+        // is still leaving, and the pour plays where you can see it.
+        .sheet(isPresented: $showAllDrinks, onDismiss: allDrinksDismissed) {
+            AllDrinksSheet(current: selectedDrink) { drink in
+                allDrinksPick = drink
+                showAllDrinks = false
+            }
         }
         .sheet(item: $reactionTarget, onDismiss: openPendingReactions) { beer in
             ReactionPickerSheet(
@@ -277,34 +293,36 @@ struct HomeView: View {
 
     // MARK: - Hero
 
-    /// The glasses own the screen: pick what you are drinking (Tim: "je moet
-    /// selecteren wat voor drankje") and the tap pours that glass, then hands the
+    /// The glass owns the screen: swipe to what you are drinking (Tim: "je moet
+    /// selecteren wat voor drankje"; families across, drinks up and down, see
+    /// `DrinkHeroView`) and the tap pours that glass, then hands the
     /// screen to the camera — every drink carries a photo (Tim: "pour the glass en
     /// dan gaat hij gelijk naar camera modus"), so the tap itself logs nothing.
     /// The glass you picked STAYS full and drains with the drink, and for the
-    /// minute after a log every glass is locked: a tap shakes instead of pouring
+    /// minute after a log the disc is locked: a tap shakes instead of pouring
     /// ("the pour animation should not then clear, but it should also prevent
-    /// someone from spamming the button"). One footnote sits under the row, and
-    /// everything is disabled while a photo uploads.
+    /// someone from spamming the button"). One footnote sits under the hero,
+    /// and everything is disabled while a photo uploads.
     private func heroRow(now: Date) -> some View {
         // Your own newest drink: which glass stays full, and how full it still is.
         let mine = viewModel.latestOwnDrink(myUid: profile.id)
         return VStack(alignment: .leading, spacing: 8) {
-            DrinkPickerView(
+            DrinkHeroView(
                 selected: $selectedDrink,
                 isBusy: viewModel.isUploadingPhoto,
-                currentDrink: mine?.drink,
-                // Draining on the timeline tick, so the glass in the picker
+                currentDrink: mine?.served,
+                // Draining on the timeline tick, so the glass on the disc
                 // and the glass on your feed row are the same drink.
                 currentLevel: mine?.fillLevel(now: now) ?? 0,
                 isLocked: isLocked,
                 pourReset: pourReset,
-                onPick: { kind in
+                onPick: { drink in
                     // Remembered, not logged: the camera takes it from here.
-                    pendingDrink = kind
-                    openCameraAfterPour(kind)
+                    pendingDrink = drink
+                    openCameraAfterPour(drink)
                 },
-                onLockedTap: { flashLockedCaption() }
+                onLockedTap: { flashLockedCaption() },
+                onShowAll: { showAllDrinks = true }
             )
 
             // One footnote does both jobs: the invitation, and — while the lock
@@ -324,7 +342,7 @@ struct HomeView: View {
     /// fills over `Theme.pour` (350 ms, or the 180 ms `Theme.quick` under Reduce
     /// Motion) and the cover comes up on the beat after it, so the gesture reads
     /// as one move — pour, then shoot — rather than a sheet cutting it off.
-    private func openCameraAfterPour(_ kind: DrinkKind) {
+    private func openCameraAfterPour(_ drink: Drink) {
         typedPlace = nil
         Task { @MainActor in
             // A drink carries where it was had, so the permission is settled
@@ -342,9 +360,9 @@ struct HomeView: View {
             } else {
                 allowed = await LocationPlaceProvider.shared.requestPermission()
             }
-            // A second glass tapped during the pour wins; only the drink still
+            // A second pick during the pour wins; only the drink still
             // pending gets a camera.
-            guard pendingDrink == kind, !showCamera else { return }
+            guard pendingDrink == drink, !showCamera else { return }
             guard allowed else {
                 // No location (refused, restricted, or Location Services off):
                 // the drink stays poured and you type where you are instead.
@@ -353,9 +371,25 @@ struct HomeView: View {
                 return
             }
             try? await Task.sleep(for: .seconds(reduceMotion ? 0.18 : 0.35))
-            guard pendingDrink == kind, !showCamera else { return }
+            guard pendingDrink == drink, !showCamera else { return }
             showCamera = true
         }
+    }
+
+    /// The All drinks sheet closed. A drink picked in it goes through exactly
+    /// what a tap on the disc does; Done left none and nothing happens.
+    /// Setting `selectedDrink` is what shows and pours it on the disc.
+    private func allDrinksDismissed() {
+        guard let drink = allDrinksPick else { return }
+        allDrinksPick = nil
+        if isLocked {
+            flashLockedCaption()
+            return
+        }
+        Haptics.success()
+        pendingDrink = drink
+        selectedDrink = drink
+        openCameraAfterPour(drink)
     }
 
     /// The typed-place sheet closed. Post left a place behind: on to the camera,
@@ -404,10 +438,10 @@ struct HomeView: View {
         viewModel.cooldownRemaining(myUid: profile.id) > 0
     }
 
-    /// The footnote under the row: the invitation, or the wait.
+    /// The footnote under the hero: the invitation, or the wait.
     private var caption: String {
         let remaining = viewModel.cooldownRemaining(myUid: profile.id)
-        guard remaining > 0 else { return "Tap a glass, snap your drink" }
+        guard remaining > 0 else { return "Tap the glass, snap your drink" }
         // Ceil, so the last second still reads "next in 1s" rather than "0s".
         return "Enjoy that one first · next in \(Int(remaining.rounded(.up)))s"
     }
@@ -468,7 +502,7 @@ struct HomeView: View {
             VStack(spacing: 10) {
                 Text("Quiet round")
                     .font(Theme.displayTitle2)
-                Text("Nobody's drinking right now. Tap a glass and your mates hear it.")
+                Text("Nobody's drinking right now. Tap the glass and your mates hear it.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -629,12 +663,12 @@ struct HomeView: View {
     /// from full at the tap to empty 15 minutes later.
     private func drinkGlass(for beer: BeerLog, name: String, now: Date) -> some View {
         let level = beer.fillLevel(now: now)
-        return DrinkGlassView(kind: beer.drink, level: level, size: 44)
+        return DrinkGlassView(drink: beer.served, level: level, size: 44)
             .frame(width: 56, height: 56)
             .background(Theme.accentSoft, in: Circle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(
-                "\(name) is having \(beer.drink.label), glass \(Int(level * 100)) percent"
+                "\(name) is having \(beer.served.label), glass \(Int(level * 100)) percent"
             )
     }
 

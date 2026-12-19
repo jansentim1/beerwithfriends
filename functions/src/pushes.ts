@@ -1,4 +1,5 @@
 import { Firestore } from "firebase-admin/firestore";
+import { phraseFor } from "./drinks";
 
 /** One recipient device: an APNs device token (direct delivery) and/or an FCM token. */
 export type PushTarget = { uid: string; apns?: string; fcm?: string };
@@ -12,13 +13,7 @@ async function targetFor(db: Firestore, uid: string): Promise<PushTarget | undef
   return { uid, apns, fcm };
 }
 
-export type BeerDoc = { ownerUid: string; ownerName: string; hasPhoto: boolean; place?: string; drink?: string };
-
-const drinkPhrase: Record<string, string> = {
-  pils: "a pils 🍺", pint: "a pint 🍺", stein: "a stein 🍻", special: "a special beer 🍻", stout: "a stout 🍺",
-  wine: "a glass of wine 🍷", bubbles: "bubbles 🥂", cocktail: "a cocktail 🍸", whisky: "a whisky 🥃",
-  babymilk: "a bottle of baby milk 🍼",
-};
+export type BeerDoc = { ownerUid: string; ownerName: string; hasPhoto: boolean; place?: string; drink?: string; variant?: string };
 
 export async function fanoutBeerCreated(db: Firestore, push: Pusher, beerId: string, beer: BeerDoc) {
   const friends = await db.collection(`friendships/${beer.ownerUid}/friends`).get();
@@ -41,7 +36,7 @@ export async function fanoutBeerCreated(db: Firestore, push: Pusher, beerId: str
 /** The "X is having a pint at Y" title and body, shared by the fanout and notifyBeerTo. */
 export function beerPushCopy(beer: BeerDoc): { title: string; body: string } {
   const body = beer.hasPhoto ? "They added a photo. You get one look." : "Cheers back? 🍻";
-  const what = drinkPhrase[beer.drink ?? "pils"] ?? drinkPhrase.pils;
+  const what = phraseFor(beer);
   const title = beer.place
     ? `${beer.ownerName} is having ${what} at ${beer.place}`
     : `${beer.ownerName} is having ${what}`;
