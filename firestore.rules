@@ -160,7 +160,7 @@ service cloud.firestore {
         && (!('drink' in request.resource.data)
           || request.resource.data.drink in ['pils','pint','stein','special','stout','wine','bubbles','cocktail','whisky','babymilk'])
         && (!('variant' in request.resource.data)
-          || request.resource.data.variant in ['pils','witbier','blond','tripel','ipa','stout','special','pint','stein','red','white','rose','orange','bubbles','wine','whisky','rum','gin','jenever','cognac','cocktail','spritz','gintonic','mojito','margarita','tequila','sambuca','vodka','jagermeister','babymilk','water','cola'])
+          || request.resource.data.variant in ['pils','witbier','blond','tripel','ipa','stout','special','pint','stein','red','white','rose','orange','bubbles','wine','whisky','rum','gin','jenever','cognac','cocktail','spritz','gintonic','mojito','margarita','tequila','sambuca','vodka','jagermeister','water','cola','babymilk'])
         && request.resource.data.ownerUid == me()
         && request.resource.data.ownerName is string
         && request.resource.data.ownerName.size() >= 1

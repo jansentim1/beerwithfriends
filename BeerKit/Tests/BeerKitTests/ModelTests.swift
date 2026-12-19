@@ -38,7 +38,8 @@ import Testing
         }
         #expect(DrinkCatalog.drink(id: "wine")?.inPicker == false)
         #expect(DrinkCatalog.first(in: .beer).id == "pils")
-        #expect(DrinkCatalog.first(in: .zero).id == "babymilk")
+        #expect(DrinkCatalog.first(in: .zero).id == "water")
+        #expect(DrinkCatalog.drinks(in: .zero).last?.id == "babymilk")
         #expect(DrinkCatalog.drink(id: "stout")?.family == .beer)
     }
 

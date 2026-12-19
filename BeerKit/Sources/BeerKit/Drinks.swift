@@ -135,10 +135,11 @@ public enum DrinkCatalog {
         Drink(id: "sambuca", family: .shots, label: "Sambuca", pushPhrase: "a shot of sambuca", glass: .shot, liquid: .clear),
         Drink(id: "vodka", family: .shots, label: "Vodka", pushPhrase: "a shot of vodka", glass: .shot, liquid: .water),
         Drink(id: "jagermeister", family: .shots, label: "Jägermeister", pushPhrase: "a Jägermeister", glass: .shot, liquid: .cola),
-        // Zero: the ones without alcohol, the baby bottle first (Tim, 2026-12-17).
-        Drink(id: "babymilk", family: .zero, label: "Baby milk", pushPhrase: "a bottle of baby milk", glass: .bottle, liquid: .milk),
+        // Zero: the ones without alcohol, the baby bottle last (Tim, 2026-12-19:
+        // "bij zero de babyfles onderaan").
         Drink(id: "water", family: .zero, label: "Water", pushPhrase: "a glass of water", glass: .highball, liquid: .water),
         Drink(id: "cola", family: .zero, label: "Cola", pushPhrase: "a cola", glass: .highball, liquid: .cola),
+        Drink(id: "babymilk", family: .zero, label: "Baby milk", pushPhrase: "a bottle of baby milk", glass: .bottle, liquid: .milk),
     ]
 
     private static let byId: [String: Drink] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
