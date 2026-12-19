@@ -19,7 +19,7 @@ Having a beer? Tap the glass. Your mates get a nudge, cheers you back, and can s
 PubDates is a private app for a small circle of friends. Only the mates whose request you accepted see anything, and every drink is gone a couple of hours after your mates have seen it, a day at the latest.
 
 HOW IT WORKS
-• Tap the glass, pick what you're drinking, snap a photo if you like.
+• Swipe to what you're drinking, beer to wine to shots, tap the glass, snap a photo if you like.
 • Your mates get a push: "Tim is having a pint at Café De Zon".
 • They cheers you, send a quick reply, or come over.
 • The Map shows which mates are out right now.
@@ -33,6 +33,8 @@ PubDates is for adults of legal drinking age. Drink responsibly and look after y
 ## What's new (1.0.6)
 
 One big glass instead of a row. Swipe sideways for beer, wine, spirits, cocktails, shots or zero, and up or down for the drink itself. Thirty-two to choose from, witbier to tequila.
+
+Groups are now private. You only see the groups you are in.
 
 ## What's new (1.0.5)
 

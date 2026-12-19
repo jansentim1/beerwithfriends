@@ -27,7 +27,7 @@ and a little bit fun.
 The disappearing, view-once photo enforced by the server (not just hidden) plus the
 push-and-cheers loop with zero feed scrolling. Not a personal stats app, not a chat.
 Groups (2026-09-10, Tim: "battelen tegen andere groepen") add one shared number per crew,
-how many of them are out today, on an app-wide "Tonight's round"; it is a battle between
+how many of them are out today, on a "Tonight's round" of the groups you are in (members-only since 1.0.5, 2026-12-19); it is a battle between
 crews, never a personal score. Since 2026-10-15 nothing ranks by how much anyone drank
 (App Store guideline 1.4.3): groups by members out, people by who went out first.
 
@@ -42,12 +42,15 @@ crews, never a personal score. Since 2026-10-15 nothing ranks by how much anyone
 
 ## Capabilities and Constraints
 
-- Screens: Onboarding (sign in, username), Home (drink picker, feed), Camera (live capture,
+- Screens: Onboarding (sign in, username), Home (drink hero, feed), Camera (live capture,
   review), Photo viewer (view once), Mates (requests, list, search, QR, invite), Map (mates'
   drinks at the bar's position, opt-in), Settings (profile, change username, privacy toggle,
   blocked users, sign out, delete account).
-- Drinks: ten kinds (pils, pint, stein, special, stout, wine, bubbles, cocktail, whisky, baby milk) drawn as vector
-  glasses that fill on tap and empty in 15 minutes.
+- Drinks: six families (beer, wine, spirits, cocktails, shots, zero) with 32 drinks between them
+  (BeerKit `DrinkCatalog`, Tim's list of 2026-12-19), drawn as vector glasses in 13 shapes that fill
+  on tap and empty in 15 minutes. Home shows one big glass: families left and right, drinks up and
+  down, the All drinks sheet as the list. A doc carries `variant` (the drink) and `drink` (the old
+  ten-value glass for apps from before families).
 - Feed rows: owner, relative time, photo chip (sealed / seen / none), cheers pill.
 - Photos: camera only, JPEG ≤ 1080 px, 24 h, view once per friend, screenshot receipts.
 - Terminology: "beer" is the brand noun (app name, Beers tab, "I'm having a beer" copy);

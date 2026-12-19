@@ -206,3 +206,18 @@ Tim: "ga, stout bij bier, babymelk naar zero, rij mag weg".
 - The horizontal row goes. The hero replaces it; the All drinks sheet stays as
   the list fallback.
 - The starting catalogue stands until Tim edits it.
+
+## Progress (2026-12-19 evening)
+
+- Release 1 built and on TestFlight as build 46 (Mates). It was never created as
+  a store version: Tim asked for the newest version to be finished, so the
+  store goes straight to 1.0.6, which carries both changes. The rollout order
+  from Release 1 still applies to 1.0.6: approval, then delete RULES_HOLD,
+  deploy rules, raise minBuild to the 1.0.6 build.
+- Release 2 built (commits b6a2f32, 4346b32): catalogue, hero, sheet, rules,
+  pushes, rig. Impeccable critique of the first hero scored 26/40; the polish
+  round applied every P1 to P3 and kept the vertical swipe (Tim's call) behind
+  `DrinkHeroView.verticalSwipe`. Tim's additions: portrait-only photos, more
+  motion on the hero. Builds 47 and 48 are on TestFlight for the Internal group.
+- Open for 1.0.6: Tim's device test of the swipe against the feed scroll; store
+  screenshots from the polished rig; the ASC version with build 48.
