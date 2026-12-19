@@ -7,3 +7,9 @@ the groups."); and until the rules are deployed a 1.0.6 app cannot log a drink
 delete this file -> tools/deploy.sh --no-gates -> minBuild to the 1.0.6 build
 number, all in the same minute. See
 docs/superpowers/plans/2026-12-19-private-groups-and-drink-families.md.
+
+Interim (2026-12-19 19:45Z): production runs firestore.rules from main WITH the two
+group read lines reverted to `signedIn()`, deployed by hand so TestFlight builds 47+
+can write `variant` while the store apps keep their Groups tab. Reproduce with a
+copy of this file's rules minus the members-only clauses if a redeploy is needed
+before 1.0.6 is live. tools/deploy.sh still skips rules while this file exists.
