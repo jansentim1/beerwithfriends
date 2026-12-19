@@ -190,10 +190,14 @@ def build(drink, level):
     bpy.ops.mesh.primitive_plane_add(size=8, location=(0,0,zmin)); bpy.context.active_object.is_shadow_catcher=True
     # light
     world=bpy.data.worlds.new("W"); sc.world=world; world.use_nodes=True
-    bg=world.node_tree.nodes["Background"]; bg.inputs["Color"].default_value=(0.86,0.84,0.80,1); bg.inputs["Strength"].default_value=1.0
-    bpy.ops.object.light_add(type='AREA', location=(-1.4,-1.4,2.0)); k=bpy.context.active_object; k.data.energy=90; k.data.size=0.7; k.rotation_euler=(math.radians(48),0,math.radians(-45))
-    bpy.ops.object.light_add(type='AREA', location=(2.0,-0.6,1.0)); f=bpy.context.active_object; f.data.energy=30; f.data.size=1.6; f.rotation_euler=(math.radians(70),0,math.radians(75))
-    bpy.ops.object.light_add(type='AREA', location=(0.4,1.9,1.5)); r=bpy.context.active_object; r.data.energy=70; r.data.size=0.6; r.rotation_euler=(math.radians(-52),0,math.radians(168))
+    # A dark studio: highlights come from the softboxes, not from a bright world
+    # mirrored all over the glass (a uniform bright world turned a stout grey).
+    # GLASS_WORLD / GLASS_LIGHT let a test run try other values.
+    wv=float(os.environ.get("GLASS_WORLD","0.30")); lm=float(os.environ.get("GLASS_LIGHT","1.8"))
+    bg=world.node_tree.nodes["Background"]; bg.inputs["Color"].default_value=(wv,wv*0.98,wv*0.94,1); bg.inputs["Strength"].default_value=1.0
+    bpy.ops.object.light_add(type='AREA', location=(-1.4,-1.4,2.0)); k=bpy.context.active_object; k.data.energy=90*lm; k.data.size=0.7; k.rotation_euler=(math.radians(48),0,math.radians(-45))
+    bpy.ops.object.light_add(type='AREA', location=(2.0,-0.6,1.0)); f=bpy.context.active_object; f.data.energy=30*lm; f.data.size=1.6; f.rotation_euler=(math.radians(70),0,math.radians(75))
+    bpy.ops.object.light_add(type='AREA', location=(0.4,1.9,1.5)); r=bpy.context.active_object; r.data.energy=70*lm; r.data.size=0.6; r.rotation_euler=(math.radians(-52),0,math.radians(168))
     # camera: the glass fills ~85% of the frame height; a touch above eye level
     bpy.ops.object.camera_add(location=(0,-3.0,0.62+zmin)); cam=bpy.context.active_object
     cam.rotation_euler=(math.radians(84),0,0); cam.data.lens=62; sc.camera=cam
