@@ -52,14 +52,16 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["home.drink.pils"].waitForExistence(timeout: 5), "All drinks sheet did not open")
         snap("08l-all-drinks")
         // The bottle is the last family, thirty rows down a lazy List inside a
-        // sheet: the first swipe grows the sheet to its large detent, the rest
-        // scroll the list. Swipe on a row that is on screen, never on the
-        // screen itself (that would drag the sheet down).
+        // sheet: the first drag grows the sheet to its large detent, the rest
+        // scroll the list. A slow press-and-drag on the list, not `swipeUp()`
+        // on a row: the quick swipe landed as a tap on the row underneath and
+        // poured a drink (rig 50529768026 ended in the camera).
         let bottle = app.buttons["home.drink.babymilk"]
-        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home.drink.'"))
+        let sheetList = app.collectionViews.allElementsBoundByIndex.last ?? app.collectionViews.firstMatch
         for _ in 0..<10 where !(bottle.exists && bottle.isHittable) {
-            guard let visible = rows.allElementsBoundByIndex.last(where: { $0.isHittable }) else { break }
-            visible.swipeUp()
+            let from = sheetList.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+            let to = sheetList.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
+            from.press(forDuration: 0.15, thenDragTo: to)
         }
         XCTAssertTrue(bottle.waitForExistence(timeout: 5), "baby milk missing from the All drinks sheet")
         snap("08m-all-drinks-end")
