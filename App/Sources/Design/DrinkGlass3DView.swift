@@ -37,8 +37,13 @@ struct DrinkGlass3DView: View {
 
     @Environment(\.colorScheme) private var colorScheme
 
+    /// Off since 2026-12-19 (Tim, on build 51: "echt heel lelijk, totaal niet
+    /// fotorealistisch"): live SceneKit with procedural geometry does not get
+    /// near a rendered look. The hero shows the drawn glass again while
+    /// pre-rendered artwork is made; the code stays for a device test later.
+    static let enabled = false
     /// Checked once: a device without Metal never gets one later.
-    static let canRender: Bool = MTLCreateSystemDefaultDevice() != nil
+    static let canRender: Bool = enabled && MTLCreateSystemDefaultDevice() != nil
 
     var body: some View {
         Group {
