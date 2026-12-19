@@ -16,6 +16,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         EmulatorConfig.configureFirebase()
         EmulatorConfig.applyIfRequested()
         Theme.installNavigationBarAppearance()
+        // The pour sound is decoded now, so the first tap on the glass is not late.
+        PourSound.prepare()
         // Set here, not on permission grant: a notification action tapped on a
         // cold launch is delivered to the delegate right after this returns.
         UNUserNotificationCenter.current().delegate = self

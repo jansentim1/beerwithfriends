@@ -505,8 +505,9 @@ private enum DrinkGlassGeometry {
 
 /// The drinks are the only place in the app with colours beyond Pint Amber, and
 /// they are content, not chrome: each liquid is an explicit, scheme-aware colour
-/// (DESIGN.md `liquid-*`).
-private enum DrinkGlassPalette {
+/// (DESIGN.md `liquid-*`). Internal: the hero washes its disc, its drops and
+/// its family strip in the liquid of the drink on it.
+enum DrinkGlassPalette {
     static func liquid(_ liquid: Liquid) -> Color {
         switch liquid {
         case .amber: return Theme.accent       // pint amber, the house colour

@@ -2,8 +2,9 @@ import BeerKit
 import SwiftUI
 import UIKit
 
-// COMPILE-PARKED (1.0.6 polish): no Xcode on this machine. Written against iOS
-// 17 SDK APIs; the `ios-build` workflow is the first compiler to see it.
+// COMPILE-PARKED (1.0.6, paging rebuild): no Xcode on this machine. Written
+// against iOS 17 SDK APIs; the `ios-build` workflow is the first compiler to
+// see it.
 
 /// The hero of Home since drinks came in families (1.0.6): one big glass on an
 /// amber disc instead of a row of ten (Tim, 2026-12-19: "een grote ronde
@@ -11,11 +12,17 @@ import UIKit
 /// omlaag swipen naar verschillende soorten bier. Als je naar rechts swipet ga
 /// je naar wijn").
 ///
-/// Two axes on the disc: left and right page the families (beer, wine,
-/// spirits, cocktails, shots, zero), up and down walk the drinks inside one.
-/// Swiping up brings the next drink in from below, the way a list scrolls. The
-/// ends clamp; nothing wraps. The chevrons on the disc and the family strip
-/// under it do the same with a tap, for anyone who never swipes.
+/// The swiping is two nested paging scroll views, so UIKit arbitrates the
+/// touches rather than a hand-rolled drag (Tim, after the first device test:
+/// "je moet ook kunnen swipen naar beneden om de verschillende per categorie te
+/// kiezen"). Across: one page per family (beer, wine, spirits, cocktails,
+/// shots, zero). Inside each: one vertical page per drink. Perpendicular
+/// nesting is the standard idiom. The vertical pages also sit inside Home's
+/// vertical List, the same axis: the inner scroll view takes the drag first
+/// and hands the rest to the List once it reaches its first or last drink,
+/// so a drag on the disc changes drink and a drag anywhere else scrolls the
+/// feed. The chevrons, the family strip, VoiceOver and the All drinks sheet do
+/// the same moves without a swipe.
 ///
 /// A tap on the glass pours it and hands it to `onPick`, which in Home opens
 /// the camera. The glass STAYS full through that and then drains with the
@@ -28,16 +35,18 @@ import UIKit
 /// a tap logs nothing. It fires a warning haptic, shakes the disc, says why to
 /// VoiceOver, and calls `onLockedTap` so the caller can say why in its caption.
 ///
-/// Motion (Tim, 2026-12-19: "voeg coolere animaties toe"): springs at damping
-/// 0.8 or more, nothing loops, and under Reduce Motion every effect is the
-/// 180 ms crossfade of `Theme.quick`.
+/// Motion and colour (Tim: "voeg coolere animaties toe", "geluid bij
+/// inschenken en meer kleur in de animatie"): a pour settles the glass, foams
+/// the head, washes the disc in the drink's own colour and sends a few drops
+/// of it up the glass, with a sound. All one-shot, nothing loops, and under
+/// Reduce Motion each is a 180 ms crossfade or nothing.
 struct DrinkHeroView: View {
     /// The drink last picked (tapped here or chosen in the sheet). A change
     /// from outside only SHOWS that drink; pouring it is `pickCount`'s job, so
     /// a locked pick in the sheet can still move the disc without pouring.
     @Binding var selected: Drink?
     /// The drink on the disc. Owned by Home so the All drinks sheet can tick
-    /// it. Not the same as `selected`: swiping browses, only a pick picks.
+    /// it; Home seeds it with `restoredDrink()`. Follows the scroll positions.
     @Binding var shown: Drink
     var isBusy: Bool = false
     /// What the user is drinking right now (their latest own row in the feed);
@@ -64,13 +73,11 @@ struct DrinkHeroView: View {
     /// The "All drinks" button.
     var onShowAll: () -> Void = {}
 
-    /// Whether an up or down drag on the disc changes the drink. Tim asked for
-    /// it; the design review feared it fights the feed scroll. The device test
-    /// decides. On: the disc claims every drag that starts on it (high
-    /// priority), and a clearly vertical one steps the drink. Off: the drag
-    /// rides alongside the List (simultaneous), so a vertical drag on the disc
-    /// scrolls the feed, and only left and right still page the families; up
-    /// and down are the chevrons, VoiceOver and the sheet.
+    /// Whether a finger can page the drinks up and down. Tim wants it; the
+    /// device test decides whether it fights the feed. Off: the vertical
+    /// scroll views are disabled, a vertical drag on the disc scrolls the
+    /// feed, and the chevrons, VoiceOver and the sheet are the way through a
+    /// family. Families still page left and right either way.
     static let verticalSwipe = true
 
     /// The family last picked from. The drink per family lives under
@@ -79,38 +86,26 @@ struct DrinkHeroView: View {
     @AppStorage("lastFamily") private var lastFamily = DrinkFamily.beer.rawValue
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var strip
-    @State private var didRestore = false
-    /// Which edge the next glass comes in from; nil crossfades (a drink
-    /// chosen in the sheet has no direction).
-    @State private var arrival: Edge?
+    /// The family page in view (`DrinkFamily.rawValue`). Seeded from the last
+    /// pick so the first frame is already on it.
+    @State private var familyPosition: String? = DrinkHeroView.restoredDrink().family.rawValue
+    /// The drink page in view, per family (`Drink.id`). Each family keeps its
+    /// own, so paging away and back lands where you left it.
+    @State private var drinkPositions: [DrinkFamily: String] = DrinkHeroView.initialPositions()
     /// The glass just picked. A bridge only: it holds the glass full from the
     /// pick until the round it started ends, and the parent owns the level
     /// again from there.
     @State private var poured: Drink?
     @State private var shakes = 0
-    /// Bumped with every pour: plays the settle, the head and the wash flash.
+    /// Bumped with every pour: plays the settle, the head, the colour wash
+    /// and the drops. `beatDrinkID` says which page plays the glass half.
     @State private var pourBeat = 0
-    /// Bumped when a drag lets go without committing: the glass rocks back
-    /// past straight once, like liquid settling.
-    @State private var releaseBeat = 0
-    @State private var releaseTilt: Double = 0
-    /// True from the moment a drag passes its minimum distance until just
-    /// after it ends, so the pour button ignores the touch-up of a swipe.
-    @State private var isSwiping = false
-    /// The finger's travel during a drag, so the glass leans the way it is
-    /// pushed before it commits.
-    @GestureState(resetTransaction: Transaction(animation: .spring(response: 0.3, dampingFraction: 0.85)))
-    private var drag: CGSize = .zero
+    @State private var beatDrinkID: String?
+    /// The colour the disc washes to on the last pour.
+    @State private var pourLiquid: Liquid = .amber
 
-    /// A horizontal drag commits past this many points (or a flick headed
-    /// past them); a vertical one needs more, so a scroll is not misread.
-    private static let horizontalThreshold: CGFloat = 40
-    private static let verticalThreshold: CGFloat = 60
-    /// The dominant axis must beat the other by this factor; anything more
-    /// diagonal does nothing.
-    private static let axisRatio: CGFloat = 1.5
-    /// The glass swap: quick and settled, no overshoot.
-    private static let swapSpring: Animation = .spring(response: 0.28, dampingFraction: 0.86)
+    /// Programmatic moves (chevrons, strip, sheet): quick and settled.
+    private static let moveSpring: Animation = .spring(response: 0.28, dampingFraction: 0.86)
 
     var body: some View {
         let family = shown.family
@@ -121,7 +116,7 @@ struct DrinkHeroView: View {
             disc(drinks: drinks, index: index)
                 .frame(maxWidth: .infinity)
 
-            // The disc button already says this to VoiceOver.
+            // The disc element already says this to VoiceOver.
             Text(shown.label)
                 .font(Theme.heroLabel)
                 .multilineTextAlignment(.center)
@@ -132,6 +127,7 @@ struct DrinkHeroView: View {
 
             familyStrip(current: family)
                 .padding(.top, 10)
+                .animation(reduceMotion ? Theme.quick : Self.moveSpring, value: shown.id)
                 // The disc's "Next family" / "Previous family" actions and the
                 // sheet cover this for VoiceOver; six more stops would only
                 // repeat the value the disc already reads.
@@ -150,7 +146,23 @@ struct DrinkHeroView: View {
             .accessibilityIdentifier("home.allDrinks")
             .padding(.top, 4)
         }
-        .onAppear(perform: restoreOnce)
+        // Home seeds `shown` from the same memory as the positions, so this
+        // only matters when a caller (a preview) hands in something else.
+        .onAppear { syncPositions(to: shown, animated: false) }
+        // A finger paged the families: the disc shows that family's page.
+        .onChange(of: familyPosition) { _, raw in
+            guard let raw, let paged = DrinkFamily(rawValue: raw), paged != shown.family else { return }
+            let drink = drinkPositions[paged].flatMap(DrinkCatalog.drink(id:)) ?? DrinkCatalog.first(in: paged)
+            Haptics.light()
+            shown = drink
+        }
+        // A finger paged the drinks in the family on the disc.
+        .onChange(of: drinkPositions) { _, positions in
+            guard let id = positions[shown.family], id != shown.id,
+                  let drink = DrinkCatalog.drink(id: id) else { return }
+            Haptics.light()
+            shown = drink
+        }
         // The optimistic row has landed: the parent's level owns the glass from
         // here, so drop the local bridge rather than keep a glass pinned full.
         .onChange(of: currentDrink) { _, _ in
@@ -165,12 +177,12 @@ struct DrinkHeroView: View {
         // Picked elsewhere: show it. Never pours (a locked pick lands here too).
         .onChange(of: selected) { _, picked in
             guard let picked else { return }
-            show(picked, arriving: nil)
+            move(to: picked)
         }
         // Picked in the sheet and not locked: show it, then pour it.
         .onChange(of: pickCount) { _, _ in
             guard let picked = selected else { return }
-            show(picked, arriving: nil)
+            move(to: picked)
             remember(picked)
             pour(picked)
         }
@@ -180,78 +192,61 @@ struct DrinkHeroView: View {
 
     private func disc(drinks: [Drink], index: Int) -> some View {
         let diameter = discDiameter
-        let level = displayLevel(for: shown)
-        let transition = glassTransition(distance: diameter * 0.75)
-        // The pour beat's peaks, flattened under Reduce Motion to a short
-        // wash flash only.
-        let settleScale: CGFloat = reduceMotion ? 1 : 1.04
-        let headPeak: CGFloat = reduceMotion ? 1 : 1.5
-        let flashIn = reduceMotion ? 0.06 : 0.12
-        let flashOut = reduceMotion ? 0.12 : 0.24
-        let tilt = releaseTilt
+        let washIn = reduceMotion ? 0.09 : 0.35
+        let washOut = reduceMotion ? 0.09 : 0.6
 
-        return Button {
-            guard !isSwiping else { return }
-            pick(shown)
-        } label: {
-            KeyframeAnimator(initialValue: PourBeat(), trigger: pourBeat) { beat in
-                ZStack {
-                    Circle()
-                        .fill(Theme.accentSoft)
-                    // The wash brightens once with the pour, then lets go.
-                    Circle()
-                        .fill(Theme.accent)
-                        .opacity(beat.flash)
-                    // Keyed by drink, so a change is a swap with a transition
-                    // rather than one glass morphing.
-                    DrinkGlassView(drink: shown, level: level, size: diameter * 0.62,
-                                   headBoost: beat.headBoost)
-                        .scaleEffect(beat.scale, anchor: .bottom)
-                        .keyframeAnimator(initialValue: 0.0, trigger: releaseBeat) { glass, angle in
-                            glass.rotationEffect(.degrees(angle), anchor: .bottom)
-                        } keyframes: { _ in
-                            KeyframeTrack {
-                                CubicKeyframe(tilt, duration: 0.12)
-                                CubicKeyframe(0, duration: 0.28)
-                            }
-                        }
-                        .offset(lean)
-                        .id(shown.id)
-                        .transition(transition)
+        return ZStack {
+            Circle()
+                .fill(Theme.accentSoft)
+            // The pour washes the disc in the drink's own colour, then lets
+            // the amber back: a red wine pours red, a stout pours dark.
+            Circle()
+                .fill(DrinkGlassPalette.liquid(pourLiquid))
+                .keyframeAnimator(initialValue: 0.0, trigger: pourBeat) { wash, opacity in
+                    wash.opacity(opacity)
+                } keyframes: { _ in
+                    KeyframeTrack {
+                        CubicKeyframe(0.22, duration: washIn)
+                        CubicKeyframe(0, duration: washOut)
+                    }
                 }
-                .frame(width: diameter, height: diameter)
-                // A glass sliding in or out stays inside the disc.
-                .clipShape(Circle())
-            } keyframes: { _ in
-                // Settle: the glass sits up a touch as it fills, then lands.
-                KeyframeTrack(\.scale) {
-                    CubicKeyframe(settleScale, duration: 0.12)
-                    CubicKeyframe(1, duration: 0.18)
+
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 0) {
+                    ForEach(DrinkFamily.allCases, id: \.self) { family in
+                        familyPage(family, diameter: diameter)
+                            .id(family.rawValue)
+                    }
                 }
-                // The head foams up half again for the first 200 ms.
-                KeyframeTrack(\.headBoost) {
-                    CubicKeyframe(headPeak, duration: 0.06)
-                    LinearKeyframe(headPeak, duration: 0.14)
-                    CubicKeyframe(1, duration: 0.20)
-                }
-                KeyframeTrack(\.flash) {
-                    CubicKeyframe(0.35, duration: flashIn)
-                    CubicKeyframe(0, duration: flashOut)
-                }
+                .scrollTargetLayout()
             }
-            .contentShape(Circle())
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $familyPosition, anchor: .center)
+            .scrollIndicators(.hidden)
+            .frame(width: diameter, height: diameter)
+
+            if !reduceMotion {
+                PourDrops(liquid: pourLiquid, diameter: diameter, trigger: pourBeat)
+                    .allowsHitTesting(false)
+            }
         }
-        // Plain: the disc IS the button, no system tint or dimming on top of it.
-        .buttonStyle(.plain)
-        // Only an upload disables the tap. A locked disc stays tappable on
+        .frame(width: diameter, height: diameter)
+        // Pages, wash and drops stay inside the disc; taps outside it do nothing.
+        .clipShape(Circle())
+        .contentShape(Circle())
+        // Only an upload disables the disc. A locked disc stays tappable on
         // purpose: the tap is what tells you why nothing happened.
         .disabled(isBusy)
-        // `home.log` is the identifier the screenshot UI test taps.
+        // One element for VoiceOver and for the UI test: `home.log`, tapped at
+        // its centre (a page's tap) and swiped left (the family scroll view).
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("home.log")
         .accessibilityLabel("I'm having \(shown.pushPhrase)")
         .accessibilityValue("\(shown.family.label), \(index + 1) of \(drinks.count)")
         // Says what happens, and a photo is not optional: the camera is next.
         .accessibilityHint(isLocked ? "Locked for a minute after logging" : "Pours the glass, then opens the camera")
+        .accessibilityAction { pick(shown) }
         // Swipe up and down with VoiceOver walks the family, like the finger does.
         .accessibilityAdjustableAction { direction in
             switch direction {
@@ -262,8 +257,8 @@ struct DrinkHeroView: View {
         }
         .accessibilityAction(named: "Next family") { stepFamily(by: 1) }
         .accessibilityAction(named: "Previous family") { stepFamily(by: -1) }
-        // Real buttons, outside the pour button: more drinks above or below.
-        // Hidden at the ends so an arrow never promises nothing.
+        // Real buttons, outside the disc element: one page up or down. Hidden
+        // at the ends so an arrow never promises nothing.
         .overlay(alignment: .top) {
             chevron("chevron.up", enabled: index > 0) { stepDrink(by: -1) }
         }
@@ -273,11 +268,54 @@ struct DrinkHeroView: View {
         .opacity(isBusy ? 0.5 : 1)
         .animation(Theme.quick, value: isBusy)
         .lockedShake(trigger: shakes)
-        // Exactly one of the two is live (see `verticalSwipe`): high priority
-        // cancels the pour once a drag passes its minimum distance and keeps
-        // the List from scrolling; simultaneous lets the List have it.
-        .highPriorityGesture(swipe, including: Self.verticalSwipe ? .all : .subviews)
-        .simultaneousGesture(swipe, including: Self.verticalSwipe ? .subviews : .all)
+    }
+
+    /// One family: its drinks as vertical pages.
+    private func familyPage(_ family: DrinkFamily, diameter: CGFloat) -> some View {
+        ScrollView(.vertical) {
+            LazyVStack(spacing: 0) {
+                ForEach(DrinkCatalog.drinks(in: family)) { drink in
+                    drinkPage(drink, diameter: diameter)
+                        .id(drink.id)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: drinkPosition(family), anchor: .center)
+        .scrollIndicators(.hidden)
+        .scrollDisabled(!Self.verticalSwipe)
+        .frame(width: diameter, height: diameter)
+    }
+
+    /// One drink: the glass, centred, tap to pour. Plays the settle and the
+    /// foaming head when it is the page being poured.
+    private func drinkPage(_ drink: Drink, diameter: CGFloat) -> some View {
+        let settleScale: CGFloat = reduceMotion ? 1 : 1.04
+        let headPeak: CGFloat = reduceMotion ? 1 : 1.5
+        // Only the poured page's trigger moves; -1 elsewhere.
+        let trigger = beatDrinkID == drink.id ? pourBeat : -1
+
+        return KeyframeAnimator(initialValue: PourBeat(), trigger: trigger) { beat in
+            DrinkGlassView(drink: drink, level: displayLevel(for: drink),
+                           size: diameter * 0.62, headBoost: beat.headBoost)
+                .scaleEffect(beat.scale, anchor: .bottom)
+                .frame(width: diameter, height: diameter)
+        } keyframes: { _ in
+            // Settle: the glass sits up a touch as it fills, then lands.
+            KeyframeTrack(\.scale) {
+                CubicKeyframe(settleScale, duration: 0.12)
+                CubicKeyframe(1, duration: 0.18)
+            }
+            // The head foams up half again for the first 200 ms.
+            KeyframeTrack(\.headBoost) {
+                CubicKeyframe(headPeak, duration: 0.06)
+                LinearKeyframe(headPeak, duration: 0.14)
+                CubicKeyframe(1, duration: 0.20)
+            }
+        }
+        .contentShape(Circle())
+        .onTapGesture { pick(drink) }
     }
 
     private func chevron(_ symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
@@ -297,9 +335,9 @@ struct DrinkHeroView: View {
 
     // MARK: - Family strip
 
-    /// The six family names across the width, the current one in amber with
-    /// a 2 pt underline that slides to the next word as the family changes.
-    /// A tap jumps straight there.
+    /// The six family names across the width, the current one in Amber Ink
+    /// over a 2 pt underline in the colour of the drink on the disc, which
+    /// slides to the next word as the family changes. A tap jumps straight there.
     private func familyStrip(current: DrinkFamily) -> some View {
         ViewThatFits(in: .horizontal) {
             familyRow(DrinkFamily.allCases, current: current)
@@ -312,7 +350,8 @@ struct DrinkHeroView: View {
     }
 
     private func familyRow(_ families: [DrinkFamily], current: DrinkFamily) -> some View {
-        HStack(spacing: 0) {
+        let liquid = DrinkGlassPalette.liquid(shown.liquid)
+        return HStack(spacing: 0) {
             ForEach(Array(families.enumerated()), id: \.element) { offset, family in
                 if offset > 0 { Spacer(minLength: 4) }
                 Button {
@@ -322,12 +361,14 @@ struct DrinkHeroView: View {
                         .font(.caption.weight(.semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                        // The word stays Amber Ink: pale liquids (milk, white wine,
+                        // water) would fall under 4.5:1 on white. The colour is the underline.
                         .foregroundStyle(family == current ? Theme.accentInk : Color.secondary)
                         .padding(.bottom, 5)
                         .overlay(alignment: .bottom) {
                             if family == current {
                                 Capsule()
-                                    .fill(Theme.accent)
+                                    .fill(liquid)
                                     .frame(height: 2)
                                     .matchedGeometryEffect(id: "familyUnderline", in: strip)
                             }
@@ -340,84 +381,38 @@ struct DrinkHeroView: View {
         }
     }
 
-    // MARK: - Motion
+    // MARK: - Moves
 
-    /// Slide, scale from 0.88 and a 6 degree tilt toward the direction of
-    /// travel, landing straight; the outgoing glass leaves the opposite way
-    /// with the reverse tilt. One modifier, so the three move as one.
-    /// Reduce Motion, and a drink chosen in the sheet, crossfade instead.
-    private func glassTransition(distance: CGFloat) -> AnyTransition {
-        guard !reduceMotion, let arrival else { return .opacity }
-        let from: CGSize
-        let tilt: Double
-        switch arrival {
-        case .bottom: from = CGSize(width: 0, height: distance); tilt = -6
-        case .top: from = CGSize(width: 0, height: -distance); tilt = 6
-        case .trailing: from = CGSize(width: distance, height: 0); tilt = -6
-        case .leading: from = CGSize(width: -distance, height: 0); tilt = 6
-        }
-        let away = CGSize(width: -from.width, height: -from.height)
-        return .asymmetric(
-            insertion: .modifier(active: GlassSwap(offset: from, scale: 0.88, angle: tilt, opacity: 0),
-                                 identity: .resting),
-            removal: .modifier(active: GlassSwap(offset: away, scale: 0.88, angle: -tilt, opacity: 0),
-                               identity: .resting)
+    /// The scroll position of one family's drink pages. A nil written back
+    /// mid-scroll keeps the last page rather than forgetting it.
+    private func drinkPosition(_ family: DrinkFamily) -> Binding<String?> {
+        Binding(
+            get: { drinkPositions[family] ?? DrinkCatalog.first(in: family).id },
+            set: { id in
+                if let id { drinkPositions[family] = id }
+            }
         )
     }
 
-    /// The drag axis that counts: the dominant one by `axisRatio`, and the
-    /// vertical one only while `verticalSwipe` is on. Nil is "too diagonal".
-    private static func axis(of travel: CGSize) -> Axis? {
-        if abs(travel.width) > abs(travel.height) * axisRatio { return .horizontal }
-        if verticalSwipe, abs(travel.height) > abs(travel.width) * axisRatio { return .vertical }
-        return nil
+    /// Scrolls the disc to a drink without a finger: chevrons, the strip,
+    /// VoiceOver and the sheet. `shown` is set first, so the position
+    /// handlers see nothing new and play no second haptic.
+    private func move(to drink: Drink) {
+        guard drink != shown else { return }
+        shown = drink
+        syncPositions(to: drink, animated: true)
     }
 
-    /// A quarter of the finger's travel along the axis that would commit,
-    /// capped, so the glass follows without leaving the disc. None under
-    /// Reduce Motion.
-    private var lean: CGSize {
-        guard !reduceMotion else { return .zero }
-        let cap: CGFloat = 24
-        switch Self.axis(of: drag) {
-        case .horizontal: return CGSize(width: min(max(drag.width * 0.25, -cap), cap), height: 0)
-        case .vertical: return CGSize(width: 0, height: min(max(drag.height * 0.25, -cap), cap))
-        case nil: return .zero
+    private func syncPositions(to drink: Drink, animated: Bool) {
+        let update: () -> Void = {
+            drinkPositions[drink.family] = drink.id
+            familyPosition = drink.family.rawValue
         }
-    }
-
-    private var swipe: some Gesture {
-        DragGesture(minimumDistance: 24)
-            .updating($drag) { value, state, _ in
-                state = value.translation
-            }
-            .onChanged { _ in
-                if !isSwiping { isSwiping = true }
-            }
-            .onEnded { value in
-                // Let the pour button's touch-up pass first, then re-arm it.
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(150))
-                    isSwiping = false
-                }
-                let travel = value.translation
-                // The predicted end counts a short quick flick as a swipe; one
-                // step per gesture either way.
-                let flick = value.predictedEndTranslation
-                switch Self.axis(of: travel) {
-                case .some(.horizontal) where abs(flick.width) > Self.horizontalThreshold:
-                    // Finger to the left brings the next family in from the
-                    // right, as a page does.
-                    stepFamily(by: flick.width < 0 ? 1 : -1)
-                case .some(.vertical) where abs(flick.height) > Self.verticalThreshold:
-                    stepDrink(by: flick.height < 0 ? 1 : -1)
-                default:
-                    // No step: the glass rocks back past straight once.
-                    guard !reduceMotion, Self.axis(of: travel) == .horizontal else { return }
-                    releaseTilt = travel.width > 0 ? -2 : 2
-                    releaseBeat += 1
-                }
-            }
+        if animated {
+            withAnimation(reduceMotion ? Theme.quick : Self.moveSpring, update)
+        } else {
+            update()
+        }
     }
 
     private func stepDrink(by delta: Int) {
@@ -426,7 +421,7 @@ struct DrinkHeroView: View {
         let target = index + delta
         guard drinks.indices.contains(target) else { return }
         Haptics.light()
-        show(drinks[target], arriving: delta > 0 ? .bottom : .top)
+        move(to: drinks[target])
     }
 
     private func stepFamily(by delta: Int) {
@@ -437,26 +432,13 @@ struct DrinkHeroView: View {
         jump(to: families[target])
     }
 
-    /// To another family, at the drink you last picked there (or its first).
-    /// Slides from the side the family sits on in the strip.
+    /// To another family, at the page it was left on (at first, the drink
+    /// last picked there).
     private func jump(to family: DrinkFamily) {
-        let families = DrinkFamily.allCases
-        guard family != shown.family,
-              let from = families.firstIndex(of: shown.family),
-              let to = families.firstIndex(of: family) else { return }
+        guard family != shown.family else { return }
         Haptics.light()
-        show(Self.remembered(in: family), arriving: to > from ? .trailing : .leading)
-    }
-
-    /// Swaps the glass on the disc. The edge is set a beat before the swap:
-    /// the outgoing glass takes its removal transition from the last render it
-    /// was part of, so setting both at once would send it out the old way.
-    private func show(_ drink: Drink, arriving edge: Edge?) {
-        guard drink != shown else { return }
-        arrival = edge
-        Task { @MainActor in
-            withAnimation(reduceMotion ? Theme.quick : Self.swapSpring) { shown = drink }
-        }
+        let drink = drinkPositions[family].flatMap(DrinkCatalog.drink(id:)) ?? DrinkCatalog.first(in: family)
+        move(to: drink)
     }
 
     // MARK: - Pour
@@ -483,6 +465,7 @@ struct DrinkHeroView: View {
             return
         }
         Haptics.success()
+        PourSound.play()
         remember(drink)
         pour(drink)
         selected = drink
@@ -494,12 +477,14 @@ struct DrinkHeroView: View {
     /// logs the drink and pins the glass through `currentDrink`).
     private func pour(_ drink: Drink) {
         withAnimation(reduceMotion ? Theme.quick : Theme.pour) { poured = drink }
+        pourLiquid = drink.liquid
+        beatDrinkID = drink.id
         pourBeat += 1
     }
 
     // MARK: - Memory
 
-    /// Only a pick is remembered, never a browse: the disc comes back to what
+    /// Only a pick is remembered, never a scroll: the disc comes back to what
     /// you drank last, in each family.
     private func remember(_ drink: Drink) {
         UserDefaults.standard.set(drink.id, forKey: Self.key(drink.family))
@@ -520,49 +505,93 @@ struct DrinkHeroView: View {
         return DrinkCatalog.first(in: family)
     }
 
-    /// Once per hero: if Home still holds the default, move the disc to the
-    /// drink you picked last. A phone coming from the row (1.0.5 and before)
-    /// has only the row's `lastDrink`, an id in the catalogue, so it starts on
-    /// that. A first launch stays on beer, at the pils (Tim: "Begin bij bier").
-    private func restoreOnce() {
-        guard !didRestore else { return }
-        didRestore = true
-        guard shown == DrinkCatalog.default else { return }
+    private static func initialPositions() -> [DrinkFamily: String] {
+        var positions: [DrinkFamily: String] = [:]
+        for family in DrinkFamily.allCases { positions[family] = remembered(in: family).id }
+        let start = restoredDrink()
+        positions[start.family] = start.id
+        return positions
+    }
+
+    /// Where the disc starts: the drink you picked last. A phone coming from
+    /// the row (1.0.5 and before) has only the row's `lastDrink`, an id in the
+    /// catalogue, so it starts on that. A first launch starts on beer, at the
+    /// pils (Tim: "Begin bij bier"). Home seeds `shown` with this.
+    static func restoredDrink() -> Drink {
         let defaults = UserDefaults.standard
         if let raw = defaults.string(forKey: "lastFamily"), let family = DrinkFamily(rawValue: raw) {
-            shown = Self.remembered(in: family)
-        } else if let id = defaults.string(forKey: "lastDrink"),
-                  let drink = DrinkCatalog.drink(id: id), drink.inPicker {
-            shown = drink
+            return remembered(in: family)
         }
+        if let id = defaults.string(forKey: "lastDrink"),
+           let drink = DrinkCatalog.drink(id: id), drink.inPicker {
+            return drink
+        }
+        return DrinkCatalog.default
     }
 }
 
-// MARK: - Animation values
+// MARK: - Pour effects
 
-/// One pour's worth of motion, played by `KeyframeAnimator` on `pourBeat`.
+/// One pour's worth of glass motion, played by `KeyframeAnimator`.
 private struct PourBeat {
     var scale: CGFloat = 1
     var headBoost: CGFloat = 1
-    var flash: Double = 0
 }
 
-/// The glass swap's three moves in one modifier, so `.modifier(active:identity:)`
-/// animates them together.
-private struct GlassSwap: ViewModifier {
-    var offset: CGSize
-    var scale: CGFloat
-    var angle: Double
-    var opacity: Double
+/// Seven drops of the drink rising from the foot of the glass to just under
+/// its rim over 600 ms, fading as they go. The table is fixed, so every pour
+/// looks the same: a pattern, not noise. One-shot per `trigger`.
+private struct PourDrops: View {
+    let liquid: Liquid
+    let diameter: CGFloat
+    let trigger: Int
 
-    static let resting = GlassSwap(offset: .zero, scale: 1, angle: 0, opacity: 1)
+    /// x offset from the centre (fraction of the disc), size in points, start
+    /// delay and how far up it gets (fractions of the 600 ms and of the climb).
+    private static let drops: [(x: CGFloat, size: CGFloat, delay: Double, reach: CGFloat)] = [
+        (-0.10, 5, 0.00, 0.85),
+        (0.06, 4, 0.08, 1.00),
+        (-0.03, 6, 0.04, 0.70),
+        (0.11, 5, 0.12, 0.90),
+        (-0.13, 4, 0.16, 0.60),
+        (0.02, 7, 0.02, 0.95),
+        (0.09, 4, 0.20, 0.75),
+    ]
 
-    func body(content: Content) -> some View {
-        content
-            .scaleEffect(scale, anchor: .bottom)
-            .rotationEffect(.degrees(angle), anchor: .bottom)
-            .offset(offset)
-            .opacity(opacity)
+    var body: some View {
+        let colour = DrinkGlassPalette.liquid(liquid)
+        // The glass stands 0.62 of the disc tall, centred: foot at 0.81,
+        // rim at 0.19. The drops stop a little under the rim.
+        let foot = diameter * 0.80
+        let climb = diameter * (0.80 - 0.24)
+
+        Color.clear
+            .frame(width: diameter, height: diameter)
+            .keyframeAnimator(initialValue: 0.0, trigger: trigger) { canvas, progress in
+                canvas.overlay(alignment: .topLeading) {
+                    ZStack(alignment: .topLeading) {
+                        ForEach(Self.drops.indices, id: \.self) { i in
+                            let drop = Self.drops[i]
+                            let local = min(max((progress - drop.delay) / (1 - drop.delay), 0), 1)
+                            // Ease out: quick off the foot, slowing at the top.
+                            let rise = 1 - (1 - local) * (1 - local)
+                            Circle()
+                                .fill(colour)
+                                .frame(width: drop.size, height: drop.size)
+                                // Fades in and out on a sine, so a resting disc
+                                // (progress 0 or 1) shows nothing.
+                                .opacity(sin(Double.pi * local))
+                                .position(x: diameter * (0.5 + drop.x),
+                                          y: foot - climb * drop.reach * CGFloat(rise))
+                        }
+                    }
+                    .frame(width: diameter, height: diameter)
+                }
+            } keyframes: { _ in
+                KeyframeTrack {
+                    LinearKeyframe(1.0, duration: 0.6)
+                }
+            }
     }
 }
 

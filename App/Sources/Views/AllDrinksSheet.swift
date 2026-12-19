@@ -85,6 +85,7 @@ struct AllDrinksSheet: View {
     private func pick(_ drink: Drink) {
         guard pouring == nil else { return }
         withAnimation(reduceMotion ? Theme.quick : Theme.pour) { pouring = drink }
+        PourSound.play()
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(250))
             onPick(drink)

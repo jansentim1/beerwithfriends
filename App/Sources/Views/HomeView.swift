@@ -58,10 +58,10 @@ struct HomeView: View {
     /// The drink picked this session, on the disc or in the All drinks sheet.
     /// A change moves the disc to it; pouring is `heroPickCount`'s job.
     @State private var selectedDrink: Drink?
-    /// The drink on the disc, picked or just browsed to. Here rather than in
-    /// the hero so the All drinks sheet can tick it; the hero restores the
-    /// last pick into it on first appearance.
-    @State private var shownDrink = DrinkCatalog.default
+    /// The drink on the disc, picked or just paged to. Here rather than in
+    /// the hero so the All drinks sheet can tick it; seeded with your last
+    /// pick, the same memory the hero's scroll positions start from.
+    @State private var shownDrink = DrinkHeroView.restoredDrink()
     /// Bumped after a pick in the sheet: the hero pours `selectedDrink`.
     @State private var heroPickCount = 0
     /// The glass that has been poured and is waiting for its photo. Set on the
