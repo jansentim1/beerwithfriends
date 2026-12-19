@@ -2,25 +2,33 @@ import BeerKit
 import SwiftUI
 import UIKit
 
-// COMPILE-PARKED (1.0.6): no Xcode on this machine. Written against iOS 17 SDK
-// APIs; the `ios-build` workflow is the first compiler to see it.
+// COMPILE-PARKED (1.0.6, illustrated glasses): no Xcode on this machine.
+// Written against iOS 17 SDK APIs; the `ios-build` workflow is the first
+// compiler to see it.
 
 // The drinks half of the visual system: every glass is DRAWN, never an image, so
 // it can fill on tap (Theme.pour) and drain over the 15 minutes of a drink.
-// Vocabulary (docs/design/direction.md): a 2 pt outline in `primary` at 55 %, a
-// 5 % `primary` glass fill, and one explicit liquid colour per drink so the
-// content reads as the drink itself in both schemes.
 //
-// Since drinks come in families (1.0.6) the drawing is keyed by two BeerKit
-// tokens rather than by the drink: a `GlassShape` (thirteen silhouettes serve
-// every drink) and a `Liquid` (what colour is in it). A rose and a red share the
-// wine glass; only the liquid differs.
+// Illustrated, not outlined (Gijs via Tim, 2026-12-19: "ipv die glazen logo's
+// die er nu zijn, mooiere glazen zoals ook bij BWM"). Layers, back to front:
+// a ground shadow, the glass body as a cylinder gradient, the liquid (shaded
+// top to bottom, a meniscus, static bubbles in beer), the foam as a cloud with
+// a drip at the brim, highlight stripes, the outline, an inner glint, then
+// stems, handles and caps. Every layer is a Shape or a gradient; the only blur
+// is the ground shadow, and the shadow, the glint and the beer bubbles are
+// skipped under 50 pt so the feed and the map stay cheap and clean. Nothing
+// animates but the level.
+//
+// The drawing is keyed by two BeerKit tokens rather than by the drink: a
+// `GlassShape` (thirteen silhouettes serve every drink) and a `Liquid` (what
+// colour is in it). A rose and a red share the wine glass; only the liquid
+// differs.
 //
 // Geometry lives in a unit box (0…1 in x and y, y down) that is scaled to the
-// view's frame, so one set of numbers serves the 150 pt hero and the 44 pt feed
-// glass. Horizontal extent of the liquid is decided by CLIPPING to the glass
-// silhouette (the liquid itself is a full-width rectangle), which is why only
-// the vertical span of the cavity ("bowl") is tabulated per shape.
+// view's frame, so one set of numbers serves the 119 pt hero glass and the
+// 44 pt feed glass. Horizontal extent of the liquid is decided by CLIPPING to
+// the glass silhouette (the liquid itself is a full-width rectangle), which is
+// why only the vertical span of the cavity ("bowl") is tabulated per shape.
 
 // MARK: - View
 
@@ -36,46 +44,157 @@ struct DrinkGlassView: View {
     var headBoost: CGFloat = 1
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// Below this the glass is a feed or map icon: no shadow, glint or beer
+    /// bubbles, which only add noise and draw cost at 44 pt.
+    private static let detailThreshold: CGFloat = 50
 
     var body: some View {
         let fill = min(max(level, 0), 1)
         let glass = drink.glass
-        // 2 pt at 72 pt, 1.2 pt at the feed's 44 pt: the outline keeps its
-        // weight relative to the glass instead of going clumsy small.
-        let lineWidth = max(1, size * 0.028)
-        let outline = Color.primary.opacity(0.55)
+        let width = size * DrinkGlassGeometry.widthRatio(glass)
+        let detailed = size >= Self.detailThreshold
+        let isDark = colorScheme == .dark
+        // 1.7 pt at 72 pt, 1.1 pt at the feed's 44 pt: a touch finer than the
+        // old line icon, because the shading now carries the form.
+        let lineWidth = max(1, size * 0.024)
+        // An amber drink on the amber wash needs the firmer edge to separate.
+        let outline = Color.primary.opacity(DrinkGlassPalette.isAmberLike(drink.liquid) ? 0.65 : 0.55)
+        let silhouette = GlassSilhouette(glass: glass)
+        let bubbleSpots: [BubbleSpot]? = glass == .flute
+            ? BubbleSpot.flute
+            : (drink.family == .beer && detailed ? BubbleSpot.beer : nil)
 
         return ZStack {
-            GlassSilhouette(glass: glass)
-                .fill(Color.primary.opacity(0.05))
+            // 5. Ground shadow: the glass stands on the disc instead of floating.
+            if detailed {
+                Ellipse()
+                    // Black in both schemes: the label colour would glow white
+                    // under a glass on a dark ground.
+                    .fill(Color(UIColor { trait in
+                        UIColor.black.withAlphaComponent(trait.userInterfaceStyle == .dark ? 0.22 : 0.10)
+                    }))
+                    .frame(width: width * 0.7, height: size * 0.05)
+                    .blur(radius: 2)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .offset(y: size * 0.02)
+            }
 
-            // Liquid, foam and bubbles are clipped to the silhouette as one
-            // layer, so the taper of the glass shapes the drink.
+            // 1. Glass body: darker at both walls, clearer in the middle, so
+            // the bowl reads as a cylinder.
+            silhouette.fill(DrinkGlassPalette.glassBody)
+            if glass == .stein {
+                // The handle is glass too: a band of the body under its line.
+                GlassDecorationShape(glass: glass)
+                    .stroke(DrinkGlassPalette.glassBody,
+                            style: StrokeStyle(lineWidth: lineWidth * 3, lineCap: .round, lineJoin: .round))
+            }
+
+            // 2-3. Liquid, meniscus, bubbles, heavy base and foam, clipped to
+            // the silhouette as one layer, so the taper of the glass shapes
+            // the drink.
             ZStack {
                 LiquidShape(glass: glass, level: fill)
-                    .fill(DrinkGlassPalette.liquid(drink.liquid))
+                    .fill(LinearGradient(colors: [DrinkGlassPalette.liquidTop(drink.liquid),
+                                                  DrinkGlassPalette.liquidBottom(drink.liquid)],
+                                         startPoint: .top, endPoint: .bottom))
+                if let bubbleSpots {
+                    BubblesShape(glass: glass, level: fill, spots: bubbleSpots)
+                        .fill(Color.white.opacity(glass == .flute ? 0.75 : 0.35))
+                }
+                if !drink.hasHead {
+                    MeniscusShape(glass: glass, level: fill)
+                        .fill(DrinkGlassPalette.liquidTop(drink.liquid)
+                            .opacity(DrinkGlassPalette.isWine(drink.liquid) ? 0.8 : 0.6))
+                    if DrinkGlassPalette.isDark(drink.liquid) {
+                        // A lighter ring, so a cola or a stout is not a hole.
+                        MeniscusShape(glass: glass, level: fill)
+                            .stroke(DrinkGlassPalette.liquidTop(drink.liquid).opacity(0.9), lineWidth: 1)
+                    }
+                }
+                if glass == .shot || glass == .tumbler {
+                    // Heavy glass: a darker band across the bottom tenth.
+                    BaseBandShape(glass: glass)
+                        .fill(LinearGradient(colors: [Color.primary.opacity(0.04), Color.primary.opacity(0.16)],
+                                             startPoint: .top, endPoint: .bottom))
+                }
                 if drink.hasHead {
+                    // A faint inner shadow first: the same cloud, 1 pt lower.
+                    FoamShape(glass: glass, level: fill, boost: headBoost)
+                        .fill(Color.primary.opacity(0.06))
+                        .offset(y: 1)
                     FoamShape(glass: glass, level: fill, boost: headBoost)
                         .fill(DrinkGlassPalette.foam)
                 }
-                if glass == .flute {
-                    BubblesShape(glass: glass, level: fill)
-                        .fill(Color.white.opacity(0.75))
-                }
             }
-            .clipShape(GlassSilhouette(glass: glass))
+            .clipShape(silhouette)
 
-            GlassSilhouette(glass: glass)
+            // 1b. Reflections: a soft stripe down the left third and a thin
+            // one near the right wall, over the drink as on real glass.
+            HighlightStripes(width: width, height: size, strength: isDark ? 0.25 : 0.35)
+                .clipShape(silhouette)
+
+            // 3b. The drip: one run of foam down the outside at the brim,
+            // only when the glass is full.
+            if drink.hasHead {
+                FoamDripShape(glass: glass)
+                    .fill(DrinkGlassPalette.foam)
+                    .opacity(min(max((fill - 0.95) / 0.05, 0), 1))
+            }
+
+            // 4. Outline, then the inner glint along the left half.
+            silhouette
                 .stroke(outline, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
-            // Stems, feet, handles: stroked only, never filled.
+            if detailed {
+                silhouette
+                    .stroke(Color.white.opacity(isDark ? 0.20 : 0.30), lineWidth: 1)
+                    .padding(lineWidth)
+                    .mask {
+                        LinearGradient(colors: [.white, .white, .clear],
+                                       startPoint: .leading, endPoint: .center)
+                    }
+            }
+
+            // 6. The bottle's cap: a soft blue-white dome under its line.
+            if glass == .bottle {
+                BottleCapShape()
+                    .fill(Color(red: 0.86, green: 0.92, blue: 1.0).opacity(isDark ? 0.35 : 0.6))
+            }
+            // Stems, feet, handles, collars: stroked only.
             GlassDecorationShape(glass: glass)
                 .stroke(outline, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
         }
-        .frame(width: size * DrinkGlassGeometry.widthRatio(glass), height: size)
-        // The pour: a change of `level` animates the liquid (and the foam that
-        // rides on it). Reduce Motion cuts it to the 180 ms state change.
+        .frame(width: width, height: size)
+        // The pour: a change of `level` animates the liquid (and everything
+        // that rides on it). Reduce Motion cuts it to the 180 ms state change.
         .animation(reduceMotion ? Theme.quick : Theme.pour, value: fill)
         .accessibilityHidden(true)
+    }
+}
+
+/// Two soft vertical reflections, drawn full height and clipped to the glass
+/// by the caller. Gradient edges, so they read as light rather than paint.
+private struct HighlightStripes: View {
+    let width: CGFloat
+    let height: CGFloat
+    let strength: Double
+
+    var body: some View {
+        ZStack {
+            stripe(centre: 0.24, span: 0.10, opacity: strength)
+            stripe(centre: 0.84, span: 0.04, opacity: strength / 2)
+        }
+        .frame(width: width, height: height)
+        .allowsHitTesting(false)
+    }
+
+    private func stripe(centre: CGFloat, span: CGFloat, opacity: Double) -> some View {
+        Rectangle()
+            .fill(LinearGradient(colors: [.white.opacity(0), .white.opacity(opacity), .white.opacity(0)],
+                                 startPoint: .leading, endPoint: .trailing))
+            .frame(width: width * span, height: height)
+            .offset(x: (centre - 0.5) * width)
     }
 }
 
@@ -170,7 +289,28 @@ private struct LiquidShape: Shape {
     }
 }
 
-/// The head on a beer: a cream band riding the liquid surface.
+/// The curve of the surface seen from just above: a flat ellipse the width of
+/// the glass, 4 % of its height, riding the level.
+private struct MeniscusShape: Shape {
+    let glass: GlassShape
+    var level: Double
+    var animatableData: Double {
+        get { level }
+        set { level = newValue }
+    }
+    func path(in rect: CGRect) -> Path {
+        guard level > 0.02 else { return Path() }
+        let surface = DrinkGlassGeometry.surfaceY(glass, level: level, in: rect)
+        let height = max(1.5, rect.height * 0.04)
+        return Path(ellipseIn: CGRect(x: rect.minX, y: surface - height / 2,
+                                      width: rect.width, height: height))
+    }
+}
+
+/// The head as a cloud: a band whose top edge is a row of soft humps of
+/// varying height, drawn as one contour so nothing cancels out. It sits
+/// entirely BELOW the surface: riding it half-out leaves foam hanging in the
+/// empty glass at low fills.
 private struct FoamShape: Shape {
     let glass: GlassShape
     var level: Double
@@ -180,25 +320,109 @@ private struct FoamShape: Shape {
         get { level }
         set { level = newValue }
     }
+
+    /// Relative width and height of each hump, left to right. Fixed, so every
+    /// pils wears the same head.
+    private static let humps: [(width: CGFloat, height: CGFloat)] = [
+        (0.9, 0.7), (1.2, 1.0), (0.8, 0.75), (1.1, 0.95), (0.9, 0.8), (1.0, 0.9),
+    ]
+
     func path(in rect: CGRect) -> Path {
         // No head on a glass that is barely wet: the last seconds of a drain.
         guard level > 0.05 else { return Path() }
         let surface = DrinkGlassGeometry.surfaceY(glass, level: level, in: rect)
         let thickness = max(2, rect.height * glass.headThickness * boost)
-        // The band sits entirely BELOW the surface: riding it half-out leaves a
-        // white sliver hanging in the empty glass at low fills.
-        let band = CGRect(x: rect.minX, y: surface,
-                          width: rect.width, height: thickness)
-        return Path(roundedRect: band, cornerRadius: thickness * 0.45)
+        let bump = thickness * 0.4
+        let base = surface + bump
+        let total = Self.humps.reduce(CGFloat(0)) { $0 + $1.width }
+
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: surface + thickness))
+        path.addLine(to: CGPoint(x: rect.minX, y: base))
+        var x = rect.minX
+        for hump in Self.humps {
+            let next = x + rect.width * hump.width / total
+            // A quad curve's apex is half way to its control point.
+            path.addQuadCurve(to: CGPoint(x: next, y: base),
+                              control: CGPoint(x: (x + next) / 2, y: base - 2 * bump * hump.height))
+            x = next
+        }
+        path.addLine(to: CGPoint(x: rect.maxX, y: surface + thickness))
+        path.closeSubpath()
+        return path
     }
 }
 
-/// Three bubbles standing in the flute. Deliberately static: a repeating
-/// animation in every feed row is a battery bill, and three sizes climbing the
-/// glass already read as rising.
+/// One run of foam down the outside of the glass at the right of the rim.
+/// The caller fades it in over the last 5 % of a fill.
+private struct FoamDripShape: Shape {
+    let glass: GlassShape
+    func path(in rect: CGRect) -> Path {
+        let rim = DrinkGlassGeometry.rimRight(glass)
+        let width = rect.width * 0.06
+        let drip = CGRect(x: rect.minX + rim.x * rect.width - width / 2,
+                          y: rect.minY + rim.y * rect.height,
+                          width: width, height: rect.height * 0.10)
+        return Path(roundedRect: drip, cornerRadius: width / 2)
+    }
+}
+
+/// The bottom tenth of the cavity: thick glass under a shot or a tumbler.
+private struct BaseBandShape: Shape {
+    let glass: GlassShape
+    func path(in rect: CGRect) -> Path {
+        let cavity = DrinkGlassGeometry.cavity(glass, in: rect)
+        let band = cavity.height * 0.10
+        return Path(CGRect(x: rect.minX, y: cavity.maxY - band, width: rect.width, height: band))
+    }
+}
+
+/// The feeding bottle's teat, closed so it can take a fill.
+private struct BottleCapShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.minX + x * rect.width, y: rect.minY + y * rect.height)
+        }
+        var path = Path()
+        path.move(to: p(0.36, 0.21))
+        path.addCurve(to: p(0.64, 0.21), control1: p(0.38, 0.02), control2: p(0.62, 0.02))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// A bubble standing in the drink: across (fraction of the width), up the
+/// liquid column (fraction of the fill, so it stays under the surface) and
+/// its radius (fraction of the height).
+private struct BubbleSpot {
+    let x: CGFloat
+    let rise: CGFloat
+    let radius: CGFloat
+
+    /// The flute's three, climbing and shrinking: they say "bubbles" at 44 pt.
+    static let flute: [BubbleSpot] = [
+        BubbleSpot(x: 0.44, rise: 0.28, radius: 0.030),
+        BubbleSpot(x: 0.57, rise: 0.54, radius: 0.022),
+        BubbleSpot(x: 0.48, rise: 0.78, radius: 0.015),
+    ]
+    /// Six small ones in a beer, from a fixed table so every glass agrees.
+    static let beer: [BubbleSpot] = [
+        BubbleSpot(x: 0.38, rise: 0.12, radius: 0.020),
+        BubbleSpot(x: 0.55, rise: 0.26, radius: 0.015),
+        BubbleSpot(x: 0.46, rise: 0.42, radius: 0.025),
+        BubbleSpot(x: 0.61, rise: 0.57, radius: 0.018),
+        BubbleSpot(x: 0.41, rise: 0.70, radius: 0.015),
+        BubbleSpot(x: 0.53, rise: 0.82, radius: 0.020),
+    ]
+}
+
+/// Static bubbles in the drink. Deliberately still: a repeating animation in
+/// every feed row is a battery bill, and sizes climbing the glass already read
+/// as rising.
 private struct BubblesShape: Shape {
     let glass: GlassShape
     var level: Double
+    let spots: [BubbleSpot]
     var animatableData: Double {
         get { level }
         set { level = newValue }
@@ -208,11 +432,6 @@ private struct BubblesShape: Shape {
         let surface = DrinkGlassGeometry.surfaceY(glass, level: level, in: rect)
         let bottom = DrinkGlassGeometry.cavity(glass, in: rect).maxY
         let column = bottom - surface
-        let spots: [(x: CGFloat, rise: CGFloat, radius: CGFloat)] = [
-            (0.44, 0.28, 0.030),
-            (0.57, 0.54, 0.022),
-            (0.48, 0.78, 0.015),
-        ]
         var path = Path()
         for spot in spots {
             let radius = max(0.6, rect.height * spot.radius)
@@ -495,6 +714,26 @@ private enum DrinkGlassGeometry {
         path.addLine(to: p(0.5 + footWidth / 2, footY, rect))
     }
 
+    /// The right end of the rim, where a full head runs over: x and y in
+    /// the unit box.
+    static func rimRight(_ glass: GlassShape) -> (x: CGFloat, y: CGFloat) {
+        switch glass {
+        case .pils: return (0.93, 0.02)
+        case .pint: return (0.87, 0.03)
+        case .stein: return (0.64, 0.05)
+        case .chalice: return (0.95, 0.04)
+        case .tulip: return (0.94, 0.03)
+        case .wine: return (0.92, 0.04)
+        case .flute: return (0.80, 0.03)
+        case .martini: return (0.97, 0.06)
+        case .tumbler: return (0.87, 0.42)
+        case .bottle: return (0.86, 0.30)
+        case .weizen: return (0.86, 0.02)
+        case .shot: return (0.88, 0.52)
+        case .highball: return (0.90, 0.03)
+        }
+    }
+
     /// Unit box (0…1, y down) → the view's rect.
     private static func p(_ x: CGFloat, _ y: CGFloat, _ rect: CGRect) -> CGPoint {
         CGPoint(x: rect.minX + x * rect.width, y: rect.minY + y * rect.height)
@@ -508,74 +747,124 @@ private enum DrinkGlassGeometry {
 /// (DESIGN.md `liquid-*`). Internal: the hero washes its disc, its drops and
 /// its family strip in the liquid of the drink on it.
 enum DrinkGlassPalette {
-    static func liquid(_ liquid: Liquid) -> Color {
+    typealias RGB = (CGFloat, CGFloat, CGFloat)
+
+    /// The liquid as tuned (DESIGN.md `liquid-*`).
+    static func liquid(_ liquid: Liquid) -> Color { base[liquid] ?? .clear }
+    /// The top of the liquid and the meniscus: 12 % toward white.
+    static func liquidTop(_ liquid: Liquid) -> Color { top[liquid] ?? .clear }
+    /// The bottom of the liquid: 15 % toward black, so it has depth.
+    static func liquidBottom(_ liquid: Liquid) -> Color { bottom[liquid] ?? .clear }
+
+    /// Amber-family drinks sit on the amber wash of the hero disc and the
+    /// feed circle; their outline goes to 65 % so the glass still separates.
+    static func isAmberLike(_ liquid: Liquid) -> Bool {
         switch liquid {
-        case .amber: return Theme.accent       // pint amber, the house colour
-        case .copper: return copper
-        case .hazy: return hazy
-        case .blond: return blond
-        case .special: return special
-        case .stout: return stout
-        case .red: return red
-        case .white: return white
-        case .rose: return rose
-        case .orange: return orange
-        case .bubbles: return bubbles
-        case .whisky: return whisky
-        case .clear: return clear
-        case .gold: return gold
-        case .green: return green
-        case .cola: return cola
-        case .water: return water
-        case .milk: return milk
+        case .amber, .copper, .blond, .gold: return true
+        case .hazy, .special, .stout, .red, .white, .rose, .orange, .bubbles,
+             .whisky, .clear, .green, .cola, .water, .milk: return false
         }
     }
 
-    /// Copper: an ale, a shade deeper than the house pils.
-    static let copper = paired(light: (0.80, 0.46, 0.05), dark: (0.91, 0.58, 0.14))
-    /// Cloudy pale straw: a witbier is the one beer you cannot see through.
-    static let hazy = paired(light: (0.93, 0.86, 0.58), dark: (0.95, 0.89, 0.64))
-    /// Pale gold, lighter than the house amber.
-    static let blond = paired(light: (0.95, 0.78, 0.30), dark: (0.97, 0.83, 0.40))
-    /// Near-black with a red cast, so it is a drink and not a hole.
-    static let stout = paired(light: (0.16, 0.09, 0.06), dark: (0.24, 0.14, 0.09))
-    /// Deep amber: a dubbel, a tripel or a bock.
-    static let special = paired(light: (0.55, 0.22, 0.03), dark: (0.72, 0.33, 0.08))
-    /// Burgundy, lifted in dark mode so it never reads as a hole in the glass.
-    static let red = paired(light: (0.45, 0.08, 0.19), dark: (0.62, 0.13, 0.27))
-    /// Pale straw.
-    static let white = paired(light: (0.94, 0.90, 0.66), dark: (0.95, 0.92, 0.72))
-    /// Pink.
-    static let rose = paired(light: (0.93, 0.62, 0.66), dark: (0.95, 0.68, 0.72))
-    /// Orange wine and the spritz.
-    /// Deeper and redder than the house amber, so it never reads as a pils
-    /// in dark mode.
-    static let orange = paired(light: (0.90, 0.45, 0.15), dark: (0.94, 0.52, 0.22))
-    /// Pale gold.
-    static let bubbles = paired(light: (0.93, 0.82, 0.50), dark: (0.96, 0.87, 0.58))
-    /// Pale green.
-    static let green = paired(light: (0.60, 0.81, 0.56), dark: (0.66, 0.87, 0.62))
-    /// Caramel.
-    static let whisky = paired(light: (0.74, 0.44, 0.11), dark: (0.85, 0.54, 0.18))
-    /// Gin, vodka, jenever: a cool tint just strong enough that a full glass
-    /// does not look empty.
-    static let clear = paired(light: (0.78, 0.86, 0.92), dark: (0.70, 0.78, 0.86))
-    /// Tequila and the margarita.
-    static let gold = paired(light: (0.90, 0.74, 0.36), dark: (0.94, 0.80, 0.44))
-    /// Dark brown, lifted in dark mode like the stout.
-    static let cola = paired(light: (0.24, 0.12, 0.06), dark: (0.34, 0.18, 0.10))
-    /// Pale blue: water has to be some colour or the glass reads as empty.
-    static let water = paired(light: (0.70, 0.84, 0.95), dark: (0.62, 0.76, 0.90))
-    /// Warm milk white: a touch warmer than the foam, so a full bottle does not
-    /// read as the head of a beer, and still visible on a white ground.
-    static let milk = paired(light: (0.96, 0.94, 0.88), dark: (0.92, 0.90, 0.84))
-    /// The head: cream rather than pure white, so it reads on both grounds.
-    static let foam = paired(light: (0.99, 0.98, 0.94), dark: (0.94, 0.92, 0.87))
+    /// Still wines get the stronger meniscus: the curve is what says "glass of".
+    static func isWine(_ liquid: Liquid) -> Bool {
+        switch liquid {
+        case .red, .white, .rose, .orange: return true
+        case .amber, .copper, .hazy, .blond, .special, .stout, .bubbles,
+             .whisky, .clear, .gold, .green, .cola, .water, .milk: return false
+        }
+    }
 
-    private static func paired(light: (CGFloat, CGFloat, CGFloat),
-                               dark: (CGFloat, CGFloat, CGFloat)) -> Color {
-        Color(UIColor { trait in
-            let rgb = trait.userInterfaceStyle == .dark ? dark : light
+    /// Dark enough to read as a hole without a lighter ring at the surface.
+    static func isDark(_ liquid: Liquid) -> Bool {
+        switch liquid {
+        case .stout, .cola: return true
+        case .amber, .copper, .hazy, .blond, .special, .red, .white, .rose,
+             .orange, .bubbles, .whisky, .clear, .gold, .green, .water, .milk: return false
+        }
+    }
+
+    /// The glass itself (`glass-body`): darker at both walls than in the
+    /// middle, the right wall a touch darker than the left, so it reads as a
+    /// lit cylinder.
+    static var glassBody: LinearGradient {
+        LinearGradient(colors: [Color.primary.opacity(0.10),
+                                Color.primary.opacity(0.03),
+                                Color.primary.opacity(0.12)],
+                       startPoint: .leading, endPoint: .trailing)
+    }
+
+    /// The head: cream rather than pure white, so it reads on both grounds.
+    static let foam = paired(light: (0.99, 0.98, 0.94), dark: (0.94, 0.92, 0.87), mix: 0)
+
+    /// Light and dark values per liquid. Amber is the house accent
+    /// (`Theme.accent`), repeated here so it can be shaded like the rest.
+    private static func rgb(_ liquid: Liquid) -> (light: RGB, dark: RGB) {
+        switch liquid {
+        case .amber: return ((0.90, 0.54, 0.00), (1.00, 0.655, 0.20))
+        // Copper: an ale, a shade deeper than the house pils.
+        case .copper: return ((0.80, 0.46, 0.05), (0.91, 0.58, 0.14))
+        // Cloudy pale straw: a witbier is the one beer you cannot see through.
+        case .hazy: return ((0.93, 0.86, 0.58), (0.95, 0.89, 0.64))
+        // Pale gold, lighter than the house amber.
+        case .blond: return ((0.95, 0.78, 0.30), (0.97, 0.83, 0.40))
+        // Deep amber: a dubbel, a tripel or a bock.
+        case .special: return ((0.55, 0.22, 0.03), (0.72, 0.33, 0.08))
+        // Near-black with a red cast, so it is a drink and not a hole.
+        case .stout: return ((0.16, 0.09, 0.06), (0.24, 0.14, 0.09))
+        // Burgundy, lifted in dark mode.
+        case .red: return ((0.45, 0.08, 0.19), (0.62, 0.13, 0.27))
+        // Pale straw.
+        case .white: return ((0.94, 0.90, 0.66), (0.95, 0.92, 0.72))
+        // Pink.
+        case .rose: return ((0.93, 0.62, 0.66), (0.95, 0.68, 0.72))
+        // Orange wine and the spritz: deeper and redder than the house amber,
+        // so it never reads as a pils in dark mode.
+        case .orange: return ((0.90, 0.45, 0.15), (0.94, 0.52, 0.22))
+        // Pale gold.
+        case .bubbles: return ((0.93, 0.82, 0.50), (0.96, 0.87, 0.58))
+        // Caramel.
+        case .whisky: return ((0.74, 0.44, 0.11), (0.85, 0.54, 0.18))
+        // Gin, vodka, jenever: a cool tint just strong enough that a full
+        // glass does not look empty.
+        case .clear: return ((0.78, 0.86, 0.92), (0.70, 0.78, 0.86))
+        // Tequila and the margarita.
+        case .gold: return ((0.90, 0.74, 0.36), (0.94, 0.80, 0.44))
+        // Pale green.
+        case .green: return ((0.60, 0.81, 0.56), (0.66, 0.87, 0.62))
+        // Dark brown, lifted in dark mode like the stout.
+        case .cola: return ((0.24, 0.12, 0.06), (0.34, 0.18, 0.10))
+        // Pale blue: water has to be some colour or the glass reads as empty.
+        case .water: return ((0.70, 0.84, 0.95), (0.62, 0.76, 0.90))
+        // Warm milk white: a touch warmer than the foam, so a full bottle does
+        // not read as the head of a beer.
+        case .milk: return ((0.96, 0.94, 0.88), (0.92, 0.90, 0.84))
+        }
+    }
+
+    /// Built once: a feed of ten glasses asks for these every minute.
+    private static let base: [Liquid: Color] = table(mix: 0)
+    private static let top: [Liquid: Color] = table(mix: 0.12)
+    private static let bottom: [Liquid: Color] = table(mix: -0.15)
+
+    private static func table(mix: CGFloat) -> [Liquid: Color] {
+        Dictionary(uniqueKeysWithValues: Liquid.allCases.map { liquid in
+            let pair = rgb(liquid)
+            return (liquid, paired(light: pair.light, dark: pair.dark, mix: mix))
+        })
+    }
+
+    /// A scheme-aware colour; `mix` > 0 moves it toward white, < 0 toward black.
+    private static func paired(light: RGB, dark: RGB, mix: CGFloat) -> Color {
+        func shade(_ c: RGB) -> RGB {
+            func one(_ v: CGFloat) -> CGFloat { mix >= 0 ? v + (1 - v) * mix : v * (1 + mix) }
+            return (one(c.0), one(c.1), one(c.2))
+        }
+        // Shaded up front, so the provider captures two plain tuples.
+        let lit = shade(light)
+        let dim = shade(dark)
+        return Color(UIColor { trait in
+            let rgb = trait.userInterfaceStyle == .dark ? dim : lit
             return UIColor(red: rgb.0, green: rgb.1, blue: rgb.2, alpha: 1)
         })
     }
@@ -583,17 +872,35 @@ enum DrinkGlassPalette {
 
 // MARK: - Previews
 
-#Preview("Glasses") {
-    ScrollView {
-        VStack(alignment: .leading, spacing: 24) {
-            ForEach(DrinkFamily.allCases, id: \.self) { family in
-                HStack(alignment: .bottom, spacing: 8) {
-                    ForEach(DrinkCatalog.drinks(in: family)) { drink in
-                        DrinkGlassView(drink: drink, level: 0.8, size: 72)
+/// Every drink, family by family, at 0, 0.5 and 1, on the amber wash they
+/// sit on in the app.
+private struct GlassPreviewGrid: View {
+    let size: CGFloat
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(DrinkFamily.allCases, id: \.self) { family in
+                    Text(family.label).font(.caption.weight(.semibold))
+                    ScrollView(.horizontal) {
+                        HStack(alignment: .bottom, spacing: 8) {
+                            ForEach(DrinkCatalog.drinks(in: family)) { drink in
+                                ForEach([0.0, 0.5, 1.0], id: \.self) { level in
+                                    DrinkGlassView(drink: drink, level: level, size: size)
+                                        .frame(width: size * 1.3, height: size * 1.3)
+                                        .background(Theme.accentSoft, in: Circle())
+                                }
+                            }
+                        }
                     }
                 }
             }
+            .padding()
         }
-        .padding()
     }
 }
+
+#Preview("72 pt, light") { GlassPreviewGrid(size: 72) }
+#Preview("72 pt, dark") { GlassPreviewGrid(size: 72).preferredColorScheme(.dark) }
+#Preview("44 pt, light") { GlassPreviewGrid(size: 44) }
+#Preview("44 pt, dark") { GlassPreviewGrid(size: 44).preferredColorScheme(.dark) }

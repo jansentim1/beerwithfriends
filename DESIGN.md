@@ -16,8 +16,15 @@ colors:
   glass-on-black: "rgba(255, 255, 255, 0.18)"
   glass-outline: "rgba(0, 0, 0, 0.55)"
   glass-outline-dark: "rgba(255, 255, 255, 0.55)"
-  glass-body: "rgba(0, 0, 0, 0.05)"
-  glass-body-dark: "rgba(255, 255, 255, 0.05)"
+  glass-body: "linear-gradient(90deg, rgba(0, 0, 0, 0.10), rgba(0, 0, 0, 0.03), rgba(0, 0, 0, 0.12))"
+  glass-body-dark: "linear-gradient(90deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.12))"
+  glass-highlight: "rgba(255, 255, 255, 0.35)"
+  glass-highlight-dark: "rgba(255, 255, 255, 0.25)"
+  glass-glint: "rgba(255, 255, 255, 0.30)"
+  glass-glint-dark: "rgba(255, 255, 255, 0.20)"
+  glass-shadow: "rgba(0, 0, 0, 0.10)"
+  glass-shadow-dark: "rgba(0, 0, 0, 0.22)"
+  liquid-meniscus: "liquid colour 12% toward white, at 60% (80% on still wine)"
   liquid-special: "#8C3808"
   liquid-special-dark: "#B85414"
   liquid-wine: "#731430"
@@ -312,7 +319,7 @@ Flat, with tonal layering and no shadows. Depth comes from four moves: the group
 
 Large, continuous (superellipse) corners, true capsules, and drawn glass silhouettes. The hierarchy: hero and Sign in with Apple, the QR plate and the QR viewfinder at 20 pt (`hero`); surface cards, the field card, the map's empty card and the QR aiming frame at 16 pt (`card`); chips at 12 pt (`chip`); every pill, chip, status badge, avatar, glass disc, pin and icon button a capsule or circle. No borders except the camera shutter's 4 pt white ring and the QR aiming frame's 3 pt white stroke; separators are hidden on Home and left to the system in grouped lists.
 
-The glasses are geometry in a unit box scaled to the frame, so one set of numbers serves the 119 to 149 pt hero glass and 72, 44, 32 and 22 pt. Only the bowl holds liquid; stems, feet and the straw are stroked decoration. Seven silhouettes: a tapered pint, a wide shallow chalice on a short stem (deliberately not a tulip, so beer and wine differ at 44 pt), a stemmed U bowl, a narrow flute, a martini cone, a short heavy tumbler, and a tall straight glass with a straw. Width follows the kind (0.42 of the height for a flute up to 0.66 for the chalice).
+The glasses are geometry in a unit box scaled to the frame, so one set of numbers serves the 119 to 149 pt hero glass and 72, 44, 32 and 22 pt. Thirteen silhouettes serve every drink (pils, nonic pint, stein, chalice, tulip, wine bowl, flute, martini, tumbler, baby bottle, weizen vase, shot glass, highball), each with its own width (0.42 of the height for a flute or a shot up to 0.78 for the stein with its handle). They are illustrations, not line icons (Gijs: "mooiere glazen zoals ook bij BWM"): shaded, glossy, standing on a soft shadow; only the bowl holds liquid, and stems, feet, handles and the bottle's collar are stroked decoration.
 
 Motion belongs with the shapes it moves. `Theme.pour` (cubic-bezier 0.22, 1, 0.36, 1 over 350 ms) animates a glass's liquid level: on the disc a tapped glass fills to the brim and stays: the glass then mirrors the logged drink and empties over fifteen minutes; a second tap within a minute shakes the glass instead of logging. `Theme.spring` (response 0.42, damping 0.78) is for arrivals and departures: a new row at the top of the feed, requests resolving, the map camera framing its first pins. `Theme.quick` (ease-out 180 ms) is press scale, enable/disable fades, availability lines. Feed and pin glasses drain on a 60 s `TimelineView` tick, so the level is a state change and the liquid animates on `pour`. On the hero a pour also settles the glass (scale 1.04 and back over 300 ms, anchored at the foot), foams the head to 1.5 times for 200 ms, washes the disc in the drink's own colour and sends seven drops of it up the glass (see Drink hero). Changing drink or family is the scroll view's own paging; the chevrons, the strip and the sheet move it on a spring (response 0.28, damping 0.86). Nothing loops. Under Reduce Motion every level change, swap and insertion runs on `quick` as a crossfade, the settle, the foam and the drops do not play, the colour wash is a 180 ms crossfade, programmatic page moves run on `quick`, and the hero button's sweep becomes a full-height flash.
 
@@ -320,7 +327,7 @@ Motion belongs with the shapes it moves. `Theme.pour` (cubic-bezier 0.22, 1, 0.3
 
 ### Drink glass (`DrinkGlassView`, signature)
 The object the whole app is built around: never an image, always drawn, so it can fill on tap and empty in fifteen minutes.
-- **Anatomy:** glass body at 5% label; liquid clipped to the silhouette; a foam band on pils and special beer (cream, 7% of the height, sitting below the surface, gone in the last sliver of a drain); three static bubbles in the flute; a 55% label outline at 2.8% of the height with round caps; stems, feet and straw stroked only.
+- **Anatomy, back to front:** a ground shadow (`glass-shadow`, an ellipse 70% of the glass wide and 5% high, 2 pt blur); the body as a cylinder (`glass-body`, 10% at the left wall, 3% in the middle, 12% at the right); the liquid, clipped to the silhouette, as a vertical gradient from 12% toward white at the top to 15% toward black at the bottom, with a meniscus at the surface (`liquid-meniscus`, an ellipse 4% of the height) and a 1 pt lighter ring on stout and cola; six static bubbles in beer (white 35%) and three in the flute (white 75%); a darker band in the bottom tenth of a shot or tumbler for the heavy base; on beers the head as a cloud of six humps (cream, 7% of the height, 12% on the tulip, a 6% shadow 1 pt below it) and, at a full glass only, one drip down the right of the rim; two highlight stripes (`glass-highlight`, 10% of the width on the left third, 4% at half strength near the right wall, soft-edged); the outline in label at 55% (65% on amber, copper, blond and gold, so they separate from the amber wash) at 2.4% of the height with round caps; an inner glint (`glass-glint`, 1 pt, the left half only); the stein's handle carries the body gradient under its line, the bottle's teat a soft blue-white fill. Under 50 pt the shadow, the glint and the beer bubbles are left out.
 - **Level:** 0 is empty, 1 is the brim. Unlogged glasses rest at 0 (Tim: "all glasses should be empty unless filled"). A logged drink starts at 1 and drains linearly to 0 over 15 minutes; the row and the pin stay until you have seen them, then two hours more.
 - **Sizes:** 0.62 of the disc on the hero (119 pt on a 192 pt disc), 44 pt in the All drinks sheet and on a feed row inside a 56 pt Amber Wash disc, 32 pt on a callout row, 38 pt on a map pin.
 - **Accessibility:** decorative by itself; the containing row carries the label ("Tim is having Wine, glass 60 percent").
