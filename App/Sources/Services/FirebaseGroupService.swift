@@ -11,32 +11,45 @@ final class FirebaseGroupService: GroupServicing, @unchecked Sendable {
 
     init(uid: String) { self.uid = uid }
 
-    /// Two listeners merged: every group (tonight's round) and my membership mirror
-    /// (to flag `isMine`).
+    /// My groups, live. The mirror `users/{uid}/groups` says which groups I am
+    /// in; the group docs themselves carry the counters that
+    /// countDrinkForGroups writes, so each chunk of up to 30 ids (the `in`
+    /// limit) gets its own listener on `groups`. The rules only let a member
+    /// read a group, so this is also the only shape of query that passes.
     func observeGroups() -> AsyncThrowingStream<[GroupSummary], Error> {
         let db = self.db
         let uid = self.uid
         return AsyncThrowingStream { continuation in
-            let state = MergeState()
-            let groupsReg = db.collection("groups")
-                .order(by: "todayCount", descending: true)
-                .limit(to: 200)
-                .addSnapshotListener { snapshot, error in
-                    if let error { continuation.finish(throwing: error); return }
-                    guard let snapshot else { return }
-                    state.groups = snapshot.documents.compactMap(Self.summary(from:))
-                    if let merged = state.merged() { continuation.yield(merged) }
-                }
+            let state = MyGroupsState()
             let mineReg = db.collection("users/\(uid)/groups")
                 .addSnapshotListener { snapshot, error in
                     if let error { continuation.finish(throwing: error); return }
                     guard let snapshot else { return }
-                    state.mine = Set(snapshot.documents.map(\.documentID))
-                    if let merged = state.merged() { continuation.yield(merged) }
+                    let ids = snapshot.documents.map(\.documentID).sorted()
+                    guard state.setIds(ids) else { return }   // same membership: keep the listeners
+                    state.removeGroupListeners()
+                    if ids.isEmpty {
+                        continuation.yield([])
+                        return
+                    }
+                    let chunks = stride(from: 0, to: ids.count, by: 30).map { Array(ids[$0..<min($0 + 30, ids.count)]) }
+                    for (index, chunk) in chunks.enumerated() {
+                        let reg = db.collection("groups")
+                            .whereField(FieldPath.documentID(), in: chunk)
+                            .addSnapshotListener { snapshot, error in
+                                if let error { continuation.finish(throwing: error); return }
+                                guard let snapshot else { return }
+                                if let merged = state.set(chunk: index, of: chunks.count,
+                                                          groups: snapshot.documents.compactMap(Self.summary(from:))) {
+                                    continuation.yield(merged)
+                                }
+                            }
+                        state.add(reg)
+                    }
                 }
             continuation.onTermination = { _ in
-                groupsReg.remove()
                 mineReg.remove()
+                state.removeGroupListeners()
             }
         }
     }
@@ -54,7 +67,8 @@ final class FirebaseGroupService: GroupServicing, @unchecked Sendable {
             totalCount: d["totalCount"] as? Int ?? 0,
             todayOutCount: d["todayOutCount"] as? Int ?? 0,
             todayFirstAt: (d["todayFirstAt"] as? Timestamp)?.dateValue(),
-            isMine: false
+            // Only members can read a group, so everything that arrives is mine.
+            isMine: true
         )
     }
 
@@ -151,21 +165,34 @@ final class FirebaseGroupService: GroupServicing, @unchecked Sendable {
     }
 }
 
-/// Merges the two listeners; yields only once both have reported. The join code
-/// rides along on every group, mine or not: `groups/{id}` is readable by any
-/// signed-in user (code included), so dropping it client-side protected nothing
-/// and only broke one-tap join. What stays members-only is *showing* the code —
-/// the invite section in the detail sheet is gated on `isMine`.
-private final class MergeState: @unchecked Sendable {
+/// The membership ids and the group docs per chunk, behind one lock: the
+/// mirror listener and the chunk listeners all fire on Firestore's queue.
+private final class MyGroupsState: @unchecked Sendable {
     private let lock = NSLock()
-    private var _groups: [GroupSummary]?
-    private var _mine: Set<String>?
-    var groups: [GroupSummary]? { get { lock.withLock { _groups } } set { lock.withLock { _groups = newValue } } }
-    var mine: Set<String>? { get { lock.withLock { _mine } } set { lock.withLock { _mine = newValue } } }
-    func merged() -> [GroupSummary]? {
+    private var ids: [String] = []
+    private var chunks: [Int: [GroupSummary]] = [:]
+    private var registrations: [ListenerRegistration] = []
+
+    /// Records the new membership; false when nothing changed.
+    func setIds(_ new: [String]) -> Bool {
         lock.withLock {
-            guard let g = _groups, let m = _mine else { return nil }
-            return g.map { var s = $0; s.isMine = m.contains($0.id); return s }
+            guard new != ids || registrations.isEmpty else { return false }
+            ids = new
+            chunks = [:]
+            return true
+        }
+    }
+    func add(_ reg: ListenerRegistration) { lock.withLock { registrations.append(reg) } }
+    func removeGroupListeners() {
+        let regs: [ListenerRegistration] = lock.withLock { let r = registrations; registrations = []; return r }
+        regs.forEach { $0.remove() }
+    }
+    /// Stores one chunk's answer; the merged list once every chunk has answered.
+    func set(chunk: Int, of count: Int, groups: [GroupSummary]) -> [GroupSummary]? {
+        lock.withLock {
+            chunks[chunk] = groups
+            guard chunks.count == count else { return nil }
+            return (0..<count).flatMap { chunks[$0] ?? [] }
         }
     }
 }

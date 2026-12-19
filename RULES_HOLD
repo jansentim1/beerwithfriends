@@ -1,0 +1,7 @@
+Hold until 1.0.5 is READY_FOR_SALE and config/app.minBuild points at its build.
+firestore.rules on main makes groups members-only. The 1.0.3 and 1.0.4 apps in the
+store listen to the whole groups collection, so deploying these rules before 1.0.5
+is live breaks their Groups tab ("Couldn't load the groups."). Release order:
+1.0.5 approved -> tools/deploy.sh --no-gates (after deleting this file) -> minBuild
+to the 1.0.5 build number, in the same minute. See
+docs/superpowers/plans/2026-12-19-private-groups-and-drink-families.md.

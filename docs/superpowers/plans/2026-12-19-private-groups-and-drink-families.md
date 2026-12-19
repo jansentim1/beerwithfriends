@@ -197,9 +197,12 @@ first and on its own.
 - Someone on 1.0.6 picks a drink whose shape is new (shot glass): `drink` is
   written as the closest old value (whisky) so 1.0.4 draws something sane.
 
-## Open questions for Tim
+## Tim's answers (2026-12-19)
 
-- Is stout its own horizontal family, as in the memo, or a beer?
-- Does the list above match what the mates actually drink? Anything to add or drop?
-- Does the horizontal row disappear entirely, or stay under the hero?
-- Should baby milk move into a "zero" family with water and cola?
+Tim: "ga, stout bij bier, babymelk naar zero, rij mag weg".
+
+- Stout is a beer, not a family of its own.
+- Baby milk moves into the zero family with water and cola.
+- The horizontal row goes. The hero replaces it; the All drinks sheet stays as
+  the list fallback.
+- The starting catalogue stands until Tim edits it.

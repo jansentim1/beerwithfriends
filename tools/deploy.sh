@@ -32,6 +32,13 @@ fi
 
 echo "== deploy to $(sed -n 's/.*"default": *"\([^"]*\)".*/\1/p' .firebaserc)"
 TARGETS="firestore:rules,firestore:indexes,storage,functions"
+# A RULES_HOLD file at the repo root means firestore.rules on main is ahead of
+# what the store build can live with (the file says why and until when). The
+# rules then stay out of the deploy; everything else goes as usual.
+if [[ -f "$(dirname "$0")/../RULES_HOLD" ]]; then
+  echo "RULES_HOLD present: firestore rules NOT deployed. $(head -1 "$(dirname "$0")/../RULES_HOLD")"
+  TARGETS="firestore:indexes,storage,functions"
+fi
 # `--hosting` also publishes site/ (invite pages, Apple association file, /privacy).
 for arg in "$@"; do [[ "$arg" == "--hosting" ]] && TARGETS="$TARGETS,hosting"; done
 # `--hosting-only` publishes just site/ (links, privacy page) without touching the backend.

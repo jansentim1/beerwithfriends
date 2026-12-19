@@ -56,16 +56,17 @@ final class FakeGroups: GroupServicing, @unchecked Sendable {
         let running = Task { await vm.start() }
         while svc.continuation == nil { await Task.yield() }
         svc.continuation?.yield([
-            g("quiet", out: 5, firstAt: at(9), today: 30, total: 90, date: "2026-09-09"), // stale: nobody out today
-            g("late", out: 2, firstAt: at(20), today: 12, total: 10),  // drank the most: irrelevant
+            // Only my groups ever arrive (members-only by rule), so all five are mine.
+            g("quiet", out: 5, firstAt: at(9), today: 30, total: 90, date: "2026-09-09", mine: true), // stale: nobody out today
+            g("late", out: 2, firstAt: at(20), today: 12, total: 10, mine: true),  // drank the most: irrelevant
             g("early", out: 2, firstAt: at(17), today: 2, total: 40, mine: true),
-            g("crowd", out: 3, firstAt: at(21), today: 3),
-            g("new", out: 0),
+            g("crowd", out: 3, firstAt: at(21), today: 3, mine: true),
+            g("new", out: 0, mine: true),
         ])
         for _ in 0..<50 where vm.groups.isEmpty { await Task.yield() }
         #expect(vm.ranked.map(\.id) == ["crowd", "early", "late", "new", "quiet"])
         #expect(vm.rank(of: vm.groups.first { $0.id == "early" }!) == 2)
-        #expect(vm.mine.map(\.id) == ["early"])
+        #expect(vm.mine.map(\.id) == vm.ranked.map(\.id))
         running.cancel(); await running.value
     }
 

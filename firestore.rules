@@ -88,18 +88,21 @@ service cloud.firestore {
       allow delete: if signedIn() && (me() == uid || me() == friendUid);
     }
 
-    // Groups: readable by anyone signed in (the leaderboard is app-wide). The
+    // Groups: members only (Tim, 2026-12-19: a new account seeing other
+    // people's groups is "iets te persoonlijk"). The app lists mine from the
+    // users/{uid}/groups mirror and reads the group docs by id; joining goes
+    // through the joinGroup callable, which looks the code up server-side. The
     // group and member docs are server-only — createGroup/joinGroup/leaveGroup
     // and the onBeerCreated counter write them; notes (below) are the one thing
     // a client creates here.
     match /groups/{groupId} {
-      allow read: if signedIn();
+      allow read: if signedIn() && isGroupMember(groupId);
       allow write: if false;
       match /members/{uid} {
         // todayDate/todayCount/totalCount/todayFirstAt are written by countDrinkForGroups
         // only (as is the group's todayOutCount/todayFirstAt): "who's out" cannot
         // be forged from a phone.
-        allow read: if signedIn();
+        allow read: if signedIn() && isGroupMember(groupId);
         allow write: if false;
       }
 

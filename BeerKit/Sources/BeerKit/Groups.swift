@@ -216,7 +216,9 @@ public enum GroupMateInvite {
 public enum GroupError: Error, Equatable { case notFound, full, alreadyMember, invalidName, notMember }
 
 public protocol GroupServicing: Sendable {
-    /// Every group, live, sorted by the caller later. Includes `isMine`.
+    /// The groups I am in, live, sorted by the caller later. A group is only
+    /// readable by its members (Tim, 2026-12-19: other people's groups are
+    /// "iets te persoonlijk"), so nothing else can arrive here.
     func observeGroups() -> AsyncThrowingStream<[GroupSummary], Error>
     func members(of groupId: String) async throws -> [GroupMember]
     func create(name: String) async throws -> GroupSummary
@@ -269,8 +271,8 @@ public final class LeaderboardViewModel: ObservableObject {
         self.now = now
     }
 
-    /// Most members out today first, then the group whose first member went out
-    /// earliest, then name. Never by how much anyone drank (guideline 1.4.3).
+    /// My groups: most members out today first, then the group whose first
+    /// member went out earliest, then name. Never by how much anyone drank (guideline 1.4.3).
     /// A group with people out but no stamp (a doc from before the field) sorts
     /// after the stamped ones at the same head count.
     public var ranked: [GroupSummary] {
@@ -284,8 +286,7 @@ public final class LeaderboardViewModel: ObservableObject {
         }
     }
     public var mine: [GroupSummary] { ranked.filter(\.isMine) }
-    public var others: [GroupSummary] { ranked.filter { !$0.isMine } }
-    /// 1-based rank in tonight's round across all groups.
+    /// 1-based rank in tonight's round across my groups.
     public func rank(of group: GroupSummary) -> Int { (ranked.firstIndex(where: { $0.id == group.id }) ?? 0) + 1 }
 
     public func start() async {

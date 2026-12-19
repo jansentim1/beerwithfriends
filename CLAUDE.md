@@ -27,7 +27,9 @@ firebase emulators:exec --project demo-beerwithme --only firestore,auth,storage 
 
 1. Work in small commits on `main`; push after every green gate run (`git push`).
 2. After a green run that touched `functions/`, `firestore.rules`, `firestore.indexes.json`
-   or `storage.rules`: run `tools/deploy.sh --no-gates`. Never deploy on red.
+   or `storage.rules`: run `tools/deploy.sh --no-gates`. Never deploy on red. A `RULES_HOLD`
+   file at the repo root keeps `firestore.rules` out of the deploy; the file says why. Do not
+   delete it to make a deploy go through.
 3. Never commit `node_modules`, `.build`, `functions/lib`, generated Xcode projects, or secrets.
 4. Blockers only Tim can clear go under "Needs Tim" in `STATE.md`. Known ones: Apple
    Developer account (Sign in with Apple, APNs key for FCM, TestFlight secrets).

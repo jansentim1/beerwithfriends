@@ -1,4 +1,4 @@
-# App Store listing copy (version 1.0.4)
+# App Store listing copy (version 1.0.5)
 
 Edit here first, then apply to App Store Connect with the `asc` calls in
 docs/app-store-checklist.md section B.
@@ -29,6 +29,10 @@ WHO SEES WHAT
 Nobody outside your mates can find you, and the only way to look someone up is a username they gave you. A drink leaves the feed a couple of hours after a mate sees it, and a photo can be seen once per mate. There are no analytics and no ads. Your location is read only when you log a drink, and you can type where you are instead.
 
 PubDates is for adults of legal drinking age. Drink responsibly and look after your mates.
+
+## What's new (1.0.5)
+
+Groups are now private. You only see the groups you are in.
 
 ## What's new (1.0.4)
 

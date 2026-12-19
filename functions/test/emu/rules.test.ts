@@ -5,7 +5,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import {
   doc, getDoc, setDoc, deleteDoc, updateDoc,
-  collection, getDocs, query, where, orderBy, serverTimestamp, Timestamp,
+  collection, getDocs, query, where, orderBy, serverTimestamp, Timestamp, documentId,
 } from "firebase/firestore";
 import { ref, getBytes, uploadBytes, deleteObject } from "firebase/storage";
 import { GeoPoint } from "firebase/firestore";
@@ -359,15 +359,35 @@ describe("firestore rules: friend requests and friendships", () => {
   });
 });
 
-describe("firestore rules: group notes", () => {
+describe("firestore rules: groups", () => {
   // "member" is in g1, "stranger" is not; membership is the members doc, which
-  // only the server writes.
+  // only the server writes. g2 is someone else's group entirely.
   beforeEach(async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
       await setDoc(doc(db, "groups/g1"), { name: "De Kroeg", memberCount: 1, todayDate: "2026-09-12", todayCount: 0, totalCount: 0 });
       await setDoc(doc(db, "groups/g1/members/member"), { username: "tim", displayName: "Tim", joinedAt: 1, todayDate: "2026-09-12", todayCount: 0, totalCount: 0 });
+      await setDoc(doc(db, "groups/g2"), { name: "De Rivalen", memberCount: 1, todayDate: "2026-09-12", todayCount: 0, totalCount: 0 });
+      await setDoc(doc(db, "groups/g2/members/other"), { username: "joost", displayName: "Joost", joinedAt: 1, todayDate: "2026-09-12", todayCount: 0, totalCount: 0 });
     });
+  });
+
+  it("a member reads the group and its members; a non-member reads neither", async () => {
+    await assertSucceeds(getDoc(doc(fs("member"), "groups/g1")));
+    await assertSucceeds(getDocs(collection(fs("member"), "groups/g1/members")));
+    await assertFails(getDoc(doc(fs("stranger"), "groups/g1")));
+    await assertFails(getDocs(collection(fs("stranger"), "groups/g1/members")));
+    await assertFails(getDoc(doc(fs("member"), "groups/g2")));
+    await assertFails(getDocs(collection(fs("member"), "groups/g2/members")));
+  });
+
+  it("the app's query over my group ids passes; the old list-everything query and a stranger's ids do not", async () => {
+    const byIds = (uid: string, ids: string[]) =>
+      getDocs(query(collection(fs(uid), "groups"), where(documentId(), "in", ids)));
+    await assertSucceeds(byIds("member", ["g1"]));
+    await assertFails(byIds("member", ["g1", "g2"]));
+    await assertFails(byIds("stranger", ["g1"]));
+    await assertFails(getDocs(query(collection(fs("member"), "groups"), orderBy("todayCount", "desc"))));
   });
 
   const note = (uid: string, text: string) => ({ uid, displayName: "Tim", text, at: serverTimestamp() });

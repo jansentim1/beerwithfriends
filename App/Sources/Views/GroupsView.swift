@@ -67,9 +67,8 @@ struct GroupsView: View {
                                 .listRowBackground(Color.clear)
                         }
                     } else {
-                        myGroupsSection
-                        actionSection
                         leaderboardSection
+                        actionSection
                     }
                 }
                 .listStyle(.insetGrouped)
@@ -139,28 +138,6 @@ struct GroupsView: View {
         .frame(maxWidth: .infinity)
     }
 
-    // MARK: - My groups
-
-    private var myGroupsSection: some View {
-        Section {
-            if viewModel.mine.isEmpty {
-                Text("Not in a group yet.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .padding(.vertical, 8)
-            } else {
-                ForEach(viewModel.mine) { group in
-                    groupRow(group)
-                        .accessibilityHint("Opens the group, with its join code")
-                        .accessibilityIdentifier("groups.mine.\(group.id)")
-                }
-            }
-        } header: {
-            Eyebrow(text: "My groups")
-        }
-        .listRowBackground(Theme.surface)
-    }
-
     /// The two actions that change membership, in a clear row of their own: kept
     /// out of the section above so that card keeps its bottom corners.
     private var actionSection: some View {
@@ -215,6 +192,8 @@ struct GroupsView: View {
 
     // MARK: - Tonight's round
 
+    /// My groups, ranked by who is out tonight. Groups are members-only, so
+    /// this is every group the account can see.
     private var leaderboardSection: some View {
         Section {
             ForEach(viewModel.ranked) { group in
@@ -419,10 +398,6 @@ private struct GroupDetailSheet: View {
     @State private var didCopy = false
     /// Latest tap wins — an older one must not retire a newer pill.
     @State private var copyToken = 0
-    /// A join is in flight: `joinGroup` is not idempotent, so a second tap would
-    /// come back ALREADY_MEMBER.
-    @State private var isJoining = false
-
     /// The counters keep ticking while the sheet is open: read the live row from
     /// the leaderboard, falling back to the snapshot the row was tapped with
     /// (which is also what's left after leaving).
@@ -434,14 +409,13 @@ private struct GroupDetailSheet: View {
         NavigationStack {
             List {
                 headerSection
-                // The code is readable for every group; only a member gets to see it.
-                if live.isMine, let code = live.code { inviteSection(code: code) }
+                // A group only reaches this sheet if I am in it (members-only
+                // by rule), so the code, the notes and Leave are always there.
+                if let code = live.code { inviteSection(code: code) }
                 membersSection
-                // Notes are members-only both ways by rule, so a group I'm not in
-                // gets neither the list nor the composer.
-                if live.isMine { notesSection }
+                notesSection
                 if canAskMates { matesSection }
-                if live.isMine { leaveSection } else { joinSection }
+                leaveSection
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
@@ -458,10 +432,8 @@ private struct GroupDetailSheet: View {
             }
             .task {
                 await loadMembers()
-                if live.isMine {
-                    await loadNotes()
-                    await loadMateIds()
-                }
+                await loadNotes()
+                await loadMateIds()
             }
             // This sheet sits on top of GroupsView, whose alert stays quiet while
             // a sheet is up — so a failed join has to land here or nowhere.
@@ -820,50 +792,11 @@ private struct GroupDetailSheet: View {
         .listRowBackground(Theme.surface)
     }
 
-    /// Every group is readable in the app, so a group you are not in already
-    /// shows you its name, its tally and its code. Asking you to copy that code
-    /// into another sheet was busywork (Tim, 2026-10-03: "make it easier").
-    private var joinSection: some View {
-        Section {
-            Button {
-                join()
-            } label: {
-                if isJoining {
-                    ProgressView()
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                } else {
-                    Text("Join \(live.name)")
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-            }
-            .disabled(live.code == nil || isJoining)
-            .accessibilityLabel("Join \(live.name)")
-            .accessibilityIdentifier("groups.detail.join")
-        } footer: {
-            Text("The group sees when you're out from now on.")
-        }
-        .listRowBackground(Theme.surface)
-    }
-
     private var errorBinding: Binding<Bool> {
         Binding(
             get: { viewModel.errorMessage != nil },
             set: { if !$0 { viewModel.errorMessage = nil } }
         )
-    }
-
-    private func join() {
-        guard !isJoining, let code = live.code else { return }
-        Haptics.light()
-        isJoining = true
-        Task {
-            let joined = await viewModel.join(code: code)
-            isJoining = false
-            if joined {
-                Haptics.success()
-                dismiss()
-            }
-        }
     }
 
     private var leaveSection: some View {

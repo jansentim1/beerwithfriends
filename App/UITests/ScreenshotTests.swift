@@ -93,6 +93,9 @@ final class ScreenshotTests: XCTestCase {
             app.tabBars.buttons["Groups"].tap()
         }
         XCTAssertTrue(app.staticTexts["De Kroeg"].waitForExistence(timeout: 10), "groups missing")
+        // Groups are members-only: the seed puts only Joost in De Rivalen, so
+        // tim's tab must not list it (rules deny the read, the app never asks).
+        XCTAssertFalse(app.staticTexts["De Rivalen"].exists, "a group tim is not in is listed")
         snap("08c-groups-populated")
         app.staticTexts["De Kroeg"].firstMatch.tap()
         sleep(2)
