@@ -118,7 +118,7 @@ struct MapView: View {
                 }
                 .overlay {
                     // The glass drains with the beer, exactly as in the feed.
-                    DrinkGlassView(drink: newest.served, level: newest.fillLevel(now: Date()), size: 38)
+                    DrinkGlassArt(drink: newest.served, level: newest.fillLevel(now: Date()), size: 38)
                 }
                 .overlay(alignment: .topTrailing) {
                     if cluster.beers.count > 1 {
@@ -261,7 +261,7 @@ struct MapView: View {
     /// drawn glass, not an abstract bar — the same object the feed shows.
     private func glass(for beer: BeerLog) -> some View {
         let level = beer.fillLevel(now: Date())
-        return DrinkGlassView(drink: beer.served, level: level, size: 32)
+        return DrinkGlassArt(drink: beer.served, level: level, size: 32)
             .accessibilityHidden(true)
     }
 

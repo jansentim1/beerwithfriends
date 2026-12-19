@@ -678,7 +678,7 @@ struct HomeView: View {
     /// from full at the tap to empty 15 minutes later.
     private func drinkGlass(for beer: BeerLog, name: String, now: Date) -> some View {
         let level = beer.fillLevel(now: now)
-        return DrinkGlassView(drink: beer.served, level: level, size: 44)
+        return DrinkGlassArt(drink: beer.served, level: level, size: 44)
             .frame(width: 56, height: 56)
             .background(Theme.accentSoft, in: Circle())
             .accessibilityElement(children: .ignore)

@@ -297,10 +297,7 @@ struct DrinkHeroView: View {
         let trigger = beatDrinkID == drink.id ? pourBeat : -1
 
         return KeyframeAnimator(initialValue: PourBeat(), trigger: trigger) { beat in
-            // Rendered 3D on the disc (Tim: "ik wil gerenderde 3d"); the
-            // lazy pages keep at most two or three scenes alive.
-            DrinkGlass3DView(drink: drink, level: displayLevel(for: drink),
-                             size: diameter * 0.70, headBoost: beat.headBoost)
+            pageGlass(drink, diameter: diameter, headBoost: beat.headBoost)
                 .scaleEffect(beat.scale, anchor: .bottom)
                 .frame(width: diameter, height: diameter)
         } keyframes: { _ in
@@ -318,6 +315,23 @@ struct DrinkHeroView: View {
         }
         .contentShape(Circle())
         .onTapGesture { pick(drink) }
+    }
+
+    /// The glass on a page, best first: the Cycles render when all six of
+    /// its frames are in the bundle (its soft shadow is baked in), then the
+    /// SceneKit glass if that flag is ever on again, else the drawn glass.
+    /// The render's frame is 3:4 with the glass in its lower three quarters,
+    /// so it gets 0.80 of the disc to stand as tall as the drawn 0.62.
+    @ViewBuilder
+    private func pageGlass(_ drink: Drink, diameter: CGFloat, headBoost: CGFloat) -> some View {
+        let level = displayLevel(for: drink)
+        if DrinkGlassImageView.available(drink) {
+            DrinkGlassImageView(drink: drink, level: level, size: diameter * 0.80, headBoost: headBoost)
+        } else if DrinkGlass3DView.enabled {
+            DrinkGlass3DView(drink: drink, level: level, size: diameter * 0.70, headBoost: headBoost)
+        } else {
+            DrinkGlassView(drink: drink, level: level, size: diameter * 0.62, headBoost: headBoost)
+        }
     }
 
     private func chevron(_ symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {

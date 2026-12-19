@@ -53,7 +53,7 @@ struct AllDrinksSheet: View {
                 // The bare glass: in a list of thirty the amber wash on every
                 // row was noise. The 56 pt frame keeps the labels aligned
                 // whatever the glass's width.
-                DrinkGlassView(drink: drink, level: drink == pouring ? 1 : 0, size: 44)
+                DrinkGlassArt(drink: drink, level: drink == pouring ? 1 : 0, size: 44)
                     .frame(width: 56, height: 56)
                 Text(drink.label)
                     .font(.body)

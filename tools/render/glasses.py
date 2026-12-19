@@ -1,0 +1,226 @@
+"""Photoreal glass renders with Blender Cycles (bpy), CPU, from the app's own
+2D silhouettes: one PNG per drink per fill level, transparent background with
+a soft shadow, for the hero on Home.
+
+usage: ~/.venvs/blender/bin/python tools/render/glasses.py <outdir> [--drinks a,b] [--levels 0,0.5,1] [--samples 48] [--size 480x640]
+The catalogue (ids, family, glass, liquid) is read from BeerKit/Sources/BeerKit/Drinks.swift.
+"""
+import bpy, bmesh, math, os, random, re, sys, time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# ---- the 2D silhouettes, ported from App/Sources/Design/DrinkGlass.swift ----
+# Unit box: x 0..1 (centre 0.5), y 0 at the top. Each list is a path.
+SHAPES = {
+ "pils": [("M",.07,.02),("L",.93,.02),("L",.80,.92),("Q",.79,.97,.72,.97),("L",.28,.97),("Q",.21,.97,.20,.92)],
+ "pint": [("M",.13,.03),("L",.87,.03),("L",.88,.24),("L",.94,.30),("L",.87,.36),("L",.82,.90),("Q",.81,.96,.74,.96),("L",.26,.96),("Q",.19,.96,.18,.90),("L",.13,.36),("L",.06,.30),("L",.12,.24)],
+ "stein": [("M",.08,.05),("L",.64,.05),("L",.64,.88),("Q",.64,.95,.56,.95),("L",.16,.95),("Q",.08,.95,.08,.88)],
+ "tulip": [("M",.06,.03),("L",.94,.03),("C",.92,.22,.83,.36,.82,.52),("L",.80,.90),("Q",.79,.96,.72,.96),("L",.28,.96),("Q",.21,.96,.20,.90),("L",.18,.52),("C",.17,.36,.08,.22,.06,.03)],
+ "chalice": [("M",.05,.04),("L",.95,.04),("C",.93,.32,.81,.55,.62,.55),("Q",.50,.58,.38,.55),("C",.19,.55,.07,.32,.05,.04)],
+ "wine": [("M",.08,.04),("C",.09,.34,.24,.52,.50,.52),("C",.76,.52,.91,.34,.92,.04)],
+ "flute": [("M",.20,.03),("C",.23,.28,.34,.42,.38,.52),("Q",.50,.60,.62,.52),("C",.66,.42,.77,.28,.80,.03)],
+ "martini": [("M",.03,.06),("L",.97,.06),("L",.53,.50),("Q",.50,.53,.47,.50)],
+ "tumbler": [("M",.13,.42),("L",.87,.42),("L",.84,.90),("Q",.84,.97,.75,.97),("L",.25,.97),("Q",.16,.97,.16,.90)],
+ "bottle": [("M",.14,.30),("L",.86,.30),("L",.86,.88),("Q",.86,.97,.76,.97),("L",.24,.97),("Q",.14,.97,.14,.88)],
+ "weizen": [("M",.14,.02),("L",.86,.02),("C",.96,.16,.80,.46,.68,.70),("Q",.66,.82,.73,.91),("Q",.74,.97,.64,.97),("L",.36,.97),("Q",.26,.97,.27,.91),("Q",.34,.82,.32,.70),("C",.20,.46,.04,.16,.14,.02)],
+ "shot": [("M",.12,.52),("L",.88,.52),("L",.81,.92),("Q",.80,.97,.74,.97),("L",.26,.97),("Q",.20,.97,.19,.92)],
+ "highball": [("M",.10,.03),("L",.90,.03),("L",.88,.91),("Q",.88,.97,.80,.97),("L",.20,.97),("Q",.12,.97,.12,.91)],
+}
+WIDTH = {"pils":.56,"pint":.62,"stein":.78,"chalice":.66,"tulip":.62,"wine":.60,"flute":.42,"martini":.64,"tumbler":.62,"bottle":.50,"weizen":.50,"shot":.42,"highball":.46}
+BOWL = {"pils":(.02,.97),"pint":(.03,.96),"stein":(.05,.95),"chalice":(.05,.55),"tulip":(.03,.96),"wine":(.04,.52),"flute":(.03,.57),"martini":(.06,.52),"tumbler":(.42,.97),"bottle":(.30,.97),"weizen":(.02,.97),"shot":(.52,.97),"highball":(.03,.97)}
+STEM = {"chalice":(.55,.055,.46,.94),"wine":(.52,.035,.54,.94),"flute":(.56,.055,.66,.94),"martini":(.50,.030,.44,.94)}
+THICK_BASE = {"tumbler","shot"}
+
+def flatten(cmds, n=24):
+    pts=[]; cur=None
+    for c in cmds:
+        if c[0]=="M": cur=(c[1],c[2]); pts.append(cur)
+        elif c[0]=="L": cur=(c[1],c[2]); pts.append(cur)
+        elif c[0]=="Q":
+            (cx,cy,x,y)=c[1:]; x0,y0=cur
+            for i in range(1,n+1):
+                t=i/n; pts.append(((1-t)**2*x0+2*(1-t)*t*cx+t*t*x,(1-t)**2*y0+2*(1-t)*t*cy+t*t*y))
+            cur=(x,y)
+        elif c[0]=="C":
+            (c1x,c1y,c2x,c2y,x,y)=c[1:]; x0,y0=cur
+            for i in range(1,n+1):
+                t=i/n; mt=1-t
+                pts.append((mt**3*x0+3*mt*mt*t*c1x+3*mt*t*t*c2x+t**3*x, mt**3*y0+3*mt*mt*t*c1y+3*mt*t*t*c2y+t**3*y))
+            cur=(x,y)
+    return pts
+
+def profile(shape, n=72):
+    """[(z_up, radius)] bottom to top in height units, outer radius of the bowl."""
+    poly=flatten(SHAPES[shape]); top,bot=BOWL[shape]; w=WIDTH[shape]
+    out=[]
+    for i in range(n+1):
+        y=bot-(bot-top)*i/n
+        xs=[]
+        m=len(poly)
+        for k in range(m):
+            (x1,y1),(x2,y2)=poly[k],poly[(k+1)%m]
+            if (y1<=y<y2) or (y2<=y<y1):
+                xs.append(x1+(y-y1)*(x2-x1)/(y2-y1))
+        if not xs: continue
+        r=(max(xs)-0.5)*w
+        out.append((1-y, max(r,0.0)))
+    return out
+
+def lathe(name, prof, segments=96):
+    bm=bmesh.new(); rings=[]
+    for z,r in prof:
+        rings.append([bm.verts.new((r*math.cos(2*math.pi*i/segments), r*math.sin(2*math.pi*i/segments), z)) for i in range(segments)])
+    for a,b in zip(rings,rings[1:]):
+        for i in range(segments):
+            j=(i+1)%segments
+            quad=[a[i],a[j],b[j],b[i]]
+            uniq=[]
+            for v in quad:
+                if not any((v.co-u.co).length<1e-7 for u in uniq): uniq.append(v)
+            if len(uniq)>=3:
+                try: bm.faces.new(uniq)
+                except ValueError: pass
+    # Outward normals matter: Cycles decides "inside the liquid" (where the
+    # absorption volume applies) from them.
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh=bpy.data.meshes.new(name); bm.to_mesh(mesh); bm.free()
+    for p in mesh.polygons: p.use_smooth=True
+    obj=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(obj); return obj
+
+def glass_solid(shape):
+    outer=profile(shape); wall=0.016
+    zbot=outer[0][0]; ztop=outer[-1][0]
+    base=0.06 if shape in THICK_BASE else 0.03
+    inner=[(z,max(r-wall,0.0)) for z,r in outer if z>=zbot+base]
+    if shape=="martini": inner=[(z,max(r-wall,0.0)) for z,r in outer if z>=zbot+0.02]
+    prof=[(zbot,0.0)]+outer+[(ztop,inner[-1][1])]+list(reversed(inner))+[(inner[0][0],0.0)]
+    return lathe("Glass",prof), outer, inner
+
+def liquid_solid(inner, level):
+    zf=inner[0][0]; zr=inner[-1][0]; eps=0.0015
+    ztop=zf+(zr-zf)*level
+    pts=[(z,r-eps) for z,r in inner if z<=ztop]
+    if not pts: return None, ztop, 0
+    # radius at the surface by interpolation
+    rs=pts[-1][1]
+    for (z1,r1),(z2,r2) in zip(inner,inner[1:]):
+        if z1<=ztop<=z2 and z2>z1: rs=r1+(r2-r1)*(ztop-z1)/(z2-z1)-eps
+    prof=[(zf+eps,0.0)]+[(zf+eps,pts[0][1])]+pts[1:]+[(ztop,rs),(ztop,0.0)]
+    return lathe("Liquid",prof), ztop, rs
+
+def mat_glass():
+    m=bpy.data.materials.new("Glass"); m.use_nodes=True; b=m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value=(1,1,1,1); b.inputs["Roughness"].default_value=0.02
+    b.inputs["IOR"].default_value=1.5; b.inputs["Transmission Weight"].default_value=1.0; return m
+
+LIQUIDS = {  # transmitted colour and absorption density per glass height; green must survive or beer turns red
+ "amber":((1.0,0.80,0.18),12),"copper":((0.98,0.62,0.15),12),"hazy":((0.98,0.90,0.55),7,"hazy"),"blond":((1.0,0.88,0.40),8),
+ "special":((0.90,0.50,0.12),14),"stout":((0.30,0.14,0.06),70),"red":((0.85,0.04,0.10),18),"white":((0.98,0.95,0.70),5),
+ "rose":((0.98,0.65,0.70),7),"orange":((0.98,0.60,0.20),10),"bubbles":((0.99,0.93,0.65),5,"bubbles"),"whisky":((0.95,0.62,0.20),12),
+ "clear":((0.96,0.98,1.0),1),"gold":((0.99,0.88,0.45),7),"green":((0.75,0.93,0.65),7),"cola":((0.30,0.14,0.06),60),
+ "water":((0.92,0.97,1.0),1),"milk":((0.97,0.95,0.90),0,"milk"),
+}
+def mat_liquid(liquid):
+    col,dens,*extra=LIQUIDS[liquid]; extra=extra[0] if extra else None
+    m=bpy.data.materials.new("Liquid-"+liquid); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
+    if extra=="milk":
+        b.inputs["Base Color"].default_value=(*col,1); b.inputs["Roughness"].default_value=0.45
+        b.inputs["Subsurface Weight"].default_value=0.4; return m
+    b.inputs["Base Color"].default_value=(1,1,1,1); b.inputs["IOR"].default_value=1.34
+    b.inputs["Transmission Weight"].default_value=1.0
+    b.inputs["Roughness"].default_value=0.30 if extra=="hazy" else 0.03
+    if dens>0:
+        vol=nt.nodes.new("ShaderNodeVolumeAbsorption"); vol.inputs["Color"].default_value=(*col,1); vol.inputs["Density"].default_value=dens
+        nt.links.new(vol.outputs["Volume"], nt.nodes["Material Output"].inputs["Volume"])
+    return m
+
+def mat_foam():
+    m=bpy.data.materials.new("Foam"); m.use_nodes=True; b=m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value=(0.99,0.97,0.92,1); b.inputs["Roughness"].default_value=0.85
+    b.inputs["Subsurface Weight"].default_value=0.5; return m
+
+def add_sphere(r, loc, mat, seg=20, ring=10):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=seg, ring_count=ring)
+    o=bpy.context.active_object; o.data.materials.append(mat)
+    for p in o.data.polygons: p.use_smooth=True
+    return o
+
+def build(drink, level):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc=bpy.context.scene
+    shape, liquid, family = drink["glass"], drink["liquid"], drink["family"]
+    g, outer, inner = glass_solid(shape); gm=mat_glass(); g.data.materials.append(gm)
+    w=WIDTH[shape]; zmin=outer[0][0]
+    if shape in STEM:
+        top,hw,fw,fy=STEM[shape]; ztop=1-top; zfoot=1-fy; zmin=zfoot-0.02
+        stem=lathe("Stem",[(zfoot,0.0),(zfoot,fw/2*w),(zfoot+0.02,fw/2*w*0.92),(zfoot+0.03,hw*w),(ztop+0.01,hw*w),(ztop+0.01,0.0)]); stem.data.materials.append(gm)
+    if shape=="stein":
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.17, minor_radius=0.035, location=((0.64-0.5)*w+0.02,0,0.50), rotation=(math.pi/2,0,0), major_segments=48, minor_segments=16)
+        h=bpy.context.active_object; h.data.materials.append(gm)
+        for p in h.data.polygons: p.use_smooth=True
+    if shape=="bottle":
+        collar=lathe("Collar",[(0.70,0.0),(0.70,0.28*w),(0.79,0.28*w),(0.79,0.0)]); cm=bpy.data.materials.new("Cap"); cm.use_nodes=True
+        cb=cm.node_tree.nodes["Principled BSDF"]; cb.inputs["Base Color"].default_value=(0.80,0.88,0.95,1); cb.inputs["Roughness"].default_value=0.4
+        collar.data.materials.append(cm)
+        teat=add_sphere(0.14*w, (0,0,0.79), cm); teat.scale=(1,1,1.6)
+    liq=None; ztop=None; rs=0
+    if level>0.01:
+        liq, ztop, rs = liquid_solid(inner, level)
+        if liq: liq.data.materials.append(mat_liquid(liquid))
+    if liq and family=="beer":
+        fm=mat_foam(); random.seed(hash(drink["id"])%1000)
+        head=0.10 if shape=="tulip" else 0.07
+        # a dense cap of small bubbles on a smooth base: reads as a head, not as balls
+        cap=lathe("Head",[(ztop-0.002,0.0),(ztop-0.002,rs-0.002),(ztop+head*0.7,rs-0.003),(ztop+head*0.7,0.0)]); cap.data.materials.append(fm)
+        n=int(260*(rs/0.25)**2)
+        for i in range(max(n,40)):
+            a=random.uniform(0,2*math.pi); rr=math.sqrt(random.uniform(0,1))*(rs-0.008)
+            s=random.uniform(0.008,0.02)
+            add_sphere(s,(rr*math.cos(a),rr*math.sin(a),ztop+head*0.7+random.uniform(-s,s*0.6)),fm,10,5)
+    if liq and (family=="beer" or liquid in ("bubbles","water","cola")):
+        random.seed(7)
+        for i in range(14):
+            a=random.uniform(0,2*math.pi); rr=math.sqrt(random.uniform(0,1))*rs*0.8
+            z=random.uniform(inner[0][0]+0.03, ztop-0.02)
+            add_sphere(random.uniform(0.004,0.008),(rr*math.cos(a),rr*math.sin(a),z),gm,10,5)
+    # ground as shadow catcher at the lowest point
+    bpy.ops.mesh.primitive_plane_add(size=8, location=(0,0,zmin)); bpy.context.active_object.is_shadow_catcher=True
+    # light
+    world=bpy.data.worlds.new("W"); sc.world=world; world.use_nodes=True
+    bg=world.node_tree.nodes["Background"]; bg.inputs["Color"].default_value=(0.86,0.84,0.80,1); bg.inputs["Strength"].default_value=1.0
+    bpy.ops.object.light_add(type='AREA', location=(-1.4,-1.4,2.0)); k=bpy.context.active_object; k.data.energy=90; k.data.size=0.7; k.rotation_euler=(math.radians(48),0,math.radians(-45))
+    bpy.ops.object.light_add(type='AREA', location=(2.0,-0.6,1.0)); f=bpy.context.active_object; f.data.energy=30; f.data.size=1.6; f.rotation_euler=(math.radians(70),0,math.radians(75))
+    bpy.ops.object.light_add(type='AREA', location=(0.4,1.9,1.5)); r=bpy.context.active_object; r.data.energy=70; r.data.size=0.6; r.rotation_euler=(math.radians(-52),0,math.radians(168))
+    # camera: the glass fills ~85% of the frame height; a touch above eye level
+    bpy.ops.object.camera_add(location=(0,-3.0,0.62+zmin)); cam=bpy.context.active_object
+    cam.rotation_euler=(math.radians(84),0,0); cam.data.lens=62; sc.camera=cam
+    return sc
+
+def render(drink, level, out, samples, size):
+    sc=build(drink, level)
+    sc.render.engine='CYCLES'; sc.cycles.device='CPU'; sc.cycles.samples=samples; sc.cycles.use_denoising=True
+    sc.cycles.max_bounces=12; sc.cycles.transmission_bounces=12; sc.cycles.transparent_max_bounces=12; sc.cycles.volume_bounces=2
+    sc.render.resolution_x, sc.render.resolution_y = size
+    sc.render.film_transparent=True; sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_mode='RGBA'
+    sc.render.filepath=out
+    t=time.time(); bpy.ops.render.render(write_still=True); return time.time()-t
+
+def catalogue():
+    s=open(os.path.join(ROOT,"BeerKit/Sources/BeerKit/Drinks.swift")).read()
+    rows=re.findall(r'Drink\(id: "(\w+)", family: \.(\w+), label: "[^"]+", pushPhrase: "[^"]+", glass: \.(\w+), liquid: \.(\w+)', s)
+    return [{"id":i,"family":f,"glass":g,"liquid":l} for i,f,g,l in rows]
+
+if __name__=="__main__":
+    args=sys.argv[1:]; outdir=args[0]; os.makedirs(outdir, exist_ok=True)
+    def opt(name, default):
+        return args[args.index(name)+1] if name in args else default
+    ids=opt("--drinks", None); levels=[float(x) for x in opt("--levels","0,0.2,0.4,0.6,0.8,1").split(",")]
+    samples=int(opt("--samples","48")); size=tuple(int(x) for x in opt("--size","480x640").split("x"))
+    cat=catalogue()
+    if ids: cat=[d for d in cat if d["id"] in ids.split(",")]
+    for d in cat:
+        for lv in levels:
+            out=os.path.join(outdir, f"{d['id']}_{int(round(lv*100)):03d}.png")
+            if os.path.exists(out): continue
+            secs=render(d, lv, out, samples, size)
+            print(f"{d['id']} {lv:.1f} -> {out} ({secs:.0f}s)", flush=True)
