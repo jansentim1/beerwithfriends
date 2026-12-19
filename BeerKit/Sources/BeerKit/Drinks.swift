@@ -135,6 +135,9 @@ public enum DrinkCatalog {
         Drink(id: "sambuca", family: .shots, label: "Sambuca", pushPhrase: "a shot of sambuca", glass: .shot, liquid: .clear),
         Drink(id: "vodka", family: .shots, label: "Vodka", pushPhrase: "a shot of vodka", glass: .shot, liquid: .water),
         Drink(id: "jagermeister", family: .shots, label: "Jägermeister", pushPhrase: "a Jägermeister", glass: .shot, liquid: .cola),
+        // Gijs (2026-12-19): "salmari (dropshot), wodka, sambucca, tequila, limoncello".
+        Drink(id: "salmari", family: .shots, label: "Salmari", pushPhrase: "a dropshot", glass: .shot, liquid: .stout),
+        Drink(id: "limoncello", family: .shots, label: "Limoncello", pushPhrase: "a limoncello", glass: .shot, liquid: .blond),
         // Zero: the ones without alcohol, the baby bottle last (Tim, 2026-12-19:
         // "bij zero de babyfles onderaan").
         Drink(id: "water", family: .zero, label: "Water", pushPhrase: "a glass of water", glass: .highball, liquid: .water),
