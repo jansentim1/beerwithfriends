@@ -297,8 +297,10 @@ struct DrinkHeroView: View {
         let trigger = beatDrinkID == drink.id ? pourBeat : -1
 
         return KeyframeAnimator(initialValue: PourBeat(), trigger: trigger) { beat in
-            DrinkGlassView(drink: drink, level: displayLevel(for: drink),
-                           size: diameter * 0.62, headBoost: beat.headBoost)
+            // Rendered 3D on the disc (Tim: "ik wil gerenderde 3d"); the
+            // lazy pages keep at most two or three scenes alive.
+            DrinkGlass3DView(drink: drink, level: displayLevel(for: drink),
+                             size: diameter * 0.70, headBoost: beat.headBoost)
                 .scaleEffect(beat.scale, anchor: .bottom)
                 .frame(width: diameter, height: diameter)
         } keyframes: { _ in

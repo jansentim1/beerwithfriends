@@ -446,7 +446,9 @@ private struct BubblesShape: Shape {
 
 // MARK: - Geometry
 
-private enum DrinkGlassGeometry {
+/// Internal: the 3D hero glass (`DrinkGlass3DView`) revolves the same
+/// silhouettes, so the two drawings never disagree on a shape.
+enum DrinkGlassGeometry {
     /// Width of the drawing box as a fraction of its height: a pint is stocky, a
     /// flute is a sliver, a martini is wide at the rim.
     static func widthRatio(_ glass: GlassShape) -> CGFloat {
@@ -668,14 +670,11 @@ private enum DrinkGlassGeometry {
             path.addQuadCurve(to: p(0.92, 0.46, rect), control: p(0.93, 0.36, rect))
             path.addQuadCurve(to: p(0.84, 0.62, rect), control: p(0.91, 0.58, rect))
             path.addLine(to: p(0.64, 0.70, rect))
-        case .chalice:
-            addStem(&path, in: rect, top: 0.55, halfWidth: 0.055, footWidth: 0.46, footY: 0.94)
-        case .wine:
-            addStem(&path, in: rect, top: 0.52, halfWidth: 0.035, footWidth: 0.54, footY: 0.94)
-        case .flute:
-            addStem(&path, in: rect, top: 0.56, halfWidth: 0.055, footWidth: 0.66, footY: 0.94)
-        case .martini:
-            addStem(&path, in: rect, top: 0.50, halfWidth: 0.030, footWidth: 0.44, footY: 0.94)
+        case .chalice, .wine, .flute, .martini:
+            if let stem = stem(glass) {
+                addStem(&path, in: rect, top: stem.top, halfWidth: stem.halfWidth,
+                        footWidth: stem.footWidth, footY: stem.footY)
+            }
         case .bottle:
             // Collar: a ring narrower than the shoulders, standing on the body.
             path.move(to: p(0.22, 0.30, rect))
@@ -713,6 +712,58 @@ private enum DrinkGlassGeometry {
         path.move(to: p(0.5 - footWidth / 2, footY, rect))
         path.addLine(to: p(0.5 + footWidth / 2, footY, rect))
     }
+
+    /// The stemmed glasses' stem and foot, in the unit box: where the stem
+    /// leaves the bowl, half its width, the foot's width and its height.
+    static func stem(_ glass: GlassShape) -> (top: CGFloat, halfWidth: CGFloat, footWidth: CGFloat, footY: CGFloat)? {
+        switch glass {
+        case .chalice: return (0.55, 0.055, 0.46, 0.94)
+        case .wine: return (0.52, 0.035, 0.54, 0.94)
+        case .flute: return (0.56, 0.055, 0.66, 0.94)
+        case .martini: return (0.50, 0.030, 0.44, 0.94)
+        case .pils, .pint, .stein, .tulip, .tumbler, .bottle, .weizen, .shot, .highball: return nil
+        }
+    }
+
+    /// For the 3D glass: the bowl's outer radius at 48 heights, top to bottom,
+    /// in units of the glass height with y up (0 at the foot of the box).
+    /// Sampled from the 2D silhouette itself: per height, the leftmost and
+    /// rightmost of 96 points across the box that fall inside `bowlPath`.
+    /// 4,608 hit tests, once per shape per launch, then cached.
+    @MainActor
+    static func profile(_ glass: GlassShape) -> [(y: CGFloat, r: CGFloat)] {
+        if let cached = profileCache[glass] { return cached }
+        let ratio = widthRatio(glass)
+        let path = bowlPath(glass, in: CGRect(x: 0, y: 0, width: ratio, height: 1))
+        let span = bowl(glass)
+        let rows = 48, columns = 96
+        var profile: [(y: CGFloat, r: CGFloat)] = []
+        profile.reserveCapacity(rows)
+        for row in 0..<rows {
+            // Just inside the span: a row exactly on the rim hits nothing.
+            let t = CGFloat(row) / CGFloat(rows - 1)
+            let y = span.top + 0.004 + (span.bottom - span.top - 0.008) * t
+            var left: CGFloat?
+            var right: CGFloat?
+            for column in 0..<columns {
+                let x = ratio * (CGFloat(column) + 0.5) / CGFloat(columns)
+                if path.contains(CGPoint(x: x, y: y)) {
+                    if left == nil { left = x }
+                    right = x
+                }
+            }
+            var radius: CGFloat = 0
+            if let left, let right {
+                // Half a sample on each side: the edge is between samples.
+                radius = (right - left) / 2 + ratio / CGFloat(columns * 2)
+            }
+            profile.append((y: 1 - y, r: radius))
+        }
+        profileCache[glass] = profile
+        return profile
+    }
+
+    @MainActor private static var profileCache: [GlassShape: [(y: CGFloat, r: CGFloat)]] = [:]
 
     /// The right end of the rim, where a full head runs over: x and y in
     /// the unit box.
@@ -797,6 +848,24 @@ enum DrinkGlassPalette {
     /// The head: cream rather than pure white, so it reads on both grounds.
     static let foam = paired(light: (0.99, 0.98, 0.94), dark: (0.94, 0.92, 0.87), mix: 0)
 
+    /// For SceneKit, which wants fixed colours: the liquid in one scheme,
+    /// optionally moved toward white (`mix` > 0) or black (< 0).
+    static func uiLiquid(_ liquid: Liquid, dark: Bool, mix: CGFloat = 0) -> UIColor {
+        let pair = rgb(liquid)
+        let c = shade(dark ? pair.dark : pair.light, mix: mix)
+        return UIColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
+    }
+
+    static func uiFoam(dark: Bool) -> UIColor {
+        dark ? UIColor(red: 0.94, green: 0.92, blue: 0.87, alpha: 1)
+             : UIColor(red: 0.99, green: 0.98, blue: 0.94, alpha: 1)
+    }
+
+    private static func shade(_ c: RGB, mix: CGFloat) -> RGB {
+        func one(_ v: CGFloat) -> CGFloat { mix >= 0 ? v + (1 - v) * mix : v * (1 + mix) }
+        return (one(c.0), one(c.1), one(c.2))
+    }
+
     /// Light and dark values per liquid. Amber is the house accent
     /// (`Theme.accent`), repeated here so it can be shaded like the rest.
     private static func rgb(_ liquid: Liquid) -> (light: RGB, dark: RGB) {
@@ -856,13 +925,9 @@ enum DrinkGlassPalette {
 
     /// A scheme-aware colour; `mix` > 0 moves it toward white, < 0 toward black.
     private static func paired(light: RGB, dark: RGB, mix: CGFloat) -> Color {
-        func shade(_ c: RGB) -> RGB {
-            func one(_ v: CGFloat) -> CGFloat { mix >= 0 ? v + (1 - v) * mix : v * (1 + mix) }
-            return (one(c.0), one(c.1), one(c.2))
-        }
         // Shaded up front, so the provider captures two plain tuples.
-        let lit = shade(light)
-        let dim = shade(dark)
+        let lit = shade(light, mix: mix)
+        let dim = shade(dark, mix: mix)
         return Color(UIColor { trait in
             let rgb = trait.userInterfaceStyle == .dark ? dim : lit
             return UIColor(red: rgb.0, green: rgb.1, blue: rgb.2, alpha: 1)
