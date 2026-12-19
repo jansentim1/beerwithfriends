@@ -64,6 +64,10 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         UIBackgroundModes: [remote-notification]
+        # Portrait only (Tim, 2026-12-19: "foto's nooit horizontaal"): the whole
+        # app, so the camera preview, the photo and the viewer are all upright
+        # however the phone is held.
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         # pubdates://add/<username> — the QR / invite mate link.
         CFBundleURLTypes:
           - CFBundleURLName: com.timjansen.BeerWithFriends

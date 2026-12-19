@@ -744,6 +744,13 @@ final class CameraSessionController: @unchecked Sendable {
                 connection.automaticallyAdjustsVideoMirroring = false
                 connection.isVideoMirrored = isFront
             }
+            // Portrait, always (Tim, 2026-12-19: "foto's nooit horizontaal").
+            // The interface is locked to portrait in Info.plist; this pins the
+            // photo itself, so a phone held sideways still yields an upright
+            // frame rather than a landscape one with a rotated subject.
+            if connection.isVideoRotationAngleSupported(90) {
+                connection.videoRotationAngle = 90
+            }
             let settings: AVCapturePhotoSettings
             if self.photoOutput.availablePhotoCodecTypes.contains(.jpeg) {
                 settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])

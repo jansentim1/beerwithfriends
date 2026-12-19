@@ -38,8 +38,8 @@ colors:
   liquid-white-dark: "#F2EBB8"
   liquid-rose: "#ED9EA8"
   liquid-rose-dark: "#F2ADB8"
-  liquid-orange: "#EB8C2E"
-  liquid-orange-dark: "#F5A142"
+  liquid-orange: "#E67326"
+  liquid-orange-dark: "#F08538"
   liquid-clear: "#C7DBEB"
   liquid-clear-dark: "#B2C7DB"
   liquid-gold: "#E6BD5C"
@@ -162,13 +162,16 @@ components:
     textColor: "{colors.amber-ink}"
     rounded: "{rounded.circle}"
     size: "44pt"
-  picker-tile-favourite:
+  drink-hero-disc:
     backgroundColor: "{colors.amber-wash}"
-    textColor: "{colors.amber-ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.chip}"
-    padding: "6pt 2pt"
-    width: "66pt"
+    rounded: "{rounded.circle}"
+    size: "min((screen width - 32pt) x 0.56, 240pt); 192pt on a 375pt phone"
+    glass: "0.62 of the diameter, centred"
+  family-strip:
+    textColor: "{colors.amber-ink} current, secondary label others"
+    typography: "caption semibold, one line, 0.8 minimum scale"
+    underline: "2pt {colors.pint-amber} capsule under the current word"
+    height: "44pt"
   feed-glass-disc:
     backgroundColor: "{colors.amber-wash}"
     rounded: "{rounded.circle}"
@@ -189,20 +192,20 @@ components:
 
 ## Overview
 
-**Creative North Star: "The Row of Glasses"**
+**Creative North Star: "The Glass on the Disc"**
 
-PubDates is a native iOS consumer app played straight at the craft level of Instagram, Pinterest and Tikkie: system backgrounds, system type, system navigation, one committed accent. What owns the screen is a horizontal row of nine drawn glasses under the large title. Every glass rests empty (the label under it names the drink); tapping one fills it to the brim, opens the camera, and the new row springs in at the top of the feed with the same glass full. Over the next 15 minutes that glass drains, on the feed row and on the map pin; the row stays until you have seen it and two hours more, and it is the only row that person has: a new drink replaces the old one. The feed is who is drinking right now, not a timeline to scroll; the camera is the last cell beside the row, not a competing control.
+PubDates is a native iOS consumer app played straight at the craft level of Instagram, Pinterest and Tikkie: system backgrounds, system type, system navigation, one committed accent. What owns the screen is one big drawn glass on an amber disc under the large title. It starts on beer, at the pils; swiping left and right pages the families (beer, wine, spirits, cocktails, shots, zero), up and down walks the drinks inside one (pils, witbier, blond, tripel and on). The glass rests empty; tapping it fills it to the brim, opens the camera, and the new row springs in at the top of the feed with the same glass full. Over the next 15 minutes that glass drains, on the disc, on the feed row and on the map pin; the row stays until you have seen it and two hours more, and it is the only row that person has: a new drink replaces the old one. The feed is who is drinking right now, not a timeline to scroll.
 
-The material is flat and tonal. Nothing casts a shadow; depth comes from the grouped ground against a surface card, from amber washes that lift a control without lifting it off the page, and from system material blur over the map and the camera. Corners are large and continuous (20 pt hero, 16 pt card, 12 pt on the favourite tile, capsules on every pill). Dark mode is first class: the accent, the wash, every liquid and the foam are re-tuned per scheme rather than dimmed, and the glasses read as the same drinks on white and on black.
+The material is flat and tonal. Nothing casts a shadow; depth comes from the grouped ground against a surface card, from amber washes that lift a control without lifting it off the page, and from system material blur over the map and the camera. Corners are large and continuous (20 pt hero, 16 pt card, 12 pt chip, capsules on every pill, a circle under the hero glass). Dark mode is first class: the accent, the wash, every liquid and the foam are re-tuned per scheme rather than dimmed, and the glasses read as the same drinks on white and on black.
 
 The glasses are the only place in the app with colour beyond amber, and they are content, not chrome: burgundy is wine, pale gold is bubbles, near-black under a thick cream head is a stout. Chrome stays amber, ink and system neutrals. The voice is warm, short and Dutch-direct in English: "Tap a glass to log it", "Nobody to hear you yet", "Add a mate", "Claim it 🍺". Emoji (🍺 🍻 📸 👀 📍) sit inside labels next to words and never replace an icon that carries meaning on its own.
 
 **Key Characteristics:**
 - One accent (pint amber) re-tuned per scheme, split into a fill role and a text role; the drawn glasses are the only other colour, and they are content.
-- The hero is a scrolling row of seven vector glasses with a pinned round camera cell; every logged drink carries its glass, emptying in 15 minutes.
+- The hero is one vector glass on a 192 to 240 pt amber disc: families left and right, drinks up and down, a tap to pour; every logged drink carries its glass, emptying in 15 minutes.
 - Flat, tonal depth: ground vs. surface, amber wash for lift, material blur over map and camera, no shadows.
 - SF Pro for reading, SF Rounded bold for everything that names or commands (large titles, empty-state headlines, the hero label, initials).
-- Large continuous corners: 20 pt hero, 16 pt card, 12 pt favourite tile, capsules and circles everywhere else.
+- Large continuous corners: 20 pt hero, 16 pt card, 12 pt chip, capsules and circles everywhere else.
 - Native iOS canon throughout: five-tab bar, large collapsing titles, plain list on Home, inset grouped elsewhere, sheets with detents, swipe actions and context menus.
 - Motion is a 350 ms pour on the glass level, a spring on row arrival, a once-a-minute drain tick (each glass empties in 15 minutes), and a fade on the glass leaving the row; Reduce Motion cuts every one of them to a 180 ms state change.
 
@@ -213,8 +216,8 @@ One accent on system neutrals, with two roles (fill and ink) so it stays legible
 ### Primary
 - **Pint Amber** (`pint-amber` light, `pint-amber-dark` dark): the fill accent. Carries the liquid in the pils glass, the filled "📸 View once" chip, Accept and Add pills when they are live, the "Use photo" and "Open Settings" capsules in the camera, the Share-place toggle, the tab bar tint, the Report swipe action, and the count badge on a map pin. Also the fill of `HeroButtonStyle` where it still ships (see Components). Tuned per scheme so it reads as the same beer on white and on black.
 - **Stout Ink** (`stout-ink`): the ink on top of Pint Amber, always dark regardless of scheme (6.5:1 on the light fill, 8.9:1 on the dark fill). Hero labels, filled-pill labels, the pin count badge.
-- **Amber Ink** (`amber-ink` light, `amber-ink-dark` dark): amber as words and glyphs. The favourite glass's caption, the camera cell glyph, avatar initials, tinted-pill labels, the Settings list tint (row glyphs and link text), the "Not you? Sign out" link, the bell glyph on the notification footnote. Measured at 5.2:1 on white and 4.6:1 on the amber wash in light mode; identical to the fill in dark mode, where bright amber already clears the bar on black.
-- **Amber Wash** (`amber-wash` light, `amber-wash-dark` dark): the soft tint behind the favourite glass tile, the 56 pt camera cell, the 56 pt disc around a feed glass, the disc under a map pin, every avatar, every tinted pill, and the 88 pt onboarding badge. It carries Amber Ink or a drawn glass, never Pint Amber text.
+- **Amber Ink** (`amber-ink` light, `amber-ink-dark` dark): amber as words and glyphs. The current family in the strip, the checkmark in the All drinks sheet, the camera cell glyph, avatar initials, tinted-pill labels, the Settings list tint (row glyphs and link text), the "Not you? Sign out" link, the bell glyph on the notification footnote. Measured at 5.2:1 on white and 4.6:1 on the amber wash in light mode; identical to the fill in dark mode, where bright amber already clears the bar on black.
+- **Amber Wash** (`amber-wash` light, `amber-wash-dark` dark): the hero disc behind the big glass, the 56 pt camera cell, the 56 pt disc around a feed glass, the disc under a map pin, every avatar, every tinted pill, and the 88 pt onboarding badge. It carries Amber Ink or a drawn glass, never Pint Amber text.
 
 ### Secondary: the liquids
 Content colours: each drink is an explicit, scheme-aware liquid, lifted in dark mode so no glass reads as a hole. They appear only inside `DrinkGlassView`.
@@ -242,7 +245,7 @@ Content colours: each drink is an explicit, scheme-aware liquid, lifted in dark 
 ### Named Rules
 **The Fill-Or-Ink Rule.** Pint Amber is a fill; Amber Ink is a word. Any amber that carries text or a glyph on a light background uses `amber-ink`, never `pint-amber` (2.3:1 on white). Settings tints its list with `amber-ink` and its toggle with `pint-amber` for exactly this reason. If a control has amber on both sides, the label is Stout Ink.
 
-**The Content Colour Rule.** Colour beyond amber lives only inside a drawn glass. Burgundy, gold, green, caramel and milk white are liquids; they never become a badge, a chart, a tint or a second accent. The pils liquid is the accent, which is what makes the row read as one family.
+**The Content Colour Rule.** Colour beyond amber lives only inside a drawn glass. Burgundy, gold, green, caramel and milk white are liquids; they never become a badge, a chart, a tint or a second accent. The pils liquid is the accent, which is what makes the house beer and the chrome read as one family.
 
 **The Wash Ceiling Rule.** Amber Ink on Amber Wash clears WCAG AA at 4.6:1 with thin headroom. Do not darken the wash, lighten the ink, or stack a wash on a wash; when a state needs more presence, step up to a filled pill with Stout Ink.
 
@@ -264,7 +267,7 @@ Content colours: each drink is an explicit, scheme-aware liquid, lifted in dark 
 - **Body** (`.body`): onboarding copy, text fields, Settings rows, camera-denied copy.
 - **Secondary** (`.subheadline`): relative time and place on a row, usernames, empty-state explanations, the drink name in a callout; semibold inside pills.
 - **Footnote** (`.footnote`): "Tap a glass to log it", field hints, the sign-in reassurance, the once-a-day note, the version footer, callout times.
-- **Label** (`.caption`): captions under the nine glasses and the camera cell (regular, secondary, one line, 0.7 minimum scale, Amber Ink on the favourite); semibold in status pills; semibold, uppercase, 0.6 pt tracking in the Mates eyebrows.
+- **Label** (`.caption`): the family strip under the hero (semibold, one line, 0.8 minimum scale, Amber Ink on the current family, secondary on the rest); semibold in status pills; semibold, uppercase, 0.6 pt tracking in the Mates eyebrows.
 
 ### Named Rules
 **The Rounded-Names Rule.** SF Rounded is reserved for things that name or command: wordmark, large titles, empty-state and sheet headlines, the profile name, the hero label, initials, the pin count. Row text, copy, hints, captions and pills stay in SF Pro Text so the rounded face keeps its meaning.
@@ -275,8 +278,8 @@ Content colours: each drink is an explicit, scheme-aware liquid, lifted in dark 
 
 Single-column iPhone layouts inside native containers. Every tab is a `NavigationStack` with a large title that collapses on scroll; the tab bar carries five items (Beers, Mates, Map, Settings) tinted Pint Amber.
 
-- **Home** (`.plain` list, separators hidden): the hero row lives inside the list so the title collapses natively, with row insets 4 pt top, 16 pt sides, 20 pt bottom. It is a bottom-aligned `HStack` at 8 pt: the horizontal glass row, then the camera cell pinned outside the scroll so it is always in the first viewport (the glasses scroll beside it and the next one peeks). Under the row, one footnote "Tap a glass to log it" at 8 pt. The feed follows with no eyebrow: one row per drink at 10 pt vertical, 16 pt horizontal insets; 56 pt glass disc, name over time, then chip, reply pills and cheers pill on the trailing edge at 8 pt. At accessibility Dynamic Type sizes the trailing controls drop under the name into a leading-aligned column. The empty state claims at least half the viewport under the hero, with 24 pt insets, a title, one line and one tinted pill.
-- **Glass row** (`DrinkPickerView`): cells at a 66 pt minimum width on a 2 pt gap, each a 56 × 72 pt bottom-aligned glass frame over a caption at 4 pt, padded 6 pt vertical and 2 pt horizontal; the row has 4 pt vertical and 12 pt trailing padding. `scrollTargetLayout` with `.viewAligned` paging so a flick lands on a glass; indicators hidden. Sized so four glasses fit beside the 56 pt camera cell and the fifth peeks by about 20 pt.
+- **Home** (`.plain` list, separators hidden): the hero lives inside the list so the title collapses natively, with row insets 4 pt top, 16 pt sides, 20 pt bottom. Top to bottom: the disc (192 pt on a 375 pt phone), 8 pt, the drink name in the hero label face, 10 pt, the family strip (44 pt), 4 pt, the quiet "All drinks" pill centred, then at 8 pt one footnote "Tap the glass, snap your drink". About 370 pt at default type, so the first feed row shows on a 375 × 812 phone. The feed follows with no eyebrow: one row per drink at 10 pt vertical, 16 pt horizontal insets; 56 pt glass disc, name over time, then chip, reply pills and cheers pill on the trailing edge at 8 pt. At accessibility Dynamic Type sizes the trailing controls drop under the name into a leading-aligned column, and the family strip breaks into two rows of three. The empty state sits top-aligned under the hero with 24 pt insets: a title, one line and one tinted pill, all in the first viewport.
+- **All drinks** (sheet, `.medium` and `.large`): one inset grouped section per family, each row a bare 44 pt glass in a 56 pt frame, the name, and a checkmark in Amber Ink on the drink the disc shows. The whole row is the button; a tap pours that row's glass for 250 ms, then the sheet closes and the disc pours and opens the camera as a tap would.
 - **Mates and Settings**: `.insetGrouped` lists. Rows use 12 pt between avatar and text, 2 pt between name and username, 4 to 6 pt vertical row padding. Settings opens with a centred header (72 pt avatar, name, @username, drink counter at 12 pt spacing, 12 pt vertical padding, no section header) and then an "Account details" group whose Username row is label, secondary value and a tertiary chevron at a 44 pt minimum height.
 - **Groups** (`.insetGrouped`): "My groups" and "Tonight's round · Thu 10 Sep", with the two membership actions (filled "Create a group", tinted "Join with code") in a clear transparent row between them so the cards keep their corners. Groups rank by who is out, never by how much anyone drank (App Store guideline 1.4.3): most members out today, then the group whose first member went out earliest, then name. One anatomy for every row: a 30 pt rank marker (the crown and the amber only for a group with someone out), the name over "3 mates · 12 total", "3 out" (or "Nobody out") in a Status pill on the trailing edge; a group of mine is marked by an Amber Ink name, never a washed row. With nothing to rank, one Home-style empty state claims half the viewport and both sections stay away.
 - **Group detail** (sheet, `.large`): counters as Status pills, then the join code (members only: tap to copy, ShareLink below it), then four things in order — **Who's out**, the people in the group in the order they went out today (the crown means first one out), then everyone not out by name, each row the group row at one scale down: the rank marker in the leading slot instead of an avatar, name in Amber Ink when it is me, "@username · 7 total" under it and "Out since 19:12" in the pill (Amsterdam clock); someone not out gets no pill. Nobody out is a state, not a bug: everyone keeps a place and the footer says "Nobody's out yet. First one opens the round." Then **Notes**, a line to the group ("wilde even meedelen dat er lekker wordt gejand op deze zaterdagmiddag"): a bare field with a trailing Send pill at the top of the section the way the Mates search sits, 140 characters with the counter appearing at 120, then every note newest first as name (Amber Ink when mine) over the text with a relative time on the trailing edge, mine deletable by swipe. The footer carries the server's rule up front — "Everyone in the group gets a push. One note a minute." Then the one-tap **"Add all 3 as mates"**, which skips me and anyone I'm already mates with and reports one summary line, never one alert per person; it hides itself when nobody is left to ask. Leave group closes the sheet.
@@ -294,7 +297,7 @@ Single-column iPhone layouts inside native containers. Every tab is a `Navigatio
 **Touch targets**: every tappable control declares a 44 pt minimum (or 44 × 44 for icons) even where the paint is 28, 36 or 36 pt; a map pin's 60 pt disc is its own hit circle (past the floor, because the pin has to read on a zoomed-out map); the glass cells are 66 × 96 pt.
 
 ### Named Rules
-**The Glasses-Under-Title Rule.** The primary action is the glass row directly under the large title, inside the scroll content, with the camera pinned beside it. It is never a floating button, never in a toolbar, never behind a "+".
+**The Glass-Under-Title Rule.** The primary action is the glass on the disc directly under the large title, inside the scroll content. The glass is the button. It is never a floating button, never in a toolbar, never behind a "+".
 
 **The 44-Point Rule.** Visible height may be 28, 36 or 52 pt; the hit target is never under 44 pt.
 
@@ -307,11 +310,11 @@ Flat, with tonal layering and no shadows. Depth comes from four moves: the group
 
 ## Shapes
 
-Large, continuous (superellipse) corners, true capsules, and drawn glass silhouettes. The hierarchy: hero and Sign in with Apple, the QR plate and the QR viewfinder at 20 pt (`hero`); surface cards, the field card, the map's empty card and the QR aiming frame at 16 pt (`card`); the favourite glass tile at 12 pt (`chip`, wash only, no ring); every pill, chip, status badge, avatar, glass disc, pin and icon button a capsule or circle. No borders except the camera shutter's 4 pt white ring and the QR aiming frame's 3 pt white stroke; separators are hidden on Home and left to the system in grouped lists.
+Large, continuous (superellipse) corners, true capsules, and drawn glass silhouettes. The hierarchy: hero and Sign in with Apple, the QR plate and the QR viewfinder at 20 pt (`hero`); surface cards, the field card, the map's empty card and the QR aiming frame at 16 pt (`card`); chips at 12 pt (`chip`); every pill, chip, status badge, avatar, glass disc, pin and icon button a capsule or circle. No borders except the camera shutter's 4 pt white ring and the QR aiming frame's 3 pt white stroke; separators are hidden on Home and left to the system in grouped lists.
 
-The glasses are geometry in a unit box scaled to the frame, so one set of numbers serves 72, 44, 32 and 22 pt. Only the bowl holds liquid; stems, feet and the straw are stroked decoration. Seven silhouettes: a tapered pint, a wide shallow chalice on a short stem (deliberately not a tulip, so beer and wine differ at 44 pt), a stemmed U bowl, a narrow flute, a martini cone, a short heavy tumbler, and a tall straight glass with a straw. Width follows the kind (0.42 of the height for a flute up to 0.66 for the chalice).
+The glasses are geometry in a unit box scaled to the frame, so one set of numbers serves the 119 to 149 pt hero glass and 72, 44, 32 and 22 pt. Only the bowl holds liquid; stems, feet and the straw are stroked decoration. Seven silhouettes: a tapered pint, a wide shallow chalice on a short stem (deliberately not a tulip, so beer and wine differ at 44 pt), a stemmed U bowl, a narrow flute, a martini cone, a short heavy tumbler, and a tall straight glass with a straw. Width follows the kind (0.42 of the height for a flute up to 0.66 for the chalice).
 
-Motion belongs with the shapes it moves. `Theme.pour` (cubic-bezier 0.22, 1, 0.36, 1 over 350 ms) animates a glass's liquid level: on the picker a tapped glass fills to the brim and stays: the glass then mirrors the logged drink and empties over fifteen minutes; a second tap within a minute shakes the glass instead of logging. `Theme.spring` (response 0.42, damping 0.78) is for arrivals and departures: a new row at the top of the feed, requests resolving, the map camera framing its first pins. `Theme.quick` (ease-out 180 ms) is press scale, enable/disable fades, availability lines. Feed and pin glasses drain on a 60 s `TimelineView` tick, so the level is a state change and the liquid animates on `pour`. A picker cell leaving the viewport fades as a whole (glass and caption) to 45% opacity on an interactive `scrollTransition`, so the peek reads as "more this way" rather than a severed word. Under Reduce Motion every level change and insertion runs on `quick`, and the hero button's sweep becomes a full-height flash.
+Motion belongs with the shapes it moves. `Theme.pour` (cubic-bezier 0.22, 1, 0.36, 1 over 350 ms) animates a glass's liquid level: on the disc a tapped glass fills to the brim and stays: the glass then mirrors the logged drink and empties over fifteen minutes; a second tap within a minute shakes the glass instead of logging. `Theme.spring` (response 0.42, damping 0.78) is for arrivals and departures: a new row at the top of the feed, requests resolving, the map camera framing its first pins. `Theme.quick` (ease-out 180 ms) is press scale, enable/disable fades, availability lines. Feed and pin glasses drain on a 60 s `TimelineView` tick, so the level is a state change and the liquid animates on `pour`. On the hero a pour also settles the glass (scale 1.04 and back over 300 ms, anchored at the foot), foams the head to 1.5 times for 200 ms, and flashes the disc one step brighter (Pint Amber at 0 to 35% and back). Changing drink or family swaps the glass on a spring (response 0.28, damping 0.86): the new one slides in from the edge of travel, scaling up from 0.88 and tilting 6 degrees into the move, landing straight; the old one leaves the other way. A drag leans the glass a quarter of the finger's travel (24 pt at most); a sideways drag let go without a step rocks it 2 degrees past straight once. Nothing loops. Under Reduce Motion every level change, swap and insertion runs on `quick` as a crossfade, the settle and the foam do not play, the disc flash is a 180 ms blink, and the hero button's sweep becomes a full-height flash.
 
 ## Components
 
@@ -319,14 +322,17 @@ Motion belongs with the shapes it moves. `Theme.pour` (cubic-bezier 0.22, 1, 0.3
 The object the whole app is built around: never an image, always drawn, so it can fill on tap and empty in fifteen minutes.
 - **Anatomy:** glass body at 5% label; liquid clipped to the silhouette; a foam band on pils and special beer (cream, 7% of the height, sitting below the surface, gone in the last sliver of a drain); three static bubbles in the flute; a 55% label outline at 2.8% of the height with round caps; stems, feet and straw stroked only.
 - **Level:** 0 is empty, 1 is the brim. Unlogged glasses rest at 0 (Tim: "all glasses should be empty unless filled"). A logged drink starts at 1 and drains linearly to 0 over 15 minutes; the row and the pin stay until you have seen them, then two hours more.
-- **Sizes:** 72 pt in the picker (in a 56 × 72 frame), 44 pt on a feed row inside a 56 pt Amber Wash disc, 32 pt on a callout row, 38 pt on a map pin.
+- **Sizes:** 0.62 of the disc on the hero (119 pt on a 192 pt disc), 44 pt in the All drinks sheet and on a feed row inside a 56 pt Amber Wash disc, 32 pt on a callout row, 38 pt on a map pin.
 - **Accessibility:** decorative by itself; the containing row carries the label ("Tim is having Wine, glass 60 percent").
 
-### Glass row (`DrinkPickerView`, signature)
-Ten glasses in canonical order — the beers first, small to dark (pils, pint, stein, special beer, stout), then wine, bubbles, cocktail, whisky, and last the baby bottle, the one without alcohol — one tap each, in a horizontal `ScrollView` with view-aligned paging.
-- **Cell:** glass over a caption, 66 pt minimum width, 6/2 pt padding, plain button style (the glass is the button, no tint on top). The last picked kind sits on a 12 pt Amber Wash tile with its caption in Amber Ink; other captions are secondary.
-- **Tap:** `.success` haptic, the glass pours full on `pour`, the kind is handed off, and the glass then stays full, emptying with the drink over fifteen minutes. Taps within a minute of a log shake the glass instead (warning haptic). While a photo uploads the whole row dims to 50%.
-- **Accessory:** the camera cell wears the same vertical chrome (6 pt inside, 4 pt on the scroll view) so "Photo" shares the captions' baseline. In the build it is pinned outside the scroll so it never leaves the first viewport.
+### Drink hero (`DrinkHeroView`, signature)
+One glass on an Amber Wash disc, the drink name under it, then the family strip and the "All drinks" pill. Families run beer, wine, spirits, cocktails, shots, zero; drinks follow the catalogue order inside each.
+- **Disc:** min((screen width - 32) × 0.56, 240) pt, the glass at 0.62 of it, clipped to the circle. Secondary chevrons at the top and bottom are 44 pt buttons that step the drink; each hides at its end of the list.
+- **Swipe:** a drag on the disc commits when one axis beats the other 1.5 times: sideways past 40 pt pages the family (finger left, next family), up or down past 60 pt steps the drink (finger up, next). Ends clamp, nothing wraps, a light haptic per step. `DrinkHeroView.verticalSwipe` switches the vertical half off for a device test, which hands vertical drags back to the feed.
+- **Family strip:** six words across the width at caption semibold, the current one in Amber Ink over a 2 pt Pint Amber underline that slides between words. A tap jumps to that family, at the drink last picked there.
+- **Tap:** `.success` haptic, the glass pours full on `pour` with the settle, and the camera opens; the glass then stays full, emptying with the drink over fifteen minutes. A tap within a minute of a log shakes the disc instead (warning haptic, a VoiceOver announcement). While a photo uploads the disc dims to 50%.
+- **Memory:** the disc comes back to the drink last picked (not last browsed), per family.
+- **Accessibility:** the disc is one button ("I'm having a witbier", value "Beer, 2 of 9"), adjustable for the drinks, with "Next family" and "Previous family" actions; the strip and chevrons are hidden from VoiceOver.
 
 ### Camera cell (`RoundIconButtonStyle`)
 A 56 pt Amber Wash circle with an Amber Ink camera glyph at 36% of the diameter, semibold, captioned "Photo" in secondary caption. Light haptic on tap; pressed scale 0.94. Its label says what it does: "Log a drink with a photo" using the last glass picked.
@@ -396,11 +402,11 @@ Black, status bar hidden. Header: 36 pt avatar, headline name in white, "👀 Vi
 - **Don't** put Pint Amber text on white or on the amber wash; it fails contrast at 2.3:1.
 - **Don't** add shadows, borders or gradients to lift a control; use a wash, a surface card or a material.
 - **Don't** introduce a second chrome accent or use system blue; destructive stays system red, availability uses system green and orange, and nothing else gets a colour outside a glass.
-- **Don't** reshuffle the glass row or promote the favourite by position; the tile marks the last pick where it stands.
+- **Don't** reshuffle the catalogue or promote a favourite by position; the disc comes back to your last pick where it stands.
 - **Don't** use a photo of a person anywhere; avatars are initials on amber.
 - **Don't** put a repeating animation in a glass; bubbles are static, the drain ticks once a minute.
 - **Don't** use "post", "like", "followers" or "friends" in the UI; the words are drink, log, cheers, mates.
-- **Don't** float the primary action or hide it in a toolbar; the glass row lives under the large title with the camera pinned beside it.
+- **Don't** float the primary action or hide it in a toolbar; the glass on the disc lives under the large title.
 - **Don't** use the Eyebrow as a kicker above a title or outside a list section header.
 
 <!-- Not canonized: the app icon is a generated placeholder (two pints on amber) and is not part of this system; the map pin, its callout sheet and the change-username sheet have no simulator capture yet, so their values above are from code; the review screenshots predate the picker's scrollTransition fade and the camera caption's baseline fix, which are recorded from code; the QR plate's drop shadow is the one shadow in the build and is left as that plate's exception rather than a vocabulary; Settings' title-case system section headers and Mates' uppercase Eyebrow are both in the build and the split is left open rather than recorded as a rule; Amber Ink on Amber Wash is recorded at its measured 4.6:1 with the thin headroom stated, not rounded up. -->

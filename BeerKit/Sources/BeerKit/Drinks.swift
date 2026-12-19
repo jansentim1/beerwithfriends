@@ -95,7 +95,8 @@ public struct Drink: Hashable, Identifiable, Sendable {
 }
 
 /// Every drink, in the order the picker shows them. Tim's starting list
-/// (2026-12-19); the ids are also pinned in firestore.rules and in
+/// (2026-12-19), with no two drinks in one family drawn alike (same glass and
+/// liquid), so a swipe always changes what you see. The ids are also pinned in firestore.rules and in
 /// functions/src/drinks.ts, and a test keeps the three in step.
 public enum DrinkCatalog {
     public static let all: [Drink] = [
@@ -103,8 +104,8 @@ public enum DrinkCatalog {
         Drink(id: "pils", family: .beer, label: "Pils", pushPhrase: "a pils", glass: .pils, liquid: .amber),
         Drink(id: "witbier", family: .beer, label: "Witbier", pushPhrase: "a witbier", glass: .weizen, liquid: .hazy),
         Drink(id: "blond", family: .beer, label: "Blond", pushPhrase: "a blond", glass: .chalice, liquid: .blond),
-        Drink(id: "tripel", family: .beer, label: "Tripel", pushPhrase: "a tripel", glass: .chalice, liquid: .special),
-        Drink(id: "ipa", family: .beer, label: "IPA", pushPhrase: "an IPA", glass: .pint, liquid: .copper),
+        Drink(id: "tripel", family: .beer, label: "Tripel", pushPhrase: "a tripel", glass: .chalice, liquid: .gold),
+        Drink(id: "ipa", family: .beer, label: "IPA", pushPhrase: "an IPA", glass: .pint, liquid: .orange),
         Drink(id: "stout", family: .beer, label: "Stout", pushPhrase: "a stout", glass: .tulip, liquid: .stout),
         Drink(id: "special", family: .beer, label: "Special beer", pushPhrase: "a special beer", glass: .chalice, liquid: .special),
         Drink(id: "pint", family: .beer, label: "Pint", pushPhrase: "a pint", glass: .pint, liquid: .copper),
@@ -119,10 +120,10 @@ public enum DrinkCatalog {
         Drink(id: "wine", family: .wine, label: "Wine", pushPhrase: "a glass of wine", glass: .wine, liquid: .red, inPicker: false),
         // Spirits.
         Drink(id: "whisky", family: .spirits, label: "Whisky", pushPhrase: "a whisky", glass: .tumbler, liquid: .whisky),
-        Drink(id: "rum", family: .spirits, label: "Rum", pushPhrase: "a rum", glass: .tumbler, liquid: .whisky),
+        Drink(id: "rum", family: .spirits, label: "Rum", pushPhrase: "a rum", glass: .tumbler, liquid: .cola),
         Drink(id: "gin", family: .spirits, label: "Gin", pushPhrase: "a gin", glass: .tumbler, liquid: .clear),
         Drink(id: "jenever", family: .spirits, label: "Jenever", pushPhrase: "a jenever", glass: .shot, liquid: .clear),
-        Drink(id: "cognac", family: .spirits, label: "Cognac", pushPhrase: "a cognac", glass: .tumbler, liquid: .whisky),
+        Drink(id: "cognac", family: .spirits, label: "Cognac", pushPhrase: "a cognac", glass: .tumbler, liquid: .special),
         // Cocktails.
         Drink(id: "cocktail", family: .cocktails, label: "Cocktail", pushPhrase: "a cocktail", glass: .martini, liquid: .green),
         Drink(id: "spritz", family: .cocktails, label: "Aperol spritz", pushPhrase: "an Aperol spritz", glass: .wine, liquid: .orange),
@@ -130,10 +131,9 @@ public enum DrinkCatalog {
         Drink(id: "mojito", family: .cocktails, label: "Mojito", pushPhrase: "a mojito", glass: .highball, liquid: .green),
         Drink(id: "margarita", family: .cocktails, label: "Margarita", pushPhrase: "a margarita", glass: .martini, liquid: .gold),
         // Shots.
-        Drink(id: "shot", family: .shots, label: "Shot", pushPhrase: "a shot", glass: .shot, liquid: .clear),
         Drink(id: "tequila", family: .shots, label: "Tequila", pushPhrase: "a shot of tequila", glass: .shot, liquid: .gold),
         Drink(id: "sambuca", family: .shots, label: "Sambuca", pushPhrase: "a shot of sambuca", glass: .shot, liquid: .clear),
-        Drink(id: "vodka", family: .shots, label: "Vodka", pushPhrase: "a shot of vodka", glass: .shot, liquid: .clear),
+        Drink(id: "vodka", family: .shots, label: "Vodka", pushPhrase: "a shot of vodka", glass: .shot, liquid: .water),
         Drink(id: "jagermeister", family: .shots, label: "Jägermeister", pushPhrase: "a Jägermeister", glass: .shot, liquid: .cola),
         // Zero: the ones without alcohol, the baby bottle first (Tim, 2026-12-17).
         Drink(id: "babymilk", family: .zero, label: "Baby milk", pushPhrase: "a bottle of baby milk", glass: .bottle, liquid: .milk),

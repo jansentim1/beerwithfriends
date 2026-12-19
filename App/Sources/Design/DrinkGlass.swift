@@ -31,6 +31,9 @@ struct DrinkGlassView: View {
     let drink: Drink
     var level: Double
     var size: CGFloat = 72
+    /// Head thickness multiplier: the hero foams the head up to 1.5 for the
+    /// first beat of a pour. Everywhere else it is 1.
+    var headBoost: CGFloat = 1
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -52,7 +55,7 @@ struct DrinkGlassView: View {
                 LiquidShape(glass: glass, level: fill)
                     .fill(DrinkGlassPalette.liquid(drink.liquid))
                 if drink.hasHead {
-                    FoamShape(glass: glass, level: fill)
+                    FoamShape(glass: glass, level: fill, boost: headBoost)
                         .fill(DrinkGlassPalette.foam)
                 }
                 if glass == .flute {
@@ -171,6 +174,8 @@ private struct LiquidShape: Shape {
 private struct FoamShape: Shape {
     let glass: GlassShape
     var level: Double
+    /// Not animatable: the hero drives it frame by frame from its keyframes.
+    var boost: CGFloat = 1
     var animatableData: Double {
         get { level }
         set { level = newValue }
@@ -179,7 +184,7 @@ private struct FoamShape: Shape {
         // No head on a glass that is barely wet: the last seconds of a drain.
         guard level > 0.05 else { return Path() }
         let surface = DrinkGlassGeometry.surfaceY(glass, level: level, in: rect)
-        let thickness = max(2, rect.height * glass.headThickness)
+        let thickness = max(2, rect.height * glass.headThickness * boost)
         // The band sits entirely BELOW the surface: riding it half-out leaves a
         // white sliver hanging in the empty glass at low fills.
         let band = CGRect(x: rect.minX, y: surface,
@@ -542,7 +547,9 @@ private enum DrinkGlassPalette {
     /// Pink.
     static let rose = paired(light: (0.93, 0.62, 0.66), dark: (0.95, 0.68, 0.72))
     /// Orange wine and the spritz.
-    static let orange = paired(light: (0.92, 0.55, 0.18), dark: (0.96, 0.63, 0.26))
+    /// Deeper and redder than the house amber, so it never reads as a pils
+    /// in dark mode.
+    static let orange = paired(light: (0.90, 0.45, 0.15), dark: (0.94, 0.52, 0.22))
     /// Pale gold.
     static let bubbles = paired(light: (0.93, 0.82, 0.50), dark: (0.96, 0.87, 0.58))
     /// Pale green.

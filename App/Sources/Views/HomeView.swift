@@ -55,9 +55,15 @@ struct HomeView: View {
     @State private var blockTarget: BeerLog?
     @State private var showBlockDialog = false
     @State private var infoMessage: String?
-    /// The drink picked this session, on the disc or in the All drinks sheet
-    /// (the hero shows and pours it; the sheet ticks it).
+    /// The drink picked this session, on the disc or in the All drinks sheet.
+    /// A change moves the disc to it; pouring is `heroPickCount`'s job.
     @State private var selectedDrink: Drink?
+    /// The drink on the disc, picked or just browsed to. Here rather than in
+    /// the hero so the All drinks sheet can tick it; the hero restores the
+    /// last pick into it on first appearance.
+    @State private var shownDrink = DrinkCatalog.default
+    /// Bumped after a pick in the sheet: the hero pours `selectedDrink`.
+    @State private var heroPickCount = 0
     /// The glass that has been poured and is waiting for its photo. Set on the
     /// tap, consumed by `onCapture` — so a drink still sitting here when the
     /// camera closes is a cancelled shot, and nothing gets logged.
@@ -105,8 +111,8 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack {
-            // The reader only measures the viewport, so the empty state can claim
-            // half of it and sit in the middle of what's left under the hero.
+            // The reader only measures the viewport: the hero's disc is sized
+            // from its width.
             GeometryReader { proxy in
                 // The glasses on the rows drain over 15 minutes: one tick a
                 // minute re-renders their levels (and retires an expired photo
@@ -116,7 +122,7 @@ struct HomeView: View {
                 TimelineView(.periodic(from: glassClock, by: isLocked ? 1 : 60)) { context in
                     List {
                         Section {
-                            heroRow(now: context.date)
+                            heroRow(now: context.date, width: proxy.size.width)
                                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 20, trailing: 16))
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(Color.clear)
@@ -128,8 +134,9 @@ struct HomeView: View {
                         let rows = viewModel.feed.filter { $0.expiresAt > context.date }
                         if rows.isEmpty {
                             Section {
+                                // Top-aligned under the hero, so the title and
+                                // "Add a mate" stay in the first viewport.
                                 emptyState
-                                    .frame(minHeight: max(0, proxy.size.height * 0.5))
                                     .listRowInsets(EdgeInsets(top: 24, leading: 24, bottom: 24, trailing: 24))
                                     .listRowSeparator(.hidden)
                                     .listRowBackground(Color.clear)
@@ -219,7 +226,7 @@ struct HomeView: View {
         // run from `onDismiss` so the camera never presents over a sheet that
         // is still leaving, and the pour plays where you can see it.
         .sheet(isPresented: $showAllDrinks, onDismiss: allDrinksDismissed) {
-            AllDrinksSheet(current: selectedDrink) { drink in
+            AllDrinksSheet(current: shownDrink) { drink in
                 allDrinksPick = drink
                 showAllDrinks = false
             }
@@ -303,12 +310,13 @@ struct HomeView: View {
     /// ("the pour animation should not then clear, but it should also prevent
     /// someone from spamming the button"). One footnote sits under the hero,
     /// and everything is disabled while a photo uploads.
-    private func heroRow(now: Date) -> some View {
+    private func heroRow(now: Date, width: CGFloat) -> some View {
         // Your own newest drink: which glass stays full, and how full it still is.
         let mine = viewModel.latestOwnDrink(myUid: profile.id)
         return VStack(alignment: .leading, spacing: 8) {
             DrinkHeroView(
                 selected: $selectedDrink,
+                shown: $shownDrink,
                 isBusy: viewModel.isUploadingPhoto,
                 currentDrink: mine?.served,
                 // Draining on the timeline tick, so the glass on the disc
@@ -316,6 +324,10 @@ struct HomeView: View {
                 currentLevel: mine?.fillLevel(now: now) ?? 0,
                 isLocked: isLocked,
                 pourReset: pourReset,
+                pickCount: heroPickCount,
+                // 56 % of the row (the screen less its 16 pt insets), at most
+                // 240: 192 pt on a 375 pt phone, so a feed row still shows.
+                discDiameter: min(max(0, width - 32) * 0.56, 240),
                 onPick: { drink in
                     // Remembered, not logged: the camera takes it from here.
                     pendingDrink = drink
@@ -382,13 +394,16 @@ struct HomeView: View {
     private func allDrinksDismissed() {
         guard let drink = allDrinksPick else { return }
         allDrinksPick = nil
+        // Locked or not, the disc moves to what you chose: a locked pick still
+        // shows where you will be when the minute is up, without pouring.
+        selectedDrink = drink
         if isLocked {
             flashLockedCaption()
             return
         }
         Haptics.success()
         pendingDrink = drink
-        selectedDrink = drink
+        heroPickCount += 1
         openCameraAfterPour(drink)
     }
 

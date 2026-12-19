@@ -15,6 +15,10 @@ struct AllDrinksSheet: View {
     let onPick: (Drink) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The row just tapped: its glass pours for a beat before the sheet goes,
+    /// so the pick reads as a pour here too. Also stops a second tap.
+    @State private var pouring: Drink?
 
     var body: some View {
         NavigationStack {
@@ -43,13 +47,14 @@ struct AllDrinksSheet: View {
         let isCurrent = drink == current
         // No haptic here: the pick lands as a pour on Home, which plays its own.
         return Button {
-            onPick(drink)
+            pick(drink)
         } label: {
             HStack(spacing: 12) {
-                // The feed row's glass: same size, same amber disc, empty.
-                DrinkGlassView(drink: drink, level: 0, size: 44)
+                // The bare glass: in a list of thirty the amber wash on every
+                // row was noise. The 56 pt frame keeps the labels aligned
+                // whatever the glass's width.
+                DrinkGlassView(drink: drink, level: drink == pouring ? 1 : 0, size: 44)
                     .frame(width: 56, height: 56)
-                    .background(Theme.accentSoft, in: Circle())
                 Text(drink.label)
                     .font(.body)
                     .foregroundStyle(.primary)
@@ -61,13 +66,29 @@ struct AllDrinksSheet: View {
                         .foregroundStyle(Theme.accentInk)
                 }
             }
+            // The whole row is the button: the insets live inside the label,
+            // so the gutters are not dead.
+            .padding(.horizontal, 16)
+            .padding(.vertical, 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .listRowInsets(EdgeInsets())
         .accessibilityLabel(drink.label)
         .accessibilityHint("Pours the glass, then opens the camera")
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .accessibilityIdentifier("home.drink.\(drink.id)")
+    }
+
+    /// Pour for 250 ms, then hand the drink over; the caller closes the sheet.
+    private func pick(_ drink: Drink) {
+        guard pouring == nil else { return }
+        withAnimation(reduceMotion ? Theme.quick : Theme.pour) { pouring = drink }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(250))
+            onPick(drink)
+        }
     }
 }
 
