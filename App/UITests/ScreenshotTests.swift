@@ -49,10 +49,20 @@ final class ScreenshotTests: XCTestCase {
         let allDrinks = app.buttons["home.allDrinks"]
         XCTAssertTrue(allDrinks.waitForExistence(timeout: 5), "All drinks button missing")
         allDrinks.tap()
-        let bottle = app.buttons["home.drink.babymilk"]
-        if !bottle.waitForExistence(timeout: 5) { app.swipeUp(); app.swipeUp() }
-        XCTAssertTrue(bottle.waitForExistence(timeout: 5), "baby milk missing from the All drinks sheet")
+        XCTAssertTrue(app.buttons["home.drink.pils"].waitForExistence(timeout: 5), "All drinks sheet did not open")
         snap("08l-all-drinks")
+        // The bottle is the last family, thirty rows down a lazy List inside a
+        // sheet: the first swipe grows the sheet to its large detent, the rest
+        // scroll the list. Swipe on a row that is on screen, never on the
+        // screen itself (that would drag the sheet down).
+        let bottle = app.buttons["home.drink.babymilk"]
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home.drink.'"))
+        for _ in 0..<10 where !(bottle.exists && bottle.isHittable) {
+            guard let visible = rows.allElementsBoundByIndex.last(where: { $0.isHittable }) else { break }
+            visible.swipeUp()
+        }
+        XCTAssertTrue(bottle.waitForExistence(timeout: 5), "baby milk missing from the All drinks sheet")
+        snap("08m-all-drinks-end")
         let done = app.buttons["home.allDrinks.done"]
         if done.exists { done.tap() } else { app.swipeDown() }
 
