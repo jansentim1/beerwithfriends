@@ -114,7 +114,7 @@ def mat_glass():
     b.inputs["IOR"].default_value=1.5; b.inputs["Transmission Weight"].default_value=1.0; return m
 
 LIQUIDS = {  # transmitted colour and absorption density per glass height; green must survive or beer turns red
- "amber":((1.0,0.80,0.18),12),"copper":((0.98,0.62,0.15),12),"hazy":((0.98,0.90,0.55),7,"hazy"),"blond":((1.0,0.88,0.40),8),
+ "amber":((1.0,0.84,0.12),12),"copper":((0.98,0.62,0.10),14),"hazy":((0.98,0.90,0.55),7,"hazy"),"blond":((1.0,0.88,0.40),8),
  "special":((0.90,0.50,0.12),14),"stout":((0.30,0.14,0.06),70),"red":((0.85,0.04,0.10),18),"white":((0.98,0.95,0.70),5),
  "rose":((0.98,0.65,0.70),7),"orange":((0.98,0.60,0.20),10),"bubbles":((0.99,0.93,0.65),5,"bubbles"),"whisky":((0.95,0.62,0.20),12),
  "clear":((0.96,0.98,1.0),1),"gold":((0.99,0.88,0.45),7),"green":((0.75,0.93,0.65),7),"cola":((0.30,0.14,0.06),60),
@@ -128,7 +128,10 @@ def mat_liquid(liquid):
         b.inputs["Subsurface Weight"].default_value=0.4; return m
     b.inputs["Base Color"].default_value=(1,1,1,1); b.inputs["IOR"].default_value=1.34
     b.inputs["Transmission Weight"].default_value=1.0
-    b.inputs["Roughness"].default_value=0.30 if extra=="hazy" else 0.03
+    # Above the film's transparent-glass roughness threshold (0.1): the liquid keeps
+    # its colour on the disc while the glass wall stays see-through. A touch of
+    # haze also reads as a real drink rather than coloured glass.
+    b.inputs["Roughness"].default_value=0.30 if extra=="hazy" else 0.16
     if dens>0:
         vol=nt.nodes.new("ShaderNodeVolumeAbsorption"); vol.inputs["Color"].default_value=(*col,1); vol.inputs["Density"].default_value=dens
         nt.links.new(vol.outputs["Volume"], nt.nodes["Material Output"].inputs["Volume"])
@@ -201,7 +204,9 @@ def render(drink, level, out, samples, size):
     sc.render.engine='CYCLES'; sc.cycles.device='CPU'; sc.cycles.samples=samples; sc.cycles.use_denoising=True
     sc.cycles.max_bounces=12; sc.cycles.transmission_bounces=12; sc.cycles.transparent_max_bounces=12; sc.cycles.volume_bounces=2
     sc.render.resolution_x, sc.render.resolution_y = size
-    sc.render.film_transparent=True; sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_mode='RGBA'
+    # See-through glass: rays that leave through the glass into the world count
+    # as transparency, so an empty glass on the amber disc shows the disc, not grey.
+    sc.render.film_transparent=True; sc.cycles.film_transparent_glass=True; sc.cycles.film_transparent_roughness=0.1; sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_mode='RGBA'
     sc.render.filepath=out
     t=time.time(); bpy.ops.render.render(write_still=True); return time.time()-t
 

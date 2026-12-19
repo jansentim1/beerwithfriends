@@ -3,4 +3,4 @@
 set -u
 OUT="$HOME/beerwithme-renders"; mkdir -p "$OUT"
 cd "$(dirname "$0")/../.."
-exec "$HOME/.venvs/blender/bin/python" tools/render/glasses.py "$OUT" --samples 32 >> "$OUT/render.log" 2>&1
+exec "$HOME/.venvs/blender/bin/python" tools/render/glasses.py "$OUT" --samples 40 --size 600x800 >> "$OUT/render.log" 2>&1
