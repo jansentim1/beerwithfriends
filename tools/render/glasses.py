@@ -62,7 +62,10 @@ def profile(shape, n=72):
             if (y1<=y<y2) or (y2<=y<y1):
                 xs.append(x1+(y-y1)*(x2-x1)/(y2-y1))
         if not xs: continue
-        r=(max(xs)-0.5)*w
+        # The stein's body sits left of centre in its box (the handle takes the
+        # right third), so its axis is x 0.36, not 0.5.
+        cx=0.36 if shape=="stein" else 0.5
+        r=(max(xs)-cx)*w
         out.append((1-y, max(r,0.0)))
     return out
 
@@ -114,9 +117,9 @@ def mat_glass():
     b.inputs["IOR"].default_value=1.5; b.inputs["Transmission Weight"].default_value=1.0; return m
 
 LIQUIDS = {  # transmitted colour and absorption density per glass height; green must survive or beer turns red
- "amber":((1.0,0.84,0.12),12),"copper":((0.98,0.62,0.10),14),"hazy":((1.0,0.93,0.60),6,"hazy"),"blond":((1.0,0.90,0.45),8),
- "special":((0.90,0.50,0.12),14),"stout":((0.30,0.14,0.06),70),"red":((0.85,0.04,0.10),18),"white":((1.0,0.97,0.78),6),
- "rose":((1.0,0.70,0.74),7),"orange":((0.98,0.60,0.20),10),"bubbles":((1.0,0.95,0.70),5,"bubbles"),"whisky":((0.95,0.62,0.20),12),
+ "amber":((1.0,0.84,0.12),12),"copper":((0.98,0.70,0.22),11),"hazy":((1.0,0.93,0.60),6,"hazy"),"blond":((1.0,0.90,0.45),8),
+ "special":((0.92,0.58,0.16),13),"stout":((0.30,0.14,0.06),70),"red":((0.85,0.04,0.10),18),"white":((1.0,0.97,0.78),6),
+ "rose":((1.0,0.70,0.74),7),"orange":((0.98,0.60,0.20),10),"bubbles":((1.0,0.95,0.70),5,"bubbles"),"whisky":((0.98,0.72,0.25),10),
  "clear":((0.97,0.99,1.0),1),"gold":((1.0,0.90,0.50),7),"green":((0.78,0.95,0.68),7),"cola":((0.30,0.14,0.06),60),
  "water":((0.92,0.97,1.0),1),"milk":((0.97,0.95,0.90),0,"milk"),
 }
@@ -158,7 +161,7 @@ def build(drink, level):
         top,hw,fw,fy=STEM[shape]; ztop=1-top; zfoot=1-fy; zmin=zfoot-0.02
         stem=lathe("Stem",[(zfoot,0.0),(zfoot,fw/2*w),(zfoot+0.02,fw/2*w*0.92),(zfoot+0.03,hw*w),(ztop+0.01,hw*w),(ztop+0.01,0.0)]); stem.data.materials.append(gm)
     if shape=="stein":
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.17, minor_radius=0.035, location=((0.64-0.5)*w+0.02,0,0.50), rotation=(math.pi/2,0,0), major_segments=48, minor_segments=16)
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.13, minor_radius=0.03, location=(0.28*w+0.11,0,0.50), rotation=(math.pi/2,0,0), major_segments=48, minor_segments=16)
         h=bpy.context.active_object; h.data.materials.append(gm)
         for p in h.data.polygons: p.use_smooth=True
     if shape=="bottle":
