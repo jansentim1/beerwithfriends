@@ -312,7 +312,11 @@ def build(drink, level):
             d=add_sphere(sz,((rz+sz*0.35)*math.cos(a),(rz+sz*0.35)*math.sin(a),z),wm,8,4)
             d.scale=(1,1,random.uniform(0.7,1.0))
     # ground as shadow catcher at the lowest point
-    bpy.ops.mesh.primitive_plane_add(size=8, location=(0,0,zmin)); bpy.context.active_object.is_shadow_catcher=True
+    bpy.ops.mesh.primitive_plane_add(size=8, location=(0,0,zmin)); floor=bpy.context.active_object; floor.is_shadow_catcher=True
+    if REAL and family != "beer":
+        # The shadow catcher is only transparent to the camera: seen through a
+        # wine bowl it is a grey plane, and that was the dark band in the wine.
+        floor.visible_transmission=False; floor.visible_glossy=False; floor.visible_diffuse=False
     # light
     world=bpy.data.worlds.new("W"); sc.world=world; world.use_nodes=True
     if REAL and os.path.exists(HDRI):
@@ -322,6 +326,27 @@ def build(drink, level):
         world.node_tree.links.new(tex.outputs["Generated"], mapn.inputs["Vector"]); world.node_tree.links.new(mapn.outputs["Vector"], env.inputs["Vector"])
         bgn=world.node_tree.nodes["Background"]; bgn.inputs["Strength"].default_value=float(os.environ.get("GLASS_HDRI_STRENGTH","0.55"))
         world.node_tree.links.new(env.outputs["Color"], bgn.inputs["Color"])
+        if family != "beer":
+            # Rays that have passed through glass or liquid see a white studio
+            # instead of the dark HDRI: the body shows its own colour everywhere,
+            # like a product shot on white, while reflections stay the softboxes.
+            # Beers keep the soft wall of light behind them (already tuned).
+            nt=world.node_tree; lp=nt.nodes.new("ShaderNodeLightPath")
+            white=nt.nodes.new("ShaderNodeBackground"); white.inputs["Color"].default_value=(1,1,1,1)
+            white.inputs["Strength"].default_value=float(os.environ.get("GLASS_TWHITE","1.0"))
+            # Reflections see the softboxes plus a soft white fill, so the mirror
+            # image of a dark room never lies as a grey band across the bowl.
+            fill=nt.nodes.new("ShaderNodeBackground"); fill.inputs["Color"].default_value=(1,1,1,1)
+            fill.inputs["Strength"].default_value=float(os.environ.get("GLASS_GFILL","0.3"))
+            addn=nt.nodes.new("ShaderNodeAddShader")
+            nt.links.new(bgn.outputs["Background"], addn.inputs[0]); nt.links.new(fill.outputs["Background"], addn.inputs[1])
+            mixg=nt.nodes.new("ShaderNodeMixShader")
+            nt.links.new(lp.outputs["Is Glossy Ray"], mixg.inputs["Fac"])
+            nt.links.new(bgn.outputs["Background"], mixg.inputs[1]); nt.links.new(addn.outputs["Shader"], mixg.inputs[2])
+            mix=nt.nodes.new("ShaderNodeMixShader"); out=nt.nodes["World Output"]
+            nt.links.new(lp.outputs["Is Transmission Ray"], mix.inputs["Fac"])
+            nt.links.new(mixg.outputs["Shader"], mix.inputs[1]); nt.links.new(white.outputs["Background"], mix.inputs[2])
+            nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
     # A dark studio: highlights come from the softboxes, not from a bright world
     # mirrored all over the glass (a uniform bright world turned a stout grey).
     # GLASS_WORLD / GLASS_LIGHT let a test run try other values.
@@ -354,7 +379,10 @@ def render(drink, level, out, samples, size):
         # Blender's default AgX view transform squashes saturated colours to
         # pastel; a product shot wants the colour it was given.
         sc.view_settings.view_transform=os.environ.get('GLASS_VIEW','Standard'); sc.view_settings.look='None'; sc.view_settings.exposure=float(os.environ.get("GLASS_EXPOSURE","-0.9"))
-    sc.cycles.max_bounces=12; sc.cycles.transmission_bounces=12; sc.cycles.transparent_max_bounces=12; sc.cycles.volume_bounces=2
+    # Deep limits: a path through a condensation drop, the bowl, the liquid and
+    # the stem crosses more than twelve interfaces; with the default it ended
+    # black and drew a dark band across every wine glass.
+    sc.cycles.max_bounces=48; sc.cycles.transmission_bounces=48; sc.cycles.glossy_bounces=8; sc.cycles.transparent_max_bounces=48; sc.cycles.volume_bounces=2
     sc.render.resolution_x, sc.render.resolution_y = size
     # See-through glass: rays that leave through the glass into the world count
     # as transparency, so an empty glass on the amber disc shows the disc, not grey.
