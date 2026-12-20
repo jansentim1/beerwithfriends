@@ -6,8 +6,8 @@ import UIKit
 // against iOS 17 SDK APIs; the `ios-build` workflow is the first compiler to
 // see it.
 
-/// The hero of Home since drinks came in families (1.0.6): one big glass on an
-/// amber disc instead of a row of ten (Tim, 2026-12-19: "een grote ronde
+/// The hero of Home since drinks came in families (1.0.6): one big glass on a
+/// disc instead of a row of ten (Tim, 2026-12-19: "een grote ronde
 /// afbeelding van een glas. Begin bij bier. Vanaf dat glas kan je omhoog of
 /// omlaag swipen naar verschillende soorten bier. Als je naar rechts swipet ga
 /// je naar wijn").
@@ -85,6 +85,7 @@ struct DrinkHeroView: View {
     /// through `UserDefaults` directly (the same store `AppStorage` uses).
     @AppStorage("lastFamily") private var lastFamily = DrinkFamily.beer.rawValue
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @Namespace private var strip
     /// The family page in view (`DrinkFamily.rawValue`). Seeded from the last
     /// pick so the first frame is already on it.
@@ -205,10 +206,12 @@ struct DrinkHeroView: View {
         let washOut = reduceMotion ? 0.09 : 0.6
 
         return ZStack {
+            // A white plate with a dark ring, like the Beer With Me reference
+            // (Tim, 2026-12-20): the glass stands on surface, not on amber.
             Circle()
-                .fill(Theme.accentSoft)
-            // The pour washes the disc in the drink's own colour, then lets
-            // the amber back: a red wine pours red, a stout pours dark.
+                .fill(Theme.surface)
+            // The pour glows the plate in the drink's own colour from inside,
+            // then lets go: a red wine pours red, a stout pours dark.
             Circle()
                 .fill(DrinkGlassPalette.liquid(pourLiquid))
                 .keyframeAnimator(initialValue: 0.0, trigger: pourBeat) { wash, opacity in
@@ -238,6 +241,11 @@ struct DrinkHeroView: View {
                 PourDrops(liquid: pourLiquid, diameter: diameter, trigger: pourBeat)
                     .allowsHitTesting(false)
             }
+
+            // The ring sits just inside the edge, over the glow and the pages.
+            Circle()
+                .strokeBorder(Color.primary.opacity(colorScheme == .dark ? 0.18 : 0.12), lineWidth: 2)
+                .allowsHitTesting(false)
         }
         .frame(width: diameter, height: diameter)
         // Pages, wash and drops stay inside the disc; taps outside it do nothing.
