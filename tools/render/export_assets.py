@@ -33,6 +33,27 @@ def main():
             # around it; the glass lives in x 20..80 %, y 10..85 % of the frame.
             W, H = im.size
             im = im.crop((round(W * 0.20), round(H * 0.10), round(W * 0.80), round(H * 0.85)))
+            # The transparent-glass film leaves speckle in the alpha of an empty
+            # glass; a light blur of the alpha alone smooths it without softening
+            # the colour. The baked shadow runs past the crop, so its alpha fades
+            # out towards the left, right and bottom edges instead of ending hard.
+            from PIL import ImageFilter
+            r, g, b, a = im.split()
+            a = a.filter(ImageFilter.GaussianBlur(0.9))
+            cw, ch = im.size
+            fade = Image.new("L", (cw, ch), 255)
+            fp = fade.load()
+            fx, fy = int(cw * 0.12), int(ch * 0.10)
+            for y in range(ch):
+                for x in range(cw):
+                    k = 1.0
+                    if x < fx: k = min(k, x / fx)
+                    if x >= cw - fx: k = min(k, (cw - 1 - x) / fx)
+                    if y >= ch - fy: k = min(k, (ch - 1 - y) / fy)
+                    if k < 1.0: fp[x, y] = int(255 * k)
+            from PIL import ImageChops
+            a = ImageChops.multiply(a, fade)
+            im = Image.merge("RGBA", (r, g, b, a))
             h = round(im.height * width / im.width)
             im.resize((width, h), Image.LANCZOS).save(out, optimize=True)
             json.dump({"images": [{"filename": name + ".png", "idiom": "universal"}],
