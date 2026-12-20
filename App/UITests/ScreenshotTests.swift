@@ -58,7 +58,9 @@ final class ScreenshotTests: XCTestCase {
         // poured a drink (rig 50529768026 ended in the camera).
         let bottle = app.buttons["home.drink.babymilk"]
         let sheetList = app.collectionViews.allElementsBoundByIndex.last ?? app.collectionViews.firstMatch
-        for _ in 0..<10 where !(bottle.exists && bottle.isHittable) {
+        // Existence is enough: a lazy List row exists only once it is laid out,
+        // and asking `isHittable` of a row half off-screen throws.
+        for _ in 0..<10 where !bottle.exists {
             let from = sheetList.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
             let to = sheetList.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
             from.press(forDuration: 0.15, thenDragTo: to)
