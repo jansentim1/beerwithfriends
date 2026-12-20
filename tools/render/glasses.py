@@ -167,12 +167,15 @@ def mat_liquid(liquid, drink=None, max_radius=0.25):
             b.inputs["IOR"].default_value=1.34
             if cloud >= 0.8:
                 # Opaque drinks (witbier, milk, stout, cola): a coloured body with a little light through it.
-                b.inputs["Base Color"].default_value=(*TARGET_COLOURS[drink][0],1); b.inputs["Roughness"].default_value=0.15
+                b.inputs["Base Color"].default_value=(*TARGET_COLOURS[drink][0],1); b.inputs["Roughness"].default_value=0.08
                 b.inputs["Subsurface Weight"].default_value=0.0; b.inputs["Transmission Weight"].default_value=0.0
                 return m
             b.inputs["Base Color"].default_value=(1,1,1,1); b.inputs["Transmission Weight"].default_value=1.0
-            # 0.05: a real beer is clear, and above the film's 0.02 threshold so the liquid is drawn, not alpha.
-            b.inputs["Roughness"].default_value=0.05
+            # 0.05: a real beer is clear, and above the film's 0.02 threshold so the
+            # liquid is drawn, not alpha. Pale drinks (white wine, bubbles, tequila)
+            # go under it instead: the white disc shows through them, tinted, as it
+            # would through a real glass of white wine.
+            b.inputs["Roughness"].default_value=0.0 if cloud <= 0.10 else 0.05
             vol=nt.nodes.new("ShaderNodeVolumeAbsorption"); vol.inputs["Color"].default_value=(ar,ag,abb,1); vol.inputs["Density"].default_value=density
             nt.links.new(vol.outputs["Volume"], nt.nodes["Material Output"].inputs["Volume"])
             return m
@@ -307,7 +310,7 @@ def build(drink, level):
     if REAL and os.path.exists(HDRI):
         env=world.node_tree.nodes.new("ShaderNodeTexEnvironment"); env.image=bpy.data.images.load(HDRI)
         mapn=world.node_tree.nodes.new("ShaderNodeMapping"); tex=world.node_tree.nodes.new("ShaderNodeTexCoord")
-        mapn.inputs["Rotation"].default_value=(0,0,math.radians(float(os.environ.get("GLASS_HDRI_ROT","0"))))
+        mapn.inputs["Rotation"].default_value=(0,0,math.radians(float(os.environ.get("GLASS_HDRI_ROT","35"))))
         world.node_tree.links.new(tex.outputs["Generated"], mapn.inputs["Vector"]); world.node_tree.links.new(mapn.outputs["Vector"], env.inputs["Vector"])
         bgn=world.node_tree.nodes["Background"]; bgn.inputs["Strength"].default_value=float(os.environ.get("GLASS_HDRI_STRENGTH","0.55"))
         world.node_tree.links.new(env.outputs["Color"], bgn.inputs["Color"])
@@ -323,9 +326,11 @@ def build(drink, level):
     # Backlight straight behind the glass, aimed at the camera: light that
     # travels through the liquid is what makes a beer glow golden instead of
     # sitting there as brown (Gijs, 2026-12-20: "zeker als ze vol zitten").
-    bl=float(os.environ.get("GLASS_BACK","1.0"))
+    bl=float(os.environ.get("GLASS_BACK","0.6"))
     if bl>0:
-        bpy.ops.object.light_add(type='AREA', location=(0.0,2.2,0.55)); b=bpy.context.active_object; b.data.energy=120*lm*bl; b.data.size=1.4; b.rotation_euler=(math.radians(-90),0,0)
+        # Big and far: a wall of soft light behind the glass, so the liquid glows
+        # without a lamp-shaped stripe showing through a tumbler.
+        bpy.ops.object.light_add(type='AREA', location=(0.0,3.6,0.6)); b=bpy.context.active_object; b.data.energy=420*lm*bl; b.data.size=5.0; b.rotation_euler=(math.radians(-90),0,0)
         b.data.use_shadow=False   # a glow through the liquid, never a shadow thrown at the camera
     # camera: the glass fills ~85% of the frame height; a touch above eye level
     bpy.ops.object.camera_add(location=(0,-3.0,0.62+zmin)); cam=bpy.context.active_object
