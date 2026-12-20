@@ -116,12 +116,13 @@ def mat_glass():
     b.inputs["Base Color"].default_value=(1,1,1,1); b.inputs["Roughness"].default_value=0.02
     b.inputs["IOR"].default_value=1.5; b.inputs["Transmission Weight"].default_value=1.0; return m
 
-LIQUIDS = {  # transmitted colour and absorption density per glass height; green must survive or beer turns red
+LIQUIDS = {  # transmitted colour, absorption density per glass height, kind
+ # kind: "clear" = see-through (the disc shows through, tinted), "hazy" = milky glow, "milk" = opaque, none = beer/dark (keeps colour)
  "amber":((1.0,0.84,0.12),12),"copper":((0.98,0.70,0.22),11),"hazy":((1.0,0.93,0.60),6,"hazy"),"blond":((1.0,0.90,0.45),8),
- "special":((0.92,0.58,0.16),13),"stout":((0.30,0.14,0.06),70),"red":((0.85,0.04,0.10),18),"white":((1.0,0.97,0.78),6),
- "rose":((1.0,0.70,0.74),7),"orange":((0.98,0.60,0.20),10),"bubbles":((1.0,0.95,0.70),5,"bubbles"),"whisky":((0.98,0.72,0.25),10),
- "clear":((0.97,0.99,1.0),1),"gold":((1.0,0.90,0.50),7),"green":((0.78,0.95,0.68),7),"cola":((0.30,0.14,0.06),60),
- "water":((0.92,0.97,1.0),1),"milk":((0.97,0.95,0.90),0,"milk"),
+ "special":((0.92,0.58,0.16),13),"stout":((0.30,0.14,0.06),70),"red":((0.85,0.04,0.10),18),"white":((1.0,0.97,0.78),6,"clear"),
+ "rose":((1.0,0.70,0.74),7,"clear"),"orange":((0.98,0.60,0.20),10),"bubbles":((1.0,0.95,0.70),5,"clear"),"whisky":((0.98,0.72,0.25),10),
+ "clear":((0.97,0.99,1.0),1,"clear"),"gold":((1.0,0.90,0.50),7,"clear"),"green":((0.78,0.95,0.68),7,"clear"),"cola":((0.30,0.14,0.06),60),
+ "water":((0.92,0.97,1.0),1,"clear"),"milk":((0.97,0.95,0.90),0,"milk"),
 }
 def mat_liquid(liquid):
     col,dens,*extra=LIQUIDS[liquid]; extra=extra[0] if extra else None
@@ -134,10 +135,21 @@ def mat_liquid(liquid):
     # Above the film's transparent-glass roughness threshold (0.1): the liquid keeps
     # its colour on the disc while the glass wall stays see-through. A touch of
     # haze also reads as a real drink rather than coloured glass.
-    b.inputs["Roughness"].default_value=0.30 if extra=="hazy" else 0.16
-    if dens>0:
+    # "clear" liquids sit under the film's transparent-glass threshold, so the
+    # disc shows through them tinted, as it would through a real glass of white
+    # wine; beers and dark drinks stay above it and keep their colour.
+    b.inputs["Roughness"].default_value={"hazy":0.30,"clear":0.06}.get(extra,0.16)
+    out=nt.nodes["Material Output"]
+    if extra=="hazy":
+        # A witbier is milky: it glows its own colour instead of showing the ground through it.
+        absorb=nt.nodes.new("ShaderNodeVolumeAbsorption"); absorb.inputs["Color"].default_value=(*col,1); absorb.inputs["Density"].default_value=dens
+        scat=nt.nodes.new("ShaderNodeVolumeScatter"); scat.inputs["Color"].default_value=(*col,1); scat.inputs["Density"].default_value=14; scat.inputs["Anisotropy"].default_value=0.5
+        add=nt.nodes.new("ShaderNodeAddShader")
+        nt.links.new(absorb.outputs["Volume"], add.inputs[0]); nt.links.new(scat.outputs["Volume"], add.inputs[1])
+        nt.links.new(add.outputs["Shader"], out.inputs["Volume"])
+    elif dens>0:
         vol=nt.nodes.new("ShaderNodeVolumeAbsorption"); vol.inputs["Color"].default_value=(*col,1); vol.inputs["Density"].default_value=dens
-        nt.links.new(vol.outputs["Volume"], nt.nodes["Material Output"].inputs["Volume"])
+        nt.links.new(vol.outputs["Volume"], out.inputs["Volume"])
     return m
 
 def mat_foam():
