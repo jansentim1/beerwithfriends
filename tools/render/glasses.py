@@ -166,9 +166,16 @@ def mat_liquid(liquid, drink=None, max_radius=0.25):
             m=bpy.data.materials.new("Liquid-"+drink); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
             b.inputs["IOR"].default_value=1.34
             if cloud >= 0.8:
-                # Opaque drinks (witbier, milk, stout, cola): a coloured body with a little light through it.
-                b.inputs["Base Color"].default_value=(*TARGET_COLOURS[drink][0],1); b.inputs["Roughness"].default_value=0.08
-                b.inputs["Subsurface Weight"].default_value=0.0; b.inputs["Transmission Weight"].default_value=0.0
+                base=TARGET_COLOURS[drink][0]
+                b.inputs["Base Color"].default_value=(*base,1); b.inputs["Roughness"].default_value=0.08
+                if sum(base) > 1.5:
+                    # Pale cloudy drinks (witbier, milk): the backlight has to glow
+                    # through or they render as khaki. Translucent, like real haze.
+                    b.inputs["Transmission Weight"].default_value=0.55; b.inputs["Roughness"].default_value=0.35
+                    b.inputs["Subsurface Weight"].default_value=0.3; b.inputs["Subsurface Radius"].default_value=(0.05,0.04,0.03)
+                else:
+                    # Dark opaque drinks (stout, cola, Jägermeister): a glossy dark body.
+                    b.inputs["Subsurface Weight"].default_value=0.0; b.inputs["Transmission Weight"].default_value=0.0
                 return m
             b.inputs["Base Color"].default_value=(1,1,1,1); b.inputs["Transmission Weight"].default_value=1.0
             # 0.05: a real beer is clear, and above the film's 0.02 threshold so the
@@ -287,7 +294,8 @@ def build(drink, level):
             a=random.uniform(0,2*math.pi); rr=math.sqrt(random.uniform(0,1))*rs*0.8
             z=random.uniform(inner[0][0]+0.03, ztop-0.02)
             add_sphere(random.uniform(0.004,0.008),(rr*math.cos(a),rr*math.sin(a),z),gm,10,5)
-    if REAL and drink["id"] in COLD:
+    cloudy = (TARGET_COLOURS.get(drink["id"]) or ((0,0,0),0))[1] >= 0.8
+    if REAL and drink["id"] in COLD and not cloudy:
         # Condensation: small flattened water drops on the outside of the glass,
         # on the side that faces the camera, denser low on the glass.
         random.seed(5)
