@@ -11,6 +11,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 CATALOG = os.path.join(ROOT, "App/Resources/Glasses.xcassets")
 LEVELS = ["000", "020", "040", "060", "080", "100"]
 
+def catalogue_liquids():
+    s = open(os.path.join(ROOT, "BeerKit/Sources/BeerKit/Drinks.swift")).read()
+    return dict(re.findall(r'Drink\(id: "(\w+)", family: \.\w+, label: "[^"]+", pushPhrase: "[^"]+", glass: \.\w+, liquid: \.(\w+)', s))
+LIQUID_OF = catalogue_liquids()
+
 def main():
     src = sys.argv[1]; width = int(sys.argv[sys.argv.index("--width") + 1]) if "--width" in sys.argv else 360
     ids = sorted({m.group(1) for f in os.listdir(src) for m in [re.match(r"(\w+)_(\d{3})\.png$", f)] if m})
@@ -38,7 +43,14 @@ def write_imageset(f, name, width):
             out = os.path.join(folder, name + ".png")
             # Pillow lives in the render venv (~/.venvs/blender); run this script with it.
             from PIL import Image
+            import sys as _sys; _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            from grade import grade
             im = Image.open(f).convert("RGBA")
+            # Colour grade the liquid against the drink's empty frame (see grade.py).
+            drink_id = name.split("-")[1]
+            empty = os.path.join(os.path.dirname(f), f"{drink_id}_000.png")
+            if os.path.exists(empty) and not name.endswith("-000"):
+                im = grade(im, Image.open(empty), LIQUID_OF.get(drink_id, "clear"))
             # Crop to the glass: the camera frames the whole unit box with air
             # around it; the glass lives in x 20..80 %, y 10..85 % of the frame.
             W, H = im.size

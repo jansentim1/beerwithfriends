@@ -118,10 +118,10 @@ def mat_glass():
 
 LIQUIDS = {  # transmitted colour, absorption density per glass height, kind
  # kind: "clear" = see-through (the disc shows through, tinted), "hazy" = milky glow, "milk" = opaque, none = beer/dark (keeps colour)
- "amber":((1.0,0.84,0.12),12),"copper":((0.98,0.70,0.22),11),"hazy":((1.0,0.93,0.60),6,"hazy"),"blond":((1.0,0.90,0.45),8),
- "special":((0.92,0.58,0.16),13),"stout":((0.30,0.14,0.06),70),"red":((0.85,0.04,0.10),18),"white":((1.0,0.97,0.78),6,"clear"),
- "rose":((1.0,0.70,0.74),7,"clear"),"orange":((0.98,0.60,0.20),10),"bubbles":((1.0,0.95,0.70),5,"clear"),"whisky":((0.98,0.72,0.25),10),
- "clear":((0.97,0.99,1.0),1,"clear"),"gold":((1.0,0.90,0.50),7,"clear"),"green":((0.78,0.95,0.68),7,"clear"),"cola":((0.30,0.14,0.06),60),
+ "amber":((1.0,0.90,0.12),16),"copper":((1.0,0.78,0.10),16),"hazy":((1.0,0.93,0.60),6,"hazy"),"blond":((1.0,0.92,0.30),14),
+ "special":((0.85,0.42,0.08),14),"stout":((0.30,0.14,0.06),70),"red":((0.80,0.03,0.08),14),"white":((1.0,0.97,0.78),6,"clear"),
+ "rose":((1.0,0.70,0.74),7,"clear"),"orange":((0.98,0.60,0.20),10),"bubbles":((1.0,0.95,0.70),5,"clear"),"whisky":((0.95,0.60,0.12),12),
+ "clear":((0.97,0.99,1.0),1,"clear"),"gold":((1.0,0.94,0.45),10,"clear"),"green":((0.78,0.95,0.68),7,"clear"),"cola":((0.30,0.14,0.06),60),
  "water":((0.92,0.97,1.0),1,"clear"),"milk":((0.97,0.95,0.90),0,"milk"),
 }
 def mat_liquid(liquid):
@@ -137,8 +137,11 @@ def mat_liquid(liquid):
         b.inputs["Base Color"].default_value=(*col,1); b.inputs["Roughness"].default_value=0.35
         b.inputs["Subsurface Weight"].default_value=0.5; b.inputs["Transmission Weight"].default_value=0.25
         b.inputs["IOR"].default_value=1.34; return m
-    b.inputs["Base Color"].default_value=(1,1,1,1); b.inputs["IOR"].default_value=1.34
-    b.inputs["Transmission Weight"].default_value=1.0
+    b.inputs["IOR"].default_value=1.34
+    # Pure transmission with absorption; the colour comes from the path through
+    # the liquid, the brightness from the backlight, the saturation from the
+    # dark studio (a bright world washed every liquid towards pastel).
+    b.inputs["Base Color"].default_value=(1,1,1,1); b.inputs["Transmission Weight"].default_value=1.0
     # Above the film's transparent-glass roughness threshold (0.1): the liquid keeps
     # its colour on the disc while the glass wall stays see-through. A touch of
     # haze also reads as a real drink rather than coloured glass.
@@ -214,6 +217,13 @@ def build(drink, level):
     bpy.ops.object.light_add(type='AREA', location=(-1.4,-1.4,2.0)); k=bpy.context.active_object; k.data.energy=90*lm; k.data.size=0.7; k.rotation_euler=(math.radians(48),0,math.radians(-45))
     bpy.ops.object.light_add(type='AREA', location=(2.0,-0.6,1.0)); f=bpy.context.active_object; f.data.energy=30*lm; f.data.size=1.6; f.rotation_euler=(math.radians(70),0,math.radians(75))
     bpy.ops.object.light_add(type='AREA', location=(0.4,1.9,1.5)); r=bpy.context.active_object; r.data.energy=70*lm; r.data.size=0.6; r.rotation_euler=(math.radians(-52),0,math.radians(168))
+    # Backlight straight behind the glass, aimed at the camera: light that
+    # travels through the liquid is what makes a beer glow golden instead of
+    # sitting there as brown (Gijs, 2026-12-20: "zeker als ze vol zitten").
+    bl=float(os.environ.get("GLASS_BACK","1.0"))
+    if bl>0:
+        bpy.ops.object.light_add(type='AREA', location=(0.0,2.2,0.55)); b=bpy.context.active_object; b.data.energy=120*lm*bl; b.data.size=1.4; b.rotation_euler=(math.radians(-90),0,0)
+        b.data.use_shadow=False   # a glow through the liquid, never a shadow thrown at the camera
     # camera: the glass fills ~85% of the frame height; a touch above eye level
     bpy.ops.object.camera_add(location=(0,-3.0,0.62+zmin)); cam=bpy.context.active_object
     cam.rotation_euler=(math.radians(84),0,0); cam.data.lens=62; sc.camera=cam
