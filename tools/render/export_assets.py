@@ -54,9 +54,10 @@ def write_imageset(f, name, width):
             if GRADE and os.path.exists(empty) and not name.endswith("-000"):
                 im = grade(im, Image.open(empty), drink_id, thick=name.endswith("-head"))
             # Crop to the glass: the camera frames the whole unit box with air
-            # around it; the glass lives in x 20..80 %, y 10..85 % of the frame.
+            # around it; the glass lives in x 20..80 %, y 2..85 % of the frame
+            # (the thick heads of the photo-real set reach up to 2.5 %).
             W, H = im.size
-            im = im.crop((round(W * 0.20), round(H * 0.10), round(W * 0.80), round(H * 0.85)))
+            im = im.crop((round(W * 0.20), round(H * 0.02), round(W * 0.80), round(H * 0.85)))
             # The transparent-glass film leaves speckle in the alpha of an empty
             # glass; a light blur of the alpha alone smooths it without softening
             # the colour. The baked shadow runs past the crop, so its alpha fades

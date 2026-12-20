@@ -163,24 +163,25 @@ struct DrinkGlassImageView: View, Animatable {
 
     /// Where the liquid runs in the renders, as fractions of the frame height
     /// from the top: its floor (an empty glass) and its surface at a full
-    /// fill. Measured on the 320 x 533 renders of 2026-12-20 by diffing each
+    /// fill. Measured on the 320 x 533 renders of 2026-12-20 (crop from 10 %) by diffing each
     /// level frame against the empty one down the centre of the glass and
-    /// fitting a line through 020 to 080. Re-measure if the camera changes.
+    /// fitting a line through 020 to 080, then remapped to the 320 x 590 crop from
+    /// 2 % that keeps the thick heads. Re-measure if the camera changes.
     static func cavity(_ glass: GlassShape) -> (floor: CGFloat, rim: CGFloat) {
         switch glass {
-        case .pils: return (0.77, 0.03)
-        case .pint: return (0.76, 0.03)
-        case .stein: return (0.71, 0.02)
-        case .chalice: return (0.42, 0.04)
-        case .tulip: return (0.76, 0.03)
-        case .wine: return (0.48, 0.04)
-        case .flute: return (0.52, 0.06)
-        case .martini: return (0.42, 0.05)
-        case .tumbler: return (0.73, 0.36)
-        case .bottle: return (0.76, 0.22)
-        case .weizen: return (0.73, 0.03)
-        case .shot: return (0.72, 0.43)
-        case .highball: return (0.76, 0.04)
+        case .pils: return (0.79, 0.12)
+        case .pint: return (0.78, 0.12)
+        case .stein: return (0.74, 0.11)
+        case .chalice: return (0.48, 0.13)
+        case .tulip: return (0.78, 0.12)
+        case .wine: return (0.53, 0.13)
+        case .flute: return (0.57, 0.15)
+        case .martini: return (0.48, 0.14)
+        case .tumbler: return (0.76, 0.42)
+        case .bottle: return (0.78, 0.30)
+        case .weizen: return (0.76, 0.12)
+        case .shot: return (0.75, 0.48)
+        case .highball: return (0.78, 0.13)
         }
     }
 
