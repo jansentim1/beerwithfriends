@@ -130,6 +130,13 @@ def mat_liquid(liquid):
     if extra=="milk":
         b.inputs["Base Color"].default_value=(*col,1); b.inputs["Roughness"].default_value=0.45
         b.inputs["Subsurface Weight"].default_value=0.4; return m
+    if extra=="hazy":
+        # A witbier is cloudy: mostly a pale yellow body with a little light
+        # getting through, like milk with a tint. Volume scatter went dark in
+        # the studio; a near-opaque surface reads right in any light.
+        b.inputs["Base Color"].default_value=(*col,1); b.inputs["Roughness"].default_value=0.35
+        b.inputs["Subsurface Weight"].default_value=0.5; b.inputs["Transmission Weight"].default_value=0.25
+        b.inputs["IOR"].default_value=1.34; return m
     b.inputs["Base Color"].default_value=(1,1,1,1); b.inputs["IOR"].default_value=1.34
     b.inputs["Transmission Weight"].default_value=1.0
     # Above the film's transparent-glass roughness threshold (0.1): the liquid keeps
@@ -140,14 +147,7 @@ def mat_liquid(liquid):
     # wine; beers and dark drinks stay above it and keep their colour.
     b.inputs["Roughness"].default_value={"hazy":0.30,"clear":0.06}.get(extra,0.16)
     out=nt.nodes["Material Output"]
-    if extra=="hazy":
-        # A witbier is milky: it glows its own colour instead of showing the ground through it.
-        absorb=nt.nodes.new("ShaderNodeVolumeAbsorption"); absorb.inputs["Color"].default_value=(*col,1); absorb.inputs["Density"].default_value=dens
-        scat=nt.nodes.new("ShaderNodeVolumeScatter"); scat.inputs["Color"].default_value=(*col,1); scat.inputs["Density"].default_value=14; scat.inputs["Anisotropy"].default_value=0.5
-        add=nt.nodes.new("ShaderNodeAddShader")
-        nt.links.new(absorb.outputs["Volume"], add.inputs[0]); nt.links.new(scat.outputs["Volume"], add.inputs[1])
-        nt.links.new(add.outputs["Shader"], out.inputs["Volume"])
-    elif dens>0:
+    if dens>0:
         vol=nt.nodes.new("ShaderNodeVolumeAbsorption"); vol.inputs["Color"].default_value=(*col,1); vol.inputs["Density"].default_value=dens
         nt.links.new(vol.outputs["Volume"], out.inputs["Volume"])
     return m
