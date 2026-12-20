@@ -221,3 +221,13 @@ Tim: "ga, stout bij bier, babymelk naar zero, rij mag weg".
   motion on the hero. Builds 47 and 48 are on TestFlight for the Internal group.
 - Open for 1.0.6: Tim's device test of the swipe against the feed scroll; store
   screenshots from the polished rig; the ASC version with build 48.
+
+## Ideas parked from Gijs (2026-12-20, Tim agreed: "Goeie!", "Helemaal mee eens")
+
+- Personal stats: how many places, continents, cities, at what times, how many in
+  total, which kinds. Tension with product principle 4 (no personal numbers to
+  chase) and with App Store guideline 1.4.3 (nothing that rewards how much you
+  drink): shape it as places and kinds, not counts of drinks. A 1.0.7 topic.
+- "Laten we hem echt perfectioneren dat men hem liever gebruikt dan Beer With
+  Me": the glasses must read like the BWM reference (bright golden beer, thick
+  white head, crisp highlights), both empty and full.
