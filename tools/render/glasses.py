@@ -21,7 +21,9 @@ SHAPES = {
  "flute": [("M",.20,.03),("C",.23,.28,.34,.42,.38,.52),("Q",.50,.60,.62,.52),("C",.66,.42,.77,.28,.80,.03)],
  "martini": [("M",.03,.06),("L",.97,.06),("L",.53,.50),("Q",.50,.53,.47,.50)],
  "tumbler": [("M",.13,.42),("L",.87,.42),("L",.84,.90),("Q",.84,.97,.75,.97),("L",.25,.97),("Q",.16,.97,.16,.90)],
- "bottle": [("M",.14,.30),("L",.86,.30),("L",.86,.88),("Q",.86,.97,.76,.97),("L",.24,.97),("Q",.14,.97,.14,.88)],
+ # Feeding bottle: a narrow neck (the collar screws onto it), a rounded shoulder,
+ # a straight body on a rounded base. Collar and teat are built in 3D in build().
+ "bottle": [("M",.26,.30),("L",.74,.30),("L",.74,.35),("C",.74,.41,.86,.40,.86,.48),("L",.86,.88),("Q",.86,.97,.76,.97),("L",.24,.97),("Q",.14,.97,.14,.88),("L",.14,.48),("C",.14,.40,.26,.41,.26,.35)],
  "weizen": [("M",.14,.02),("L",.86,.02),("C",.96,.16,.80,.46,.68,.70),("Q",.66,.82,.73,.91),("Q",.74,.97,.64,.97),("L",.36,.97),("Q",.26,.97,.27,.91),("Q",.34,.82,.32,.70),("C",.20,.46,.04,.16,.14,.02)],
  "shot": [("M",.12,.52),("L",.88,.52),("L",.81,.92),("Q",.80,.97,.74,.97),("L",.26,.97),("Q",.20,.97,.19,.92)],
  "highball": [("M",.10,.03),("L",.90,.03),("L",.88,.91),("Q",.88,.97,.80,.97),("L",.20,.97),("Q",.12,.97,.12,.91)],
@@ -143,11 +145,11 @@ def liquid_solid(inner, level):
     prof=[(zf+eps,0.0)]+[(zf+eps,pts[0][1])]+pts[1:]+[(ztop,rs),(ztop,0.0)]
     return lathe("Liquid",prof), ztop, rs
 
-def mat_glass():
+def mat_glass(tint=True):
     m=bpy.data.materials.new("Glass"); m.use_nodes=True; b=m.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value=(1,1,1,1); b.inputs["Roughness"].default_value=0.02
     b.inputs["IOR"].default_value=1.5; b.inputs["Transmission Weight"].default_value=1.0
-    if REAL:
+    if REAL and tint:
         # Real glass is not perfectly clear: a whisper of green in the thick parts.
         vol=m.node_tree.nodes.new("ShaderNodeVolumeAbsorption"); vol.inputs["Color"].default_value=(0.90,1.0,0.95,1); vol.inputs["Density"].default_value=1.5
         m.node_tree.links.new(vol.outputs["Volume"], m.node_tree.nodes["Material Output"].inputs["Volume"])
@@ -173,7 +175,16 @@ def mat_liquid(liquid, drink=None, max_radius=0.25):
             if cloud >= 0.8:
                 base=TARGET_COLOURS[drink][0]
                 b.inputs["Base Color"].default_value=(*base,1); b.inputs["Roughness"].default_value=0.08
-                if sum(base) > 1.5:
+                if drink == "babymilk":
+                    # Milk is opaque and white: fat droplets scatter all the light
+                    # back. The translucent witbier setting made it wax-grey.
+                    b.inputs["Transmission Weight"].default_value=0.0; b.inputs["Roughness"].default_value=0.25
+                    b.inputs["Subsurface Weight"].default_value=1.0; b.inputs["Subsurface Radius"].default_value=(0.03,0.028,0.024)
+                    b.inputs["Specular IOR Level"].default_value=0.3
+                    # The studio is dark (-0.9 EV, HDRI at 0.55) and milk gets no
+                    # backlight: a touch of self-light lifts it from grey to white.
+                    b.inputs["Emission Color"].default_value=(0.98,0.96,0.92,1); b.inputs["Emission Strength"].default_value=float(os.environ.get("GLASS_MILK_GLOW","0.35"))
+                elif sum(base) > 1.5:
                     # Pale cloudy drinks (witbier, milk): the backlight has to glow
                     # through or they render as khaki. Translucent, like real haze.
                     b.inputs["Transmission Weight"].default_value=0.55; b.inputs["Roughness"].default_value=0.35
@@ -246,10 +257,47 @@ def build(drink, level):
         h=bpy.context.active_object; h.data.materials.append(gm)
         for p in h.data.polygons: p.use_smooth=True
     if shape=="bottle":
-        collar=lathe("Collar",[(0.70,0.0),(0.70,0.28*w),(0.79,0.28*w),(0.79,0.0)]); cm=bpy.data.materials.new("Cap"); cm.use_nodes=True
-        cb=cm.node_tree.nodes["Principled BSDF"]; cb.inputs["Base Color"].default_value=(0.80,0.88,0.95,1); cb.inputs["Roughness"].default_value=0.4
+        # A real feeding bottle, not a cylinder with a ball on it: the screw
+        # collar is a ring WIDER than the neck and sits over it, the teat is a
+        # bell-shaped silicone skirt rising from inside the collar to a short
+        # nipple, and the body carries printed measuring marks on the front.
+        # Proportions from a classic narrow-neck bottle: body 55 mm, neck 40 mm,
+        # collar 46 mm, teat skirt 38 mm, nipple 14 mm.
+        rn=0.24*w; rc=0.29*w; rt=0.23*w; rnip=0.075*w; zc=outer[-1][0]
+        # The bottle is clear plastic, no green cast: swap the glass material.
+        gm_clear=mat_glass(tint=False); g.data.materials.clear(); g.data.materials.append(gm_clear); gm=gm_clear
+        cm=bpy.data.materials.new("Cap"); cm.use_nodes=True; cb=cm.node_tree.nodes["Principled BSDF"]
+        cb.inputs["Base Color"].default_value=(0.66,0.80,0.92,1); cb.inputs["Roughness"].default_value=0.45; cb.inputs["Specular IOR Level"].default_value=0.4
+        # Collar: starts a hair below the neck top (it screws over the neck), a
+        # soft chamfer at the top edge, closed over the neck opening.
+        # An annulus around the neck (the milk stays out of it), closed on top.
+        zb=zc-0.045
+        collar=lathe("Collar",[(zb,rn+0.001),(zb,rc),(zc+0.028,rc),(zc+0.036,rc-0.008),(zc+0.036,0.0),(zc+0.002,0.0),(zc+0.002,rn+0.001),(zb,rn+0.001)])
         collar.data.materials.append(cm)
-        teat=add_sphere(0.14*w, (0,0,0.79), cm); teat.scale=(1,1,1.6)
+        # Vertical ribs around the collar: the grip of every screw cap.
+        for i in range(36):
+            a=2*math.pi*i/36
+            bpy.ops.mesh.primitive_cube_add(size=1, location=((rc+0.001)*math.cos(a),(rc+0.001)*math.sin(a),zc-0.006), rotation=(0,0,a), scale=(0.006,0.006,0.060))
+            rib=bpy.context.active_object; rib.data.materials.append(cm)
+        # Teat: translucent matte silicone.
+        tm=bpy.data.materials.new("Teat"); tm.use_nodes=True; tb=tm.node_tree.nodes["Principled BSDF"]
+        tb.inputs["Base Color"].default_value=(0.97,0.95,0.90,1); tb.inputs["Roughness"].default_value=0.5
+        tb.inputs["Subsurface Weight"].default_value=0.8; tb.inputs["Subsurface Radius"].default_value=(0.03,0.022,0.015); tb.inputs["Specular IOR Level"].default_value=0.35
+        zt=zc+0.036
+        teat=lathe("Teat",[(zt-0.002,0.0),(zt-0.002,rt),(zt+0.020,rt*0.97),(zt+0.045,rt*0.86),(zt+0.070,rt*0.68),(zt+0.092,rt*0.50),
+                           (zt+0.110,rnip*1.12),(zt+0.125,rnip),(zt+0.160,rnip),(zt+0.178,rnip*0.90),(zt+0.190,rnip*0.62),(zt+0.197,rnip*0.25),(zt+0.199,0.0)])
+        teat.data.materials.append(tm)
+        # Measuring marks: a long bar every 60 ml and a short one between, printed
+        # on the front of the body, from just above the base to the shoulder.
+        mm=bpy.data.materials.new("Marks"); mm.use_nodes=True; mb=mm.node_tree.nodes["Principled BSDF"]
+        mb.inputs["Base Color"].default_value=(0.16,0.17,0.20,1); mb.inputs["Roughness"].default_value=0.8
+        rb=max(r for _, r in outer)
+        for k in range(9):
+            z=outer[0][0]+0.09+k*0.052
+            if z>outer[-1][0]-0.26: break
+            long_=(k%2==0)
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(0,-(rb+0.0008),z), scale=((0.048 if long_ else 0.026),0.003,0.0032))
+            bar=bpy.context.active_object; bar.data.materials.append(mm)
     liq=None; ztop=None; rs=0
     if level>0.01:
         liq, ztop, rs = liquid_solid(inner, level)

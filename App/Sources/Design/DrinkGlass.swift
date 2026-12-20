@@ -605,15 +605,23 @@ enum DrinkGlassGeometry {
             path.addQuadCurve(to: p(0.16, 0.90, rect), control: p(0.16, 0.97, rect))
             path.closeSubpath()
         case .bottle:
-            // Feeding bottle: a straight body on a rounded base. The collar
-            // and teat are decoration above it (see `decorationPath`), so the
-            // milk never climbs into the teat.
-            path.move(to: p(0.14, 0.30, rect))
-            path.addLine(to: p(0.86, 0.30, rect))
+            // Feeding bottle: a narrow neck, a rounded shoulder, a straight
+            // body on a rounded base. Same profile as the Cycles render
+            // (tools/render/glasses.py SHAPES["bottle"]). The collar and teat
+            // are decoration above it (see `decorationPath`), so the milk
+            // never climbs into the teat.
+            path.move(to: p(0.26, 0.30, rect))
+            path.addLine(to: p(0.74, 0.30, rect))
+            path.addLine(to: p(0.74, 0.35, rect))
+            path.addCurve(to: p(0.86, 0.48, rect),
+                          control1: p(0.74, 0.41, rect), control2: p(0.86, 0.40, rect))
             path.addLine(to: p(0.86, 0.88, rect))
             path.addQuadCurve(to: p(0.76, 0.97, rect), control: p(0.86, 0.97, rect))
             path.addLine(to: p(0.24, 0.97, rect))
             path.addQuadCurve(to: p(0.14, 0.88, rect), control: p(0.14, 0.97, rect))
+            path.addLine(to: p(0.14, 0.48, rect))
+            path.addCurve(to: p(0.26, 0.35, rect),
+                          control1: p(0.14, 0.40, rect), control2: p(0.26, 0.41, rect))
             path.closeSubpath()
         case .weizen:
             // Wheat-beer vase: a slim foot, waisted low, swelling out towards
@@ -676,18 +684,22 @@ enum DrinkGlassGeometry {
                         footWidth: stem.footWidth, footY: stem.footY)
             }
         case .bottle:
-            // Collar: a ring narrower than the shoulders, standing on the body.
-            path.move(to: p(0.22, 0.30, rect))
-            path.addLine(to: p(0.22, 0.21, rect))
-            path.addLine(to: p(0.78, 0.21, rect))
-            path.addLine(to: p(0.78, 0.30, rect))
-            // Teat: a dome on the collar.
-            path.move(to: p(0.36, 0.21, rect))
-            path.addCurve(to: p(0.64, 0.21, rect),
-                          control1: p(0.38, 0.02, rect), control2: p(0.62, 0.02, rect))
+            // Collar: the screw ring, wider than the neck it sits over.
+            path.move(to: p(0.21, 0.345, rect))
+            path.addLine(to: p(0.21, 0.264, rect))
+            path.addLine(to: p(0.79, 0.264, rect))
+            path.addLine(to: p(0.79, 0.345, rect))
+            // Teat: a bell-shaped skirt rising out of the collar to a short nipple.
+            path.move(to: p(0.27, 0.264, rect))
+            path.addCurve(to: p(0.43, 0.15, rect),
+                          control1: p(0.29, 0.20, rect), control2: p(0.38, 0.17, rect))
+            path.addCurve(to: p(0.57, 0.15, rect),
+                          control1: p(0.43, 0.06, rect), control2: p(0.57, 0.06, rect))
+            path.addCurve(to: p(0.73, 0.264, rect),
+                          control1: p(0.62, 0.17, rect), control2: p(0.71, 0.20, rect))
             // Measuring ticks down the left wall: at 44 pt they are what say
             // "baby bottle" rather than "jar with a lid".
-            for y in [0.45, 0.58, 0.71, 0.84] as [CGFloat] {
+            for y in [0.55, 0.65, 0.75, 0.85] as [CGFloat] {
                 path.move(to: p(0.14, y, rect))
                 path.addLine(to: p(0.28, y, rect))
             }
@@ -778,7 +790,7 @@ enum DrinkGlassGeometry {
         case .flute: return (0.80, 0.03)
         case .martini: return (0.97, 0.06)
         case .tumbler: return (0.87, 0.42)
-        case .bottle: return (0.86, 0.30)
+        case .bottle: return (0.74, 0.30)
         case .weizen: return (0.86, 0.02)
         case .shot: return (0.88, 0.52)
         case .highball: return (0.90, 0.03)
