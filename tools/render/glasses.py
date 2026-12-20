@@ -34,6 +34,9 @@ THICK_BASE = {"tumbler","shot"}
 REAL = os.environ.get("GLASS_REAL", "1") == "1"
 HDRI = os.environ.get("GLASS_HDRI", os.path.expanduser("~/beerwithme-renders/hdri/studio_small_08_2k.hdr"))
 # Drinks that come cold enough to sweat: condensation on the outside of the glass.
+# Drinks that carry rising bubbles. Keyed by drink, not by liquid colour: rum
+# and Jägermeister borrow the cola colour but are still.
+FIZZY = {"bubbles","water","cola","gintonic","mojito","spritz"}
 COLD = {"pils","witbier","blond","tripel","ipa","pint","stein","white","rose","bubbles","water","gintonic","mojito","cola","vodka","limoncello","margarita"}
 try:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -249,7 +252,7 @@ def build(drink, level):
     if level>0.01:
         liq, ztop, rs = liquid_solid(inner, level)
         if liq: liq.data.materials.append(mat_liquid(liquid, drink["id"], max(r for _, r in inner)))
-        if liq and REAL and family in ("beer",) or (liq and REAL and liquid in ("bubbles","water","cola")):
+        if liq and REAL and (family=="beer" or drink["id"] in FIZZY):
             # Bubbles: a few rising columns plus scatter, tiny.
             random.seed(11)
             for col_i in range(3):
