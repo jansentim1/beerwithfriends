@@ -32,7 +32,7 @@ TARGET = {
  "tequila":   ((0.90, 0.80, 0.46), 0.12), "sambuca":  ((0.84, 0.84, 0.78), 0.12), "vodka": ((0.78, 0.83, 0.90), 0.12),
  "jagermeister": ((0.16, 0.06, 0.02), 0.60), "salmari": ((0.08, 0.05, 0.045), 0.60),
  "limoncello": ((0.96, 0.88, 0.22), 0.60),
- "babymilk":  ((0.97, 0.95, 0.90), 0.95), "water":    ((0.68, 0.82, 0.92), 0.12), "cola":     ((0.15, 0.05, 0.015), 0.60),
+ "babymilk":  ((0.97, 0.95, 0.90), 0.95), "water":    ((0.68, 0.82, 0.92), 0.12), "cola":     ((0.26, 0.09, 0.025), 0.60),
 }
 HEADS = {"pils", "stein", "witbier", "blond", "tripel", "ipa", "pint", "special", "stout"}
 # Head colour and how much of the render's bubble texture to keep: lagers and

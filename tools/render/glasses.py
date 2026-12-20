@@ -55,7 +55,9 @@ def absorption_for(drink, max_radius):
     # The camera mostly sees light that crossed about half the glass; make that
     # half-width path carry the reference colour.
     width = width * 0.5
-    density = 2.0 / width
+    # 6, not 2: with 2 every channel darker than exp(-2) clamped to the same
+    # absorption, so cola, rum and Jägermeister lost their hue and went mauve.
+    density = 6.0 / width
     def ch(c):
         c = max(c, 0.003)
         return max(0.0, min(1.0, 1 + math.log(c) / (density * width)))
