@@ -2,7 +2,7 @@
 named glass-<drinkId>-<fill> (fill 000, 020 ... 100), universal, single scale,
 cropped to the glass, lossless, downscaled to <width> px wide.
 
-usage: ~/.venvs/blender/bin/python tools/render/export_assets.py <renders dir> [--width 360]
+usage: ~/.venvs/blender/bin/python tools/render/export_assets.py <renders dir> [--width 360] [--no-grade]
 Only drinks with all six frames are exported; a partial set would make the app
 fall back to the drawn glass anyway.
 """
@@ -15,6 +15,8 @@ def catalogue_liquids():
     s = open(os.path.join(ROOT, "BeerKit/Sources/BeerKit/Drinks.swift")).read()
     return dict(re.findall(r'Drink\(id: "(\w+)", family: \.\w+, label: "[^"]+", pushPhrase: "[^"]+", glass: \.\w+, liquid: \.(\w+)', s))
 LIQUID_OF = catalogue_liquids()
+
+GRADE = "--no-grade" not in sys.argv
 
 def main():
     src = sys.argv[1]; width = int(sys.argv[sys.argv.index("--width") + 1]) if "--width" in sys.argv else 360
@@ -49,8 +51,8 @@ def write_imageset(f, name, width):
             # Colour grade the liquid against the drink's empty frame (see grade.py).
             drink_id = name.split("-")[1]
             empty = os.path.join(os.path.dirname(f), f"{drink_id}_000.png")
-            if os.path.exists(empty) and not name.endswith("-000"):
-                im = grade(im, Image.open(empty), LIQUID_OF.get(drink_id, "clear"))
+            if GRADE and os.path.exists(empty) and not name.endswith("-000"):
+                im = grade(im, Image.open(empty), drink_id, thick=name.endswith("-head"))
             # Crop to the glass: the camera frames the whole unit box with air
             # around it; the glass lives in x 20..80 %, y 10..85 % of the frame.
             W, H = im.size

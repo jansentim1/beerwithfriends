@@ -31,6 +31,33 @@ BOWL = {"pils":(.02,.97),"pint":(.03,.96),"stein":(.05,.95),"chalice":(.05,.55),
 STEM = {"chalice":(.55,.055,.46,.94),"wine":(.52,.035,.54,.94),"flute":(.56,.055,.66,.94),"martini":(.50,.030,.44,.94)}
 THICK_BASE = {"tumbler","shot"}
 
+REAL = os.environ.get("GLASS_REAL", "1") == "1"
+HDRI = os.environ.get("GLASS_HDRI", os.path.expanduser("~/beerwithme-renders/hdri/studio_small_08_2k.hdr"))
+# Drinks that come cold enough to sweat: condensation on the outside of the glass.
+COLD = {"pils","witbier","blond","tripel","ipa","pint","stein","white","rose","bubbles","water","gintonic","mojito","cola","vodka","limoncello","margarita"}
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from grade import TARGET as TARGET_COLOURS
+except Exception:
+    TARGET_COLOURS = {}
+
+def absorption_for(drink, max_radius):
+    """Volume Absorption colour and density so that light crossing the glass's
+    width comes out in the drink's reference colour (grade.TARGET: BJCP SRM
+    through the olfarve spectral model for beers, swatches for the rest)."""
+    t = TARGET_COLOURS.get(drink)
+    if not t: return None
+    (r, g, b), cloud = t
+    width = max(0.12, 2 * max_radius)
+    # The camera mostly sees light that crossed about half the glass; make that
+    # half-width path carry the reference colour.
+    width = width * 0.5
+    density = 2.0 / width
+    def ch(c):
+        c = max(c, 0.003)
+        return max(0.0, min(1.0, 1 + math.log(c) / (density * width)))
+    return (ch(r), ch(g), ch(b)), density, cloud
+
 def flatten(cmds, n=24):
     pts=[]; cur=None
     for c in cmds:
@@ -114,7 +141,13 @@ def liquid_solid(inner, level):
 def mat_glass():
     m=bpy.data.materials.new("Glass"); m.use_nodes=True; b=m.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value=(1,1,1,1); b.inputs["Roughness"].default_value=0.02
-    b.inputs["IOR"].default_value=1.5; b.inputs["Transmission Weight"].default_value=1.0; return m
+    b.inputs["IOR"].default_value=1.5; b.inputs["Transmission Weight"].default_value=1.0
+    if REAL:
+        # Real glass is not perfectly clear: a whisper of green in the thick parts.
+        vol=m.node_tree.nodes.new("ShaderNodeVolumeAbsorption"); vol.inputs["Color"].default_value=(0.90,1.0,0.95,1); vol.inputs["Density"].default_value=1.5
+        m.node_tree.links.new(vol.outputs["Volume"], m.node_tree.nodes["Material Output"].inputs["Volume"])
+        b.inputs["Roughness"].default_value=0.01
+    return m
 
 LIQUIDS = {  # transmitted colour, absorption density per glass height, kind
  # kind: "clear" = see-through (the disc shows through, tinted), "hazy" = milky glow, "milk" = opaque, none = beer/dark (keeps colour)
@@ -124,8 +157,26 @@ LIQUIDS = {  # transmitted colour, absorption density per glass height, kind
  "clear":((0.97,0.99,1.0),1,"clear"),"gold":((1.0,0.94,0.45),10,"clear"),"green":((0.78,0.95,0.68),7,"clear"),"cola":((0.30,0.14,0.06),60),
  "water":((0.92,0.97,1.0),1,"clear"),"milk":((0.97,0.95,0.90),0,"milk"),
 }
-def mat_liquid(liquid):
+def mat_liquid(liquid, drink=None, max_radius=0.25):
     col,dens,*extra=LIQUIDS[liquid]; extra=extra[0] if extra else None
+    if REAL and drink:
+        ab = absorption_for(drink, max_radius)
+        if ab:
+            (ar, ag, abb), density, cloud = ab
+            m=bpy.data.materials.new("Liquid-"+drink); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
+            b.inputs["IOR"].default_value=1.34
+            if cloud >= 0.8:
+                # Opaque drinks (witbier, milk, stout, cola): a coloured body with a little light through it.
+                b.inputs["Base Color"].default_value=(*TARGET_COLOURS[drink][0],1); b.inputs["Roughness"].default_value=0.15
+                b.inputs["Subsurface Weight"].default_value=0.0; b.inputs["Transmission Weight"].default_value=0.0
+                return m
+            b.inputs["Base Color"].default_value=(1,1,1,1); b.inputs["Transmission Weight"].default_value=1.0
+            # 0.05: a real beer is clear, and above the film's 0.02 threshold so the liquid is drawn, not alpha.
+            b.inputs["Roughness"].default_value=0.05
+            vol=nt.nodes.new("ShaderNodeVolumeAbsorption"); vol.inputs["Color"].default_value=(ar,ag,abb,1); vol.inputs["Density"].default_value=density
+            nt.links.new(vol.outputs["Volume"], nt.nodes["Material Output"].inputs["Volume"])
+            return m
+        # no reference colour: a clear drink
     m=bpy.data.materials.new("Liquid-"+liquid); m.use_nodes=True; nt=m.node_tree; b=nt.nodes["Principled BSDF"]
     if extra=="milk":
         b.inputs["Base Color"].default_value=(*col,1); b.inputs["Roughness"].default_value=0.45
@@ -187,33 +238,85 @@ def build(drink, level):
     liq=None; ztop=None; rs=0
     if level>0.01:
         liq, ztop, rs = liquid_solid(inner, level)
-        if liq: liq.data.materials.append(mat_liquid(liquid))
+        if liq: liq.data.materials.append(mat_liquid(liquid, drink["id"], max(r for _, r in inner)))
+        if liq and REAL and family in ("beer",) or (liq and REAL and liquid in ("bubbles","water","cola")):
+            # Bubbles: a few rising columns plus scatter, tiny.
+            random.seed(11)
+            for col_i in range(3):
+                a=random.uniform(0,2*math.pi); rr=random.uniform(0.2,0.7)*rs
+                for k in range(14):
+                    z=inner[0][0]+0.02+(ztop-inner[0][0]-0.04)*k/14+random.uniform(-0.01,0.01)
+                    add_sphere(random.uniform(0.0025,0.005),(rr*math.cos(a)+random.uniform(-0.01,0.01),rr*math.sin(a)+random.uniform(-0.01,0.01),z),gm,8,4)
+            for i in range(40):
+                a=random.uniform(0,2*math.pi); rr=math.sqrt(random.uniform(0,1))*rs*0.85
+                add_sphere(random.uniform(0.002,0.006),(rr*math.cos(a),rr*math.sin(a),random.uniform(inner[0][0]+0.02, ztop-0.02)),gm,8,4)
     if liq and family=="beer":
         fm=mat_foam(); random.seed(hash(drink["id"])%1000)
         # GLASS_HEAD scales the head: the pour's "thick head" frame renders at 2.0.
         head=(0.10 if shape=="tulip" else 0.07)*float(os.environ.get("GLASS_HEAD","1.0"))
-        # a dense cap of small bubbles on a smooth base: reads as a head, not as balls
-        cap=lathe("Head",[(ztop-0.002,0.0),(ztop-0.002,rs-0.002),(ztop+head*0.7,rs-0.003),(ztop+head*0.7,0.0)]); cap.data.materials.append(fm)
-        n=int(260*(rs/0.25)**2)
-        for i in range(max(n,40)):
-            a=random.uniform(0,2*math.pi); rr=math.sqrt(random.uniform(0,1))*(rs-0.008)
-            s=random.uniform(0.008,0.02)
-            add_sphere(s,(rr*math.cos(a),rr*math.sin(a),ztop+head*0.7+random.uniform(-s,s*0.6)),fm,10,5)
+        if REAL:
+            # A real head is hundreds of small bubbles, smaller and denser on a
+            # stout (nitrogen, cream) than on a lager (CO2, white and coarse).
+            stouty = drink["id"] == "stout"
+            fb=fm.node_tree.nodes["Principled BSDF"]
+            fb.inputs["Base Color"].default_value=(0.84,0.78,0.66,1) if stouty else (0.84,0.83,0.80,1)
+            fb.inputs["Subsurface Weight"].default_value=0.0; fb.inputs["Roughness"].default_value=0.9
+            fb.inputs["Specular IOR Level"].default_value=0.3
+            cap=lathe("Head",[(ztop-0.002,0.0),(ztop-0.002,rs-0.002),(ztop+head*0.75,rs-0.003),(ztop+head*0.75,0.0)]); cap.data.materials.append(fm)
+            n=int((1400 if stouty else 900)*(rs/0.25)**2)
+            lo,hi=(0.003,0.010) if stouty else (0.004,0.016)
+            for i in range(max(n,80)):
+                a=random.uniform(0,2*math.pi); rr=math.sqrt(random.uniform(0,1))*(rs-0.004)
+                sz=random.uniform(lo,hi)
+                zz=ztop+head*0.75+random.uniform(-sz*0.8, sz*0.5)
+                add_sphere(sz,(rr*math.cos(a),rr*math.sin(a),zz),fm,8,4)
+        else:
+            # a dense cap of small bubbles on a smooth base: reads as a head, not as balls
+            cap=lathe("Head",[(ztop-0.002,0.0),(ztop-0.002,rs-0.002),(ztop+head*0.7,rs-0.003),(ztop+head*0.7,0.0)]); cap.data.materials.append(fm)
+            n=int(260*(rs/0.25)**2)
+            for i in range(max(n,40)):
+                a=random.uniform(0,2*math.pi); rr=math.sqrt(random.uniform(0,1))*(rs-0.008)
+                s=random.uniform(0.008,0.02)
+                add_sphere(s,(rr*math.cos(a),rr*math.sin(a),ztop+head*0.7+random.uniform(-s,s*0.6)),fm,10,5)
     if liq and (family=="beer" or liquid in ("bubbles","water","cola")):
         random.seed(7)
         for i in range(14):
             a=random.uniform(0,2*math.pi); rr=math.sqrt(random.uniform(0,1))*rs*0.8
             z=random.uniform(inner[0][0]+0.03, ztop-0.02)
             add_sphere(random.uniform(0.004,0.008),(rr*math.cos(a),rr*math.sin(a),z),gm,10,5)
+    if REAL and drink["id"] in COLD:
+        # Condensation: small flattened water drops on the outside of the glass,
+        # on the side that faces the camera, denser low on the glass.
+        random.seed(5)
+        wm=bpy.data.materials.new("Water"); wm.use_nodes=True; wb=wm.node_tree.nodes["Principled BSDF"]
+        wb.inputs["Transmission Weight"].default_value=1.0; wb.inputs["IOR"].default_value=1.33; wb.inputs["Roughness"].default_value=0.02
+        zlo=outer[0][0]+0.06; zhi=outer[-1][0]-0.03
+        for i in range(260):
+            z=zlo+(zhi-zlo)*(random.random()**1.4)
+            # radius at this height
+            rz=min(outer, key=lambda t: abs(t[0]-z))[1]
+            if rz<0.03: continue
+            a=random.uniform(-math.pi*0.55, math.pi*0.55)-math.pi/2   # camera side (y negative)
+            sz=random.uniform(0.004,0.011)
+            d=add_sphere(sz,((rz+sz*0.35)*math.cos(a),(rz+sz*0.35)*math.sin(a),z),wm,8,4)
+            d.scale=(1,1,random.uniform(0.7,1.0))
     # ground as shadow catcher at the lowest point
     bpy.ops.mesh.primitive_plane_add(size=8, location=(0,0,zmin)); bpy.context.active_object.is_shadow_catcher=True
     # light
     world=bpy.data.worlds.new("W"); sc.world=world; world.use_nodes=True
+    if REAL and os.path.exists(HDRI):
+        env=world.node_tree.nodes.new("ShaderNodeTexEnvironment"); env.image=bpy.data.images.load(HDRI)
+        mapn=world.node_tree.nodes.new("ShaderNodeMapping"); tex=world.node_tree.nodes.new("ShaderNodeTexCoord")
+        mapn.inputs["Rotation"].default_value=(0,0,math.radians(float(os.environ.get("GLASS_HDRI_ROT","0"))))
+        world.node_tree.links.new(tex.outputs["Generated"], mapn.inputs["Vector"]); world.node_tree.links.new(mapn.outputs["Vector"], env.inputs["Vector"])
+        bgn=world.node_tree.nodes["Background"]; bgn.inputs["Strength"].default_value=float(os.environ.get("GLASS_HDRI_STRENGTH","0.55"))
+        world.node_tree.links.new(env.outputs["Color"], bgn.inputs["Color"])
     # A dark studio: highlights come from the softboxes, not from a bright world
     # mirrored all over the glass (a uniform bright world turned a stout grey).
     # GLASS_WORLD / GLASS_LIGHT let a test run try other values.
     wv=float(os.environ.get("GLASS_WORLD","0.30")); lm=float(os.environ.get("GLASS_LIGHT","1.8"))
-    bg=world.node_tree.nodes["Background"]; bg.inputs["Color"].default_value=(wv,wv*0.98,wv*0.94,1); bg.inputs["Strength"].default_value=1.0
+    if not (REAL and os.path.exists(HDRI)):
+        bg=world.node_tree.nodes["Background"]; bg.inputs["Color"].default_value=(wv,wv*0.98,wv*0.94,1); bg.inputs["Strength"].default_value=1.0
     bpy.ops.object.light_add(type='AREA', location=(-1.4,-1.4,2.0)); k=bpy.context.active_object; k.data.energy=90*lm; k.data.size=0.7; k.rotation_euler=(math.radians(48),0,math.radians(-45))
     bpy.ops.object.light_add(type='AREA', location=(2.0,-0.6,1.0)); f=bpy.context.active_object; f.data.energy=30*lm; f.data.size=1.6; f.rotation_euler=(math.radians(70),0,math.radians(75))
     bpy.ops.object.light_add(type='AREA', location=(0.4,1.9,1.5)); r=bpy.context.active_object; r.data.energy=70*lm; r.data.size=0.6; r.rotation_euler=(math.radians(-52),0,math.radians(168))
@@ -227,16 +330,22 @@ def build(drink, level):
     # camera: the glass fills ~85% of the frame height; a touch above eye level
     bpy.ops.object.camera_add(location=(0,-3.0,0.62+zmin)); cam=bpy.context.active_object
     cam.rotation_euler=(math.radians(84),0,0); cam.data.lens=62; sc.camera=cam
+    if REAL:
+        cam.data.dof.use_dof=True; cam.data.dof.focus_distance=3.0; cam.data.dof.aperture_fstop=5.6
     return sc
 
 def render(drink, level, out, samples, size):
     sc=build(drink, level)
     sc.render.engine='CYCLES'; sc.cycles.device='CPU'; sc.cycles.samples=samples; sc.cycles.use_denoising=True
+    if REAL:
+        # Blender's default AgX view transform squashes saturated colours to
+        # pastel; a product shot wants the colour it was given.
+        sc.view_settings.view_transform=os.environ.get('GLASS_VIEW','Standard'); sc.view_settings.look='None'; sc.view_settings.exposure=float(os.environ.get("GLASS_EXPOSURE","-0.9"))
     sc.cycles.max_bounces=12; sc.cycles.transmission_bounces=12; sc.cycles.transparent_max_bounces=12; sc.cycles.volume_bounces=2
     sc.render.resolution_x, sc.render.resolution_y = size
     # See-through glass: rays that leave through the glass into the world count
     # as transparency, so an empty glass on the amber disc shows the disc, not grey.
-    sc.render.film_transparent=True; sc.cycles.film_transparent_glass=True; sc.cycles.film_transparent_roughness=0.1; sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_mode='RGBA'
+    sc.render.film_transparent=True; sc.cycles.film_transparent_glass=True; sc.cycles.film_transparent_roughness=(0.02 if REAL else 0.1); sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_mode='RGBA'
     sc.render.filepath=out
     t=time.time(); bpy.ops.render.render(write_still=True); return time.time()-t
 
