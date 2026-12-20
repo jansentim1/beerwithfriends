@@ -81,13 +81,19 @@ struct AllDrinksSheet: View {
         .accessibilityIdentifier("home.drink.\(drink.id)")
     }
 
-    /// Pour for 250 ms, then hand the drink over; the caller closes the sheet.
+    /// Pour for half a second, then hand the drink over; the caller closes
+    /// the sheet. Here the rendered glass walks its level frames rather than
+    /// running the hero's reveal: at 44 pt in a row the difference does not
+    /// show, and the row has no room for the foam band.
     private func pick(_ drink: Drink) {
         guard pouring == nil else { return }
-        withAnimation(reduceMotion ? Theme.quick : Theme.pour) { pouring = drink }
+        // Sound first, before anything waits.
         PourSound.play()
+        withAnimation(reduceMotion ? Theme.quick : .timingCurve(0.2, 0.9, 0.3, 1.0, duration: 0.5)) {
+            pouring = drink
+        }
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(250))
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 200 : 500))
             onPick(drink)
         }
     }

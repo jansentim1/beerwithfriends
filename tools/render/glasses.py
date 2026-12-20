@@ -187,7 +187,8 @@ def build(drink, level):
         if liq: liq.data.materials.append(mat_liquid(liquid))
     if liq and family=="beer":
         fm=mat_foam(); random.seed(hash(drink["id"])%1000)
-        head=0.10 if shape=="tulip" else 0.07
+        # GLASS_HEAD scales the head: the pour's "thick head" frame renders at 2.0.
+        head=(0.10 if shape=="tulip" else 0.07)*float(os.environ.get("GLASS_HEAD","1.0"))
         # a dense cap of small bubbles on a smooth base: reads as a head, not as balls
         cap=lathe("Head",[(ztop-0.002,0.0),(ztop-0.002,rs-0.002),(ztop+head*0.7,rs-0.003),(ztop+head*0.7,0.0)]); cap.data.materials.append(fm)
         n=int(260*(rs/0.25)**2)
@@ -244,7 +245,7 @@ if __name__=="__main__":
     if ids: cat=[d for d in cat if d["id"] in ids.split(",")]
     for d in cat:
         for lv in levels:
-            out=os.path.join(outdir, f"{d['id']}_{int(round(lv*100)):03d}.png")
+            out=os.path.join(outdir, f"{d['id']}_{int(round(lv*100)):03d}{opt('--suffix','')}.png")
             if os.path.exists(out): continue
             secs=render(d, lv, out, samples, size)
             print(f"{d['id']} {lv:.1f} -> {out} ({secs:.0f}s)", flush=True)

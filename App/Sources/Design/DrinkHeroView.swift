@@ -104,6 +104,14 @@ struct DrinkHeroView: View {
     /// The colour the disc washes to on the last pour.
     @State private var pourLiquid: Liquid = .amber
 
+    /// The pour: 1.4 s floor to rim on a curve that starts fast and eases
+    /// into the brim, `.timingCurve(0.2, 0.9, 0.3, 1.0, duration: 1.4)`.
+    static let pourDuration: Double = 1.4
+    static let pourCurve: UnitCurve = .bezier(startControlPoint: UnitPoint(x: 0.2, y: 0.9),
+                                              endControlPoint: UnitPoint(x: 0.3, y: 1.0))
+    /// The tall head sinking to the normal one after the pour.
+    static let settleDuration: Double = 1.8
+
     /// Programmatic moves (chevrons, strip, sheet): quick and settled.
     private static let moveSpring: Animation = .spring(response: 0.28, dampingFraction: 0.86)
 
@@ -192,7 +200,8 @@ struct DrinkHeroView: View {
 
     private func disc(drinks: [Drink], index: Int) -> some View {
         let diameter = discDiameter
-        let washIn = reduceMotion ? 0.09 : 0.35
+        // The wash builds over the whole pour and lets go after it.
+        let washIn = reduceMotion ? 0.09 : Self.pourDuration
         let washOut = reduceMotion ? 0.09 : 0.6
 
         return ZStack {
@@ -293,21 +302,37 @@ struct DrinkHeroView: View {
     private func drinkPage(_ drink: Drink, diameter: CGFloat) -> some View {
         let settleScale: CGFloat = reduceMotion ? 1 : 1.04
         let headPeak: CGFloat = reduceMotion ? 1 : 1.5
+        let fill = reduceMotion ? 0.18 : Self.pourDuration
+        let sink = reduceMotion ? 0.18 : Self.settleDuration
         // Only the poured page's trigger moves; -1 elsewhere.
         let trigger = beatDrinkID == drink.id ? pourBeat : -1
 
         return KeyframeAnimator(initialValue: PourBeat(), trigger: trigger) { beat in
-            pageGlass(drink, diameter: diameter, headBoost: beat.headBoost)
+            pageGlass(drink, diameter: diameter, beat: beat)
                 .scaleEffect(beat.scale, anchor: .bottom)
                 .frame(width: diameter, height: diameter)
         } keyframes: { _ in
-            // Settle: the glass sits up a touch as it fills, then lands.
-            KeyframeTrack(\.scale) {
-                CubicKeyframe(settleScale, duration: 0.12)
-                CubicKeyframe(1, duration: 0.18)
+            // The pour itself: floor to rim, fast at first, easing into the
+            // brim like a real pour slowing as the glass fills.
+            KeyframeTrack(\.reveal) {
+                MoveKeyframe(0)
+                LinearKeyframe(1, duration: fill, timingCurve: reduceMotion ? .linear : Self.pourCurve)
             }
-            // The head foams up half again for the first 200 ms.
+            // Then the tall head sinks to the normal one.
+            KeyframeTrack(\.settle) {
+                MoveKeyframe(0)
+                LinearKeyframe(0, duration: fill)
+                LinearKeyframe(1, duration: sink, timingCurve: .easeOut)
+            }
+            // Settle: once full, the glass sits up a touch, then lands.
+            KeyframeTrack(\.scale) {
+                LinearKeyframe(1, duration: max(fill - 0.12, 0))
+                CubicKeyframe(settleScale, duration: 0.12)
+                CubicKeyframe(1, duration: 0.25)
+            }
+            // The head foams up half again as the glass reaches the brim.
             KeyframeTrack(\.headBoost) {
+                LinearKeyframe(1, duration: max(fill - 0.2, 0))
                 CubicKeyframe(headPeak, duration: 0.06)
                 LinearKeyframe(headPeak, duration: 0.14)
                 CubicKeyframe(1, duration: 0.20)
@@ -320,17 +345,21 @@ struct DrinkHeroView: View {
     /// The glass on a page, best first: the Cycles render when all six of
     /// its frames are in the bundle (its soft shadow is baked in), then the
     /// SceneKit glass if that flag is ever on again, else the drawn glass.
-    /// The render's frame is 3:4 with the glass in its lower three quarters,
-    /// so it gets 0.80 of the disc to stand as tall as the drawn 0.62.
+    /// The render's glass stands in the top 80 % of its frame (its shadow
+    /// below), so it gets 0.80 of the disc to stand as tall as the drawn 0.62.
+    /// During a pour the render reveals itself (`reveal`, then `settle`);
+    /// the drawn glasses take the reveal as their level.
     @ViewBuilder
-    private func pageGlass(_ drink: Drink, diameter: CGFloat, headBoost: CGFloat) -> some View {
+    private func pageGlass(_ drink: Drink, diameter: CGFloat, beat: PourBeat) -> some View {
         let level = displayLevel(for: drink)
+        let drawnLevel = beat.reveal < 1 ? min(level, beat.reveal) : level
         if DrinkGlassImageView.available(drink) {
-            DrinkGlassImageView(drink: drink, level: level, size: diameter * 0.80, headBoost: headBoost)
+            DrinkGlassImageView(drink: drink, level: level, size: diameter * 0.80,
+                                headBoost: beat.headBoost, reveal: beat.reveal, settle: beat.settle)
         } else if DrinkGlass3DView.enabled {
-            DrinkGlass3DView(drink: drink, level: level, size: diameter * 0.70, headBoost: headBoost)
+            DrinkGlass3DView(drink: drink, level: drawnLevel, size: diameter * 0.70, headBoost: beat.headBoost)
         } else {
-            DrinkGlassView(drink: drink, level: level, size: diameter * 0.62, headBoost: headBoost)
+            DrinkGlassView(drink: drink, level: drawnLevel, size: diameter * 0.62, headBoost: beat.headBoost)
         }
     }
 
@@ -548,14 +577,17 @@ struct DrinkHeroView: View {
 
 // MARK: - Pour effects
 
-/// One pour's worth of glass motion, played by `KeyframeAnimator`.
+/// One pour's worth of glass motion, played by `KeyframeAnimator`. At rest
+/// everything is 1: no reveal running, head settled, no stretch.
 private struct PourBeat {
     var scale: CGFloat = 1
     var headBoost: CGFloat = 1
+    var reveal: Double = 1
+    var settle: Double = 1
 }
 
 /// Seven drops of the drink rising from the foot of the glass to just under
-/// its rim over 600 ms, fading as they go. The table is fixed, so every pour
+/// its rim, from 300 ms into the pour to its end, fading as they go. The table is fixed, so every pour
 /// looks the same: a pattern, not noise. One-shot per `trigger`.
 private struct PourDrops: View {
     let liquid: Liquid
@@ -604,8 +636,10 @@ private struct PourDrops: View {
                     .frame(width: diameter, height: diameter)
                 }
             } keyframes: { _ in
+                // Held for the first 300 ms of the pour, then up with it.
                 KeyframeTrack {
-                    LinearKeyframe(1.0, duration: 0.6)
+                    LinearKeyframe(0.0, duration: 0.3)
+                    LinearKeyframe(1.0, duration: 1.1)
                 }
             }
     }

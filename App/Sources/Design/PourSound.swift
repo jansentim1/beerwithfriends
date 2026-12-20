@@ -10,9 +10,14 @@ import Foundation
 /// by design: a missing file or a session the system refuses cost nothing.
 enum PourSound {
     private static var player: AVAudioPlayer? = {
-        guard let url = Bundle.main.url(forResource: "pour", withExtension: "wav") else { return nil }
+        guard let url = Bundle.main.url(forResource: "pour", withExtension: "wav") else {
+            // Debugging aid for device logs: the resource did not make the bundle.
+            print("pour.wav missing")
+            return nil
+        }
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
         let player = try? AVAudioPlayer(contentsOf: url)
+        if player == nil { print("pour.wav found but AVAudioPlayer could not open it") }
         player?.volume = 0.8
         player?.prepareToPlay()
         return player
