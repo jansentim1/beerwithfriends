@@ -1,6 +1,6 @@
 """Put the Cycles renders into App/Resources/Glasses.xcassets as imagesets
 named glass-<drinkId>-<fill> (fill 000, 020 ... 100), universal, single scale,
-lossy on-device compression, downscaled to <width> px wide.
+cropped to the glass, lossless, downscaled to <width> px wide.
 
 usage: ~/.venvs/blender/bin/python tools/render/export_assets.py <renders dir> [--width 360]
 Only drinks with all six frames are exported; a partial set would make the app
@@ -29,11 +29,16 @@ def main():
             # Pillow lives in the render venv (~/.venvs/blender); run this script with it.
             from PIL import Image
             im = Image.open(f).convert("RGBA")
+            # Crop to the glass: the camera frames the whole unit box with air
+            # around it; the glass lives in x 20..80 %, y 10..85 % of the frame.
+            W, H = im.size
+            im = im.crop((round(W * 0.20), round(H * 0.10), round(W * 0.80), round(H * 0.85)))
             h = round(im.height * width / im.width)
             im.resize((width, h), Image.LANCZOS).save(out, optimize=True)
             json.dump({"images": [{"filename": name + ".png", "idiom": "universal"}],
-                       "info": {"author": "xcode", "version": 1},
-                       "properties": {"compression-type": "lossy"}}, open(os.path.join(folder, "Contents.json"), "w"), indent=2)
+                       # Lossless: the lossy catalogue compression turned the
+                       # transparent glass into a white silhouette on device.
+                       "info": {"author": "xcode", "version": 1}}, open(os.path.join(folder, "Contents.json"), "w"), indent=2)
         done += 1
     print("exported", done, "drinks x 6 frames into", CATALOG)
 
