@@ -329,8 +329,9 @@ def build(drink, level):
             n=int((1400 if stouty else 900)*(rs/0.25)**2)
             lo,hi=(0.003,0.010) if stouty else (0.004,0.016)
             for i in range(max(n,80)):
-                a=random.uniform(0,2*math.pi); rr=math.sqrt(random.uniform(0,1))*(rs-0.004)
-                sz=random.uniform(lo,hi)
+                a=random.uniform(0,2*math.pi); sz=random.uniform(lo,hi)
+                # Inside the rim: a bubble's edge stays within the glass wall.
+                rr=math.sqrt(random.uniform(0,1))*max(rs-sz-0.002, 0.0)
                 zz=ztop+head*0.75+random.uniform(-sz*0.8, sz*0.5)
                 add_sphere(sz,(rr*math.cos(a),rr*math.sin(a),zz),fm,8,4)
         else:
@@ -355,15 +356,20 @@ def build(drink, level):
         wm=bpy.data.materials.new("Water"); wm.use_nodes=True; wb=wm.node_tree.nodes["Principled BSDF"]
         wb.inputs["Transmission Weight"].default_value=1.0; wb.inputs["IOR"].default_value=1.33; wb.inputs["Roughness"].default_value=0.02
         zlo=outer[0][0]+0.06; zhi=outer[-1][0]-0.03
-        for i in range(260):
+        # A drop on glass is a flat lens, not a ball: it hugs the wall and
+        # shows as a refraction, never as a bump on the silhouette (Tim,
+        # 2026-12-21: "die bubbels uit het glas is lelijk"). So: flattened to a
+        # third of its radius along the wall normal, and kept off the outline
+        # (within 65 degrees of the camera axis).
+        for i in range(220):
             z=zlo+(zhi-zlo)*(random.random()**1.4)
             # radius at this height
             rz=min(outer, key=lambda t: abs(t[0]-z))[1]
             if rz<0.03: continue
-            a=random.uniform(-math.pi*0.55, math.pi*0.55)-math.pi/2   # camera side (y negative)
-            sz=random.uniform(0.004,0.011)
-            d=add_sphere(sz,((rz+sz*0.35)*math.cos(a),(rz+sz*0.35)*math.sin(a),z),wm,8,4)
-            d.scale=(1,1,random.uniform(0.7,1.0))
+            a=random.uniform(-math.pi*0.36, math.pi*0.36)-math.pi/2   # camera side (y negative)
+            sz=random.uniform(0.004,0.010)
+            d=add_sphere(sz,((rz+sz*0.02)*math.cos(a),(rz+sz*0.02)*math.sin(a),z),wm,10,5)
+            d.rotation_euler=(0,0,a); d.scale=(0.3,1,random.uniform(0.8,1.1))
     # ground as shadow catcher at the lowest point
     bpy.ops.mesh.primitive_plane_add(size=8, location=(0,0,zmin)); floor=bpy.context.active_object; floor.is_shadow_catcher=True
     if REAL and family != "beer":
