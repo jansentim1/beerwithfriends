@@ -7,12 +7,13 @@ import math
 # Unit box: x 0..1 (centre 0.5), y 0 at the top. Each list is a path.
 SHAPES = {
  # The Dutch pils glasses: vaasje 13 cm high, rim 6.6 cm, foot 5.2 cm; fluitje
- # 17 cm, rim 5.2, foot 4.6. One unit of height is 17 cm, so the vaasje is the
- # shorter of the two. Both on a thick base (THICK_BASE).
+ # 17 cm. One unit of height is 17 cm, so the vaasje is the shorter of the
+ # two; it stands on a thick base (THICK_BASE), the fluitje on a stem.
  "vaasje": [("M",.04,.205),("L",.96,.205),("L",.87,.90),("Q",.865,.97,.78,.97),("L",.22,.97),("Q",.135,.97,.13,.90)],
- # Fluitje: tall and slender, clearly wider at the rim than at the heavy
- # foot (5.5 cm to 4 cm), the sides a shade concave. The first try was a tube.
- "fluitje": [("M",.06,.03),("L",.94,.03),("C",.90,.35,.82,.65,.80,.90),("Q",.80,.97,.72,.97),("L",.28,.97),("Q",.20,.97,.20,.90),("C",.18,.65,.10,.35,.06,.03)],
+ # Fluitje, as Gijs drew the beer glass (2026-12-21): a tall slender bowl
+ # on a short stem and a foot, widest a little under the middle, the rim a
+ # touch narrower, the bowl tapering to the stem in one long curve.
+ "fluitje": [("M",.13,.03),("L",.87,.03),("C",.91,.18,.93,.32,.91,.42),("C",.90,.58,.70,.70,.56,.76),("Q",.50,.79,.44,.76),("C",.30,.70,.10,.58,.09,.42),("C",.07,.32,.09,.18,.13,.03)],
  "pint": [("M",.13,.03),("L",.87,.03),("L",.88,.24),("L",.94,.30),("L",.87,.36),("L",.82,.90),("Q",.81,.96,.74,.96),("L",.26,.96),("Q",.19,.96,.18,.90),("L",.13,.36),("L",.06,.30),("L",.12,.24)],
  "stein": [("M",.08,.05),("L",.64,.05),("L",.64,.88),("Q",.64,.95,.56,.95),("L",.16,.95),("Q",.08,.95,.08,.88)],
  # The Guinness pint: a rim a touch narrower than the bulge under it, then a
@@ -28,7 +29,8 @@ SHAPES = {
  "bolleke": [("M",.10,.10),("L",.90,.10),("C",.95,.16,.97,.24,.97,.32),("C",.97,.48,.76,.60,.50,.60),("C",.24,.60,.03,.48,.03,.32),("C",.03,.24,.05,.16,.10,.10)],
  "teku": [("M",.10,.03),("L",.90,.03),("L",.86,.12),("L",.97,.40),("L",.52,.62),("L",.48,.62),("L",.03,.40),("L",.14,.12)],
  "chalice": [("M",.05,.04),("L",.95,.04),("C",.93,.32,.81,.55,.62,.55),("Q",.50,.58,.38,.55),("C",.19,.55,.07,.32,.05,.04)],
- "wine": [("M",.08,.04),("C",.09,.34,.24,.52,.50,.52),("C",.76,.52,.91,.34,.92,.04)],
+ # Wine, as Gijs drew it: a tall egg, the rim a shade narrower than the belly.
+ "wine": [("M",.12,.04),("C",.11,.14,.05,.22,.05,.30),("C",.05,.46,.26,.56,.50,.56),("C",.74,.56,.95,.46,.95,.30),("C",.95,.22,.89,.14,.88,.04)],
  "flute": [("M",.20,.03),("C",.23,.28,.34,.42,.38,.52),("Q",.50,.60,.62,.52),("C",.66,.42,.77,.28,.80,.03)],
  "martini": [("M",.03,.06),("L",.97,.06),("L",.53,.50),("Q",.50,.53,.47,.50)],
  "tumbler": [("M",.13,.42),("L",.87,.42),("L",.84,.90),("Q",.84,.97,.75,.97),("L",.25,.97),("Q",.16,.97,.16,.90)],
@@ -39,10 +41,10 @@ SHAPES = {
  "shot": [("M",.12,.52),("L",.88,.52),("L",.81,.92),("Q",.80,.97,.74,.97),("L",.26,.97),("Q",.20,.97,.19,.92)],
  "highball": [("M",.10,.03),("L",.90,.03),("L",.88,.91),("Q",.88,.97,.80,.97),("L",.20,.97),("Q",.12,.97,.12,.91)],
 }
-WIDTH = {"vaasje":.42,"fluitje":.36,"tulp":.62,"bolleke":.62,"teku":.60,"pint":.62,"stein":.78,"chalice":.66,"tulip":.62,"wine":.60,"flute":.42,"martini":.64,"tumbler":.62,"bottle":.50,"weizen":.50,"shot":.42,"highball":.46}
-BOWL = {"vaasje":(.205,.97),"fluitje":(.03,.97),"tulp":(.03,.62),"bolleke":(.10,.60),"teku":(.03,.62),"pint":(.03,.96),"stein":(.05,.95),"chalice":(.05,.55),"tulip":(.03,.96),"wine":(.04,.52),"flute":(.03,.57),"martini":(.06,.52),"tumbler":(.42,.97),"bottle":(.30,.97),"weizen":(.02,.97),"shot":(.52,.97),"highball":(.03,.97)}
-STEM = {"chalice":(.55,.055,.46,.94),"tulp":(.62,.040,.50,.94),"bolleke":(.60,.045,.50,.94),"teku":(.62,.035,.50,.94),"wine":(.52,.035,.54,.94),"flute":(.56,.055,.66,.94),"martini":(.50,.030,.44,.94)}
-THICK_BASE = {"tumbler","shot","vaasje","fluitje"}
+WIDTH = {"vaasje":.42,"fluitje":.40,"tulp":.62,"bolleke":.62,"teku":.60,"pint":.62,"stein":.78,"chalice":.66,"tulip":.62,"wine":.52,"flute":.42,"martini":.64,"tumbler":.62,"bottle":.50,"weizen":.50,"shot":.42,"highball":.46}
+BOWL = {"vaasje":(.205,.97),"fluitje":(.03,.76),"tulp":(.03,.62),"bolleke":(.10,.60),"teku":(.03,.62),"pint":(.03,.96),"stein":(.05,.95),"chalice":(.05,.55),"tulip":(.03,.96),"wine":(.04,.56),"flute":(.03,.57),"martini":(.06,.52),"tumbler":(.42,.97),"bottle":(.30,.97),"weizen":(.02,.97),"shot":(.52,.97),"highball":(.03,.97)}
+STEM = {"chalice":(.55,.055,.46,.94),"fluitje":(.76,.030,.46,.94),"tulp":(.62,.040,.50,.94),"bolleke":(.60,.045,.50,.94),"teku":(.62,.035,.50,.94),"wine":(.56,.035,.56,.94),"flute":(.56,.055,.66,.94),"martini":(.50,.030,.44,.94)}
+THICK_BASE = {"tumbler","shot","vaasje"}
 
 
 def flatten(cmds, n=24):

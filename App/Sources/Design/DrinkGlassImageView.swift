@@ -171,7 +171,7 @@ struct DrinkGlassImageView: View, Animatable {
     static func cavity(_ glass: GlassShape) -> (floor: CGFloat, rim: CGFloat) {
         switch glass {
         case .vaasje: return (0.77, 0.25)   // from the geometry: 0.105 + 0.728 x unit y
-        case .fluitje: return (0.77, 0.13)
+        case .fluitje: return (0.64, 0.13)   // bowl floor at unit 0.73, on a stem
         case .pint: return (0.78, 0.12)
         case .stein: return (0.74, 0.11)
         case .chalice: return (0.48, 0.13)
@@ -179,7 +179,7 @@ struct DrinkGlassImageView: View, Animatable {
         case .bolleke: return (0.54, 0.18)
         case .teku: return (0.54, 0.13)
         case .tulip: return (0.78, 0.12)
-        case .wine: return (0.53, 0.13)
+        case .wine: return (0.49, 0.13)
         case .flute: return (0.57, 0.15)
         case .martini: return (0.48, 0.14)
         case .tumbler: return (0.76, 0.42)

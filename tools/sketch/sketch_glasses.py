@@ -12,7 +12,7 @@ usage: python3 tools/sketch/sketch_glasses.py <outdir> [--drinks a,b] [--install
 Geometry comes from tools/render/shapes.py (shared with the renders).
 """
 import json, math, os, random, re, sys
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools/render"))
@@ -22,7 +22,7 @@ W, H, SS = 360, 590, 3              # frame, supersampling
 UH = 0.728 * H                      # one unit of glass height in px (see cavity())
 Y0 = 0.105 * H
 LEVELS = list(range(0, 101, 5))     # every 5 %: sketches are cheap, so the drain is smooth
-RIM = 0.055                         # the rim ellipse's half height as a fraction of its width
+RIM = 0.115                         # the rim ellipse's half height as a fraction of its width: seen a little from above
 
 INK = (43, 30, 21)                  # the pen, a warm near-black
 PAPER_FOAM = (251, 248, 241)
@@ -41,6 +41,11 @@ TRANSLUCENT = {"clear", "water"}
 HEAD = {"vaasje": 0.15, "fluitje": 0.15, "tulip": 0.13}
 HEAD_DEFAULT = 0.12
 ICE = {"whisky", "rum", "gin", "cognac", "gintonic", "mojito", "cola"}
+# How high a "full" glass is poured, as a fraction of the cavity: a whisky is
+# two fingers, a wine a third of the bowl, a shot and a cocktail nearly to the
+# rim. Beers are always poured to the rim, with the head above it (Gijs's sheet).
+FILL_MAX = {"tumbler": 0.42, "wine": 0.48, "martini": 0.85, "shot": 0.62, "flute": 0.80}
+FILL_DEFAULT = 0.92
 
 def catalogue():
     s = open(os.path.join(ROOT, "BeerKit/Sources/BeerKit/Drinks.swift")).read()
@@ -69,13 +74,16 @@ def jitter(pts, amp, seed):
     return out
 
 def stroke(draw, pts, width, alpha=255, seed=0, closed=False, colour=INK, ghost=True):
-    """A pen line: a wobbling main pass and a thinner, offset ghost pass."""
+    """A pen line: a wobbling main pass and two thinner offset passes, so the
+    line has the scratchy weight of Gijs's sheet."""
     if closed: pts = pts + pts[:1]
     main = jitter(pts, 0.9 * SS, seed)
     draw.line(main, fill=colour + (alpha,), width=max(1, int(width * SS)), joint="curve")
     if ghost:
-        g = [(x + 0.8 * SS, y + 0.5 * SS) for x, y in jitter(pts, 1.4 * SS, seed + 7)]
-        draw.line(g, fill=colour + (int(alpha * 0.35),), width=max(1, int(width * SS * 0.55)), joint="curve")
+        g = [(x + 1.3 * SS, y + 0.6 * SS) for x, y in jitter(pts, 1.6 * SS, seed + 7)]
+        draw.line(g, fill=colour + (int(alpha * 0.7),), width=max(1, int(width * SS * 0.65)), joint="curve")
+        g2 = [(x - 0.9 * SS, y - 0.4 * SS) for x, y in jitter(pts, 1.2 * SS, seed + 13)]
+        draw.line(g2, fill=colour + (int(alpha * 0.4),), width=max(1, int(width * SS * 0.5)), joint="curve")
     for (x, y) in (main[0], main[-1]):
         r = width * SS / 2
         draw.ellipse((x - r, y - r, x + r, y + r), fill=colour + (alpha,))
@@ -87,6 +95,10 @@ def mask_of(polys, size):
     m = Image.new("L", size, 0); d = ImageDraw.Draw(m)
     for p in polys: d.polygon(p, fill=255)
     return m
+
+def ell_mask(cx, cy, rx, ry, size): return mask_of([ellipse_pts(cx, cy, rx, ry, n=64)], size)
+def union(a, b): return ImageChops.lighter(a, b)
+def intersect(a, b): return ImageChops.darker(a, b)
 
 def erode(mask, r):
     """MinFilter on the mask's bounding box only (the full frame is slow)."""
@@ -171,37 +183,41 @@ def draw_frame(drink, level, head_scale=1.0):
     is_beer = family == "beer"
     alpha_liquid = 150 if liquid in TRANSLUCENT else 255
 
-    def surface_ellipse(y):
+    def surface_ellipse(y, inset=1.5 * SS):
         sx = width_at(shape, y)
         if not sx: return None
         x0, x1 = X(sx[0], w), X(sx[1], w)
-        return ((x0 + x1) / 2, Y(y), (x1 - x0) / 2, (x1 - x0) * RIM)
+        return ((x0 + x1) / 2, Y(y), (x1 - x0) / 2 - inset, (x1 - x0) * RIM)
+    def disc(e):
+        """The ellipse's area, clipped to the bowl."""
+        cx, cy, rx, ry = e
+        return intersect(ell_mask(cx, cy, rx, ry, size), bmask)
 
     # ---- the drink ----
     head_full = (HEAD.get(shape, HEAD_DEFAULT) if is_beer else 0.0)
     head = head_full * (0.5 + 0.5 * level) * head_scale
     surface = None
     if level > 0.01:
-        surface = floor - cavity * level
+        surface = floor - cavity * level * (1.0 if is_beer else FILL_MAX.get(shape, FILL_DEFAULT))
         if is_beer:
             surface = min(floor - 0.02, surface + 0.7 * head_full * (0.5 + 0.5 * level))
         col = LIQUID[liquid]
-        lmask = erode(band_mask(bmask, Y(surface), Y(floor)), 1.2 * SS)
+        se = surface_ellipse(surface)
+        lmask = band_mask(bmask, Y(surface), Y(floor))
+        if se: lmask = union(lmask, disc(se))       # the surface, seen a little from above
+        lmask = erode(lmask, 1.2 * SS)
         fill_through(img, col, lmask, alpha_liquid)
         # shade: hatching down the right third of the drink
         lx = width_at(shape, min(floor - 0.01, surface + 0.5 * (floor - surface)))
         if lx:
             xr = X(lx[1], w); xl = X(lx[0], w)
-            layer, off = hatch((xl + (xr - xl) * 0.62, Y(surface), xr, Y(floor)), 5.5 * SS, -6, 1.1, 70, seed + 1)
+            layer, off = hatch((xl + (xr - xl) * 0.55, Y(surface), xr, Y(floor)), 4.2 * SS, -6, 1.1, 80, seed + 1)
             paste_through(img, layer, off, lmask)
-        se = surface_ellipse(surface)
         if se and not is_beer:
             cx, cy, rx, ry = se
-            top_pts = ellipse_pts(cx, cy, rx - 1.5 * SS, ry, n=64)
-            tm = Image.composite(mask_of([top_pts], size), Image.new("L", size, 0), bmask)
-            fill_through(img, lighter(col, 0.22), tm, alpha_liquid)
-            stroke(d, ellipse_pts(cx, cy, rx - 1.5 * SS, ry, math.pi, 2 * math.pi, 32), 1.3, 120, seed + 2, ghost=False)   # back
-            stroke(d, ellipse_pts(cx, cy, rx - 1.5 * SS, ry, 0, math.pi, 32), 1.6, 200, seed + 2, ghost=False)            # front
+            fill_through(img, lighter(col, 0.22), disc(se), alpha_liquid)
+            stroke(d, ellipse_pts(cx, cy, rx, ry, math.pi, 2 * math.pi, 32), 1.3, 120, seed + 2, ghost=False)   # back
+            stroke(d, ellipse_pts(cx, cy, rx, ry, 0, math.pi, 32), 1.6, 200, seed + 2, ghost=False)            # front
         # ice in the spirits and the long drinks
         if drink["id"] in ICE and level > 0.15:
             rnd = random.Random(seed + 30)
@@ -214,9 +230,11 @@ def draw_frame(drink, level, head_scale=1.0):
                 pts = [(cx - cube / 2, cy - cube / 2 + cube * 0.12), (cx + cube / 2, cy - cube / 2 - cube * 0.08),
                        (cx + cube / 2 - cube * 0.04, cy + cube / 2), (cx - cube / 2 + cube * 0.06, cy + cube / 2 + cube * 0.06)]
                 cm = Image.composite(mask_of([pts], size), Image.new("L", size, 0), bmask)
-                fill_through(img, (250, 250, 247), cm, 170)
-                stroke(d, pts, 1.6, 210, seed + 31 + k, closed=True, ghost=False)
-                stroke(d, [(cx - cube * 0.25, cy - cube * 0.2), (cx - cube * 0.05, cy + cube * 0.25)], 1.1, 110, seed + 33 + k, ghost=False)
+                fill_through(img, (250, 250, 247), cm, 190)
+                layer, off = hatch((cx - cube / 2, cy - cube / 2, cx + cube / 2, cy + cube / 2), 3.2 * SS, -35, 0.9, 80, seed + 35 + k, (0.5, 1.0))
+                paste_through(img, layer, off, cm)
+                stroke(d, pts, 1.8, 235, seed + 31 + k, closed=True)
+                stroke(d, [(cx - cube * 0.25, cy - cube * 0.2), (cx - cube * 0.05, cy + cube * 0.25)], 1.1, 120, seed + 33 + k, ghost=False)
         # bubbles in a beer or something fizzy
         if is_beer or liquid in ("bubbles", "water", "cola"):
             rnd = random.Random(seed + 3)
@@ -232,12 +250,15 @@ def draw_frame(drink, level, head_scale=1.0):
             foam_top = surface - head
             cream = STOUT_HEAD if liquid == "stout" else PAPER_FOAM
             inside_top = max(foam_top, ymin)
-            fmask = erode(band_mask(bmask, Y(inside_top), Y(surface) + 2 * SS), 1.0 * SS)
+            fmask = band_mask(bmask, Y(inside_top), Y(surface))
+            if se: fmask = union(fmask, disc(se))     # the head's underside, bulging forward
+            te = surface_ellipse(foam_top) if foam_top >= ymin - 0.002 else None
+            if te: fmask = union(fmask, disc(te))     # its top face
+            fmask = erode(fmask, 1.0 * SS)
             fill_through(img, cream, fmask)
-            fe = surface_ellipse(surface)
-            if fe:   # the beer line under the head, seen through the glass
-                cx, cy, rx, ry = fe
-                stroke(d, ellipse_pts(cx, cy, rx - 1.5 * SS, ry * 0.8, 0, math.pi, 32), 1.3, 140, seed + 40, ghost=False)
+            if se:   # the beer line under the head, seen through the glass
+                cx, cy, rx, ry = se
+                stroke(d, ellipse_pts(cx, cy, rx, ry, 0, math.pi, 32), 1.3, 150, seed + 40, ghost=False)
             if foam_top < ymin - 0.002:
                 # the crown above the rim: scallops
                 rx_ = width_at(shape, ymin + 0.005)
@@ -254,12 +275,11 @@ def draw_frame(drink, level, head_scale=1.0):
                 stroke(d, pts, 1.6, 230, seed + 4)
             else:
                 # the head's top inside the glass: a scalloped ellipse
-                te = surface_ellipse(foam_top)
                 if te:
                     cx, cy, rx, ry = te
-                    pts = [(x, y - (1.5 * SS) * abs(math.sin(i * 1.7))) for i, (x, y) in enumerate(ellipse_pts(cx, cy, rx - 1.5 * SS, ry, 0, math.pi, 40))]
+                    pts = [(x, y - (1.5 * SS) * abs(math.sin(i * 1.7))) for i, (x, y) in enumerate(ellipse_pts(cx, cy, rx, ry, 0, math.pi, 40))]
                     stroke(d, pts, 1.5, 200, seed + 4, ghost=False)
-                    stroke(d, ellipse_pts(cx, cy, rx - 1.5 * SS, ry, math.pi, 2 * math.pi, 32), 1.2, 110, seed + 5, ghost=False)
+                    stroke(d, ellipse_pts(cx, cy, rx, ry, math.pi, 2 * math.pi, 32), 1.2, 110, seed + 5, ghost=False)
             rnd = random.Random(seed + 5)
             for i in range(10):
                 yy = rnd.uniform(inside_top + 0.01, surface - 0.01)
@@ -286,43 +306,48 @@ def draw_frame(drink, level, head_scale=1.0):
             stroke(d, wedge, 1.3, 220, seed + 51, closed=True, ghost=False)
 
     # ---- the glass ----
-    layer, off = hatch((X(xmin + (xmax - xmin) * 0.80, w), Y(ymin), X(xmax, w), Y(ymax)), 6.0 * SS, -4, 1.0, 95, seed + 6, (0.35, 0.9))
-    paste_through(img, layer, off, bmask)
-    layer, off = hatch((X(xmin, w), Y(ymin), X(xmin + (xmax - xmin) * 0.07, w), Y(ymax)), 6.0 * SS, -4, 0.9, 60, seed + 8, (0.3, 0.7))
-    paste_through(img, layer, off, bmask)
+    # the walls: dense pen hatching down the right fifth and a lighter strip on the left
+    wall = bmask
+    layer, off = hatch((X(xmin + (xmax - xmin) * 0.78, w), Y(ymin), X(xmax, w), Y(ymax)), 3.6 * SS, -4, 1.0, 190, seed + 6, (0.4, 0.95))
+    paste_through(img, layer, off, wall)
+    layer, off = hatch((X(xmin, w), Y(ymin), X(xmin + (xmax - xmin) * 0.10, w), Y(ymax)), 4.0 * SS, -4, 0.9, 120, seed + 8, (0.35, 0.8))
+    paste_through(img, layer, off, wall)
     # two reflection strokes down the left of the bowl
     for k, fx in enumerate((0.20, 0.27)):
         ya = ymin + (ymax - ymin) * (0.14 + 0.04 * k); yb = ymin + (ymax - ymin) * (0.52 - 0.10 * k)
         xa = width_at(shape, ya); xb = width_at(shape, yb)
         if xa and xb:
             stroke(d, [(X(xa[0] + (xa[1] - xa[0]) * fx, w), Y(ya)), (X(xb[0] + (xb[1] - xb[0]) * fx, w), Y(yb))], 1.1, 75, seed + 60 + k, ghost=False)
-    # the thick floor of a heavy glass: a line across and horizontal hatching under it
-    if shape in THICK_BASE or shape in ("vaasje", "fluitje"):
-        fx = width_at(shape, floor)
-        if fx:
-            stroke(d, [(X(fx[0], w) + 2 * SS, Y(floor)), (X(fx[1], w) - 2 * SS, Y(floor))], 1.6, 190, seed + 9)
-            layer, off = hatch((X(xmin, w), Y(floor) + 2 * SS, X(xmax, w), Y(bot)), 4.5 * SS, 90, 1.0, 80, seed + 10, (0.6, 1.0))
+    # the thick floor of a heavy glass: the floor as an ellipse, vertical ribs under it
+    if shape in THICK_BASE:
+        fe = surface_ellipse(floor, inset=1.0 * SS)
+        if fe:
+            cx, cy, rx, ry = fe
+            stroke(d, ellipse_pts(cx, cy, rx, ry, math.pi, 2 * math.pi, 40), 1.3, 110, seed + 9, ghost=False)
+            stroke(d, ellipse_pts(cx, cy, rx, ry, 0, math.pi, 40), 1.8, 220, seed + 9)
+            layer, off = hatch((X(xmin, w), cy + ry * 0.6, X(xmax, w), Y(bot)), 3.0 * SS, 0, 1.1, 170, seed + 10, (0.75, 1.0))
             paste_through(img, layer, off, bmask)
     # outline: from the right end of the rim round the bottom to the left end, open at
     # the top, where the rim ellipse closes the glass
-    stroke(d, bowl[1:] + bowl[:1], 3.0, 255, seed + 11)
+    stroke(d, bowl[1:] + bowl[:1], 3.2, 255, seed + 11)
     # the rim: the back arc light, the front arc dark; hidden under an overflowing head
     overflow = is_beer and surface is not None and (surface - head) < ymin - 0.002
     if rimx and not overflow:
         cx = (X(rimx[0], w) + X(rimx[1], w)) / 2; cy = Y(ymin + 0.004); rx = rim_w / 2
-        stroke(d, ellipse_pts(cx, cy, rx, rim_ry, math.pi, 2 * math.pi, 40), 1.6, 120, seed + 70, ghost=False)
+        stroke(d, ellipse_pts(cx, cy, rx, rim_ry, math.pi, 2 * math.pi, 40), 1.8, 170, seed + 70, ghost=False)
         stroke(d, ellipse_pts(cx, cy, rx, rim_ry, 0, math.pi, 40), 2.6, 255, seed + 71)
     # stem and foot
     if shape in STEM:
         stop, hw, fw, fy = STEM[shape]
         sx0, sx1 = X(0.5 - hw, w), X(0.5 + hw, w)
         yA, yB = Y(stop), Y(fy - 0.02)
-        stroke(d, [(sx0, yA), (sx0 * 0.97 + sx1 * 0.03, yB)], 2.4, 255, seed + 12)
-        stroke(d, [(sx1, yA), (sx1 * 0.97 + sx0 * 0.03, yB)], 2.4, 255, seed + 13)
-        fx0, fx1 = X(0.5 - fw / 2, w), X(0.5 + fw / 2, w); fyc = Y(fy - 0.005); fh = 0.018 * UH * SS
+        flare = (sx1 - sx0) * 0.6; yF = yA + 0.05 * UH * SS
+        stroke(d, [(sx0 - flare, yA), (sx0, yF), (sx0 * 0.97 + sx1 * 0.03, yB)], 2.4, 255, seed + 12)
+        stroke(d, [(sx1 + flare, yA), (sx1, yF), (sx1 * 0.97 + sx0 * 0.03, yB)], 2.4, 255, seed + 13)
+        fx0, fx1 = X(0.5 - fw / 2, w), X(0.5 + fw / 2, w); fyc = Y(fy - 0.012); fh = (fx1 - fx0) * RIM * 0.8
         foot = ellipse_pts((fx0 + fx1) / 2, fyc, (fx1 - fx0) / 2, fh, n=40)
         fm = mask_of([foot], size)
-        layer, off = hatch((fx0, fyc - fh, fx1, fyc + fh), 4.0 * SS, 90, 0.9, 80, seed + 14, (0.7, 1.0))
+        layer, off = hatch((fx0, fyc, fx1, fyc + fh), 3.0 * SS, 0, 1.0, 150, seed + 14, (0.6, 1.0))
         paste_through(img, layer, off, fm)
         stroke(d, foot, 2.4, 255, seed + 15, closed=True)
     if shape == "stein":

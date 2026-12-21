@@ -16,3 +16,4 @@ PRODUCT.md.bak
 functions/.env*
 .claude/worktrees/
 tools/__pycache__/
+__pycache__/
