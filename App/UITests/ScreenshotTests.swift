@@ -32,7 +32,14 @@ final class ScreenshotTests: XCTestCase {
         snap("08-home-populated")
         // The rows live under the map card now, so they are off screen on a
         // 6.7-inch phone until the list scrolls; then back up for the disc.
-        if !app.staticTexts["joost"].waitForExistence(timeout: 8) { app.swipeUp() }
+        // Drag from the title band, not `swipeUp()` from the centre: the centre
+        // is the map card, and a swipe that lands there opens the Map tab
+        // (rig 50904868726, light run).
+        for _ in 0..<3 where !app.staticTexts["joost"].waitForExistence(timeout: 4) {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.50))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
+            from.press(forDuration: 0.1, thenDragTo: to)
+        }
         XCTAssertTrue(app.staticTexts["joost"].waitForExistence(timeout: 15), "mate's drinks missing")
         snap("08a-home-rows")
         app.swipeDown()
