@@ -330,9 +330,10 @@ struct HomeView: View {
             .accessibilityLabel("All drinks")
             .accessibilityHint("Every drink, family by family")
             .accessibilityIdentifier("home.allDrinks")
-            Spacer(minLength: 4)
+            Spacer(minLength: 2)
             PubBadge()
-            Spacer(minLength: 4)
+                .layoutPriority(1)
+            Spacer(minLength: 2)
             // Search and profile share one pill, as in the mockup.
             HStack(spacing: 0) {
                 Button {

@@ -28,8 +28,15 @@ final class ScreenshotTests: XCTestCase {
         let home = log.waitForExistence(timeout: 20)
         if !home { snap("08x-after-seeded-signin") }
         XCTAssertTrue(home, "home did not appear for the seeded account")
-        XCTAssertTrue(app.staticTexts["joost"].waitForExistence(timeout: 15), "mate's drinks missing")
+        sleep(2) // the feed and the map pins land
         snap("08-home-populated")
+        // The rows live under the map card now, so they are off screen on a
+        // 6.7-inch phone until the list scrolls; then back up for the disc.
+        if !app.staticTexts["joost"].waitForExistence(timeout: 8) { app.swipeUp() }
+        XCTAssertTrue(app.staticTexts["joost"].waitForExistence(timeout: 15), "mate's drinks missing")
+        snap("08a-home-rows")
+        app.swipeDown()
+        sleep(1)
 
         // The hero: one big glass, families left and right, drinks up and
         // down. Two swipes left on the disc land on spirits; the shots family

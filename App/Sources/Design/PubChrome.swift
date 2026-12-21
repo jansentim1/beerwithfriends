@@ -31,20 +31,24 @@ struct ChromeButtonStyle: ButtonStyle {
 struct PubBadge: View {
     var body: some View {
         HStack(spacing: 8) {
+            // One line, always: on a 390 pt phone the word has 150 pt.
             Text("PUBDATES")
-                .font(.system(size: 22, weight: .heavy, design: .rounded))
-                .tracking(0.8)
+                .font(.system(size: 20, weight: .heavy, design: .rounded))
+                .tracking(0.6)
+                .lineLimit(1)
+                .fixedSize()
                 .foregroundStyle(Theme.label)
             Circle()
                 .fill(Theme.cream)
-                .frame(width: 36, height: 36)
+                .frame(width: 34, height: 34)
                 .overlay {
-                    DrinkGlassArt(drink: DrinkCatalog.default, level: 0, size: 30)
+                    DrinkGlassArt(drink: DrinkCatalog.default, level: 0, size: 28)
                 }
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 8)
-        .frame(height: 54)
+        .padding(.leading, 12)
+        .padding(.trailing, 7)
+        .frame(height: 52)
+        .fixedSize()
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(Theme.chrome.opacity(0.35))
