@@ -13,3 +13,7 @@ group read lines reverted to `signedIn()`, deployed by hand so TestFlight builds
 can write `variant` while the store apps keep their Groups tab. Reproduce with a
 copy of this file's rules minus the members-only clauses if a redeploy is needed
 before 1.0.6 is live. tools/deploy.sh still skips rules while this file exists.
+
+Interim 2 (2026-12-21 13:30Z): same recipe redeployed (main's rules with the two
+group read lines back to `signedIn()`), so the variant list now includes
+fluitje, salmari and limoncello. Functions deployed the same minute.
