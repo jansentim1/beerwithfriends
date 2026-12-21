@@ -152,6 +152,11 @@ final class ScreenshotTests: XCTestCase {
         if app.buttons["Close"].exists { app.buttons["Close"].tap() } else { app.swipeDown() }
 
         app.buttons["tab.beers"].tap()
+        // Home may be scrolled down from earlier steps: the header row with the
+        // profile button is the first row of the list, so pull it back into view.
+        if !app.buttons["home.profile"].waitForExistence(timeout: 3) {
+            app.swipeDown(); app.swipeDown()
+        }
         XCTAssertTrue(app.buttons["home.profile"].waitForExistence(timeout: 5), "profile button missing")
         app.buttons["home.profile"].tap()
         let nickname = app.buttons["settings.changeDisplayName"]
@@ -250,6 +255,11 @@ final class ScreenshotTests: XCTestCase {
         snap("05c-groups")
 
         app.buttons["tab.beers"].tap()
+        // Home may be scrolled down from earlier steps: the header row with the
+        // profile button is the first row of the list, so pull it back into view.
+        if !app.buttons["home.profile"].waitForExistence(timeout: 3) {
+            app.swipeDown(); app.swipeDown()
+        }
         XCTAssertTrue(app.buttons["home.profile"].waitForExistence(timeout: 5), "profile button missing")
         app.buttons["home.profile"].tap()
         XCTAssertTrue(app.navigationBars.element.waitForExistence(timeout: 5))

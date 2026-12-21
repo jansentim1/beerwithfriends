@@ -516,7 +516,7 @@ struct HomeView: View {
     /// The footnote under the hero: the invitation, or the wait.
     private var caption: String {
         let remaining = viewModel.cooldownRemaining(myUid: profile.id)
-        guard remaining > 0 else { return "Tap the glass, snap your drink" }
+        guard remaining > 0 else { return "Tap to pour · swipe for more" }
         // Ceil, so the last second still reads "next in 1s" rather than "0s".
         return "Enjoy that one first · next in \(Int(remaining.rounded(.up)))s"
     }
