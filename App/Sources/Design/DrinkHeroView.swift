@@ -122,38 +122,51 @@ struct DrinkHeroView: View {
         let index = drinks.firstIndex(of: shown) ?? 0
 
         VStack(spacing: 0) {
+            // The coaster, with the up/down steps and the position in the
+            // family down its right side, as in the mockup.
             disc(drinks: drinks, index: index)
                 .frame(maxWidth: .infinity)
+                .overlay(alignment: .trailing) {
+                    VStack(spacing: 6) {
+                        chevron("chevron.up", enabled: index > 0) { stepDrink(by: -1) }
+                        VStack(spacing: 5) {
+                            ForEach(0..<max(drinks.count, 1), id: \.self) { i in
+                                Capsule()
+                                    .fill(Theme.accent.opacity(i == index ? 1 : 0.55))
+                                    .frame(width: i == index ? 4 : 5, height: i == index ? 16 : 5)
+                            }
+                        }
+                        .animation(reduceMotion ? nil : Self.moveSpring, value: index)
+                        chevron("chevron.down", enabled: index < drinks.count - 1) { stepDrink(by: 1) }
+                    }
+                    .padding(.trailing, 2)
+                    .accessibilityHidden(true)
+                }
 
-            // The disc element already says this to VoiceOver.
-            Text(shown.label)
-                .font(Theme.heroLabel)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+            // The name, with the family arrows either side, and where you are
+            // in the family under it. The disc element already says this to VoiceOver.
+            HStack(spacing: 12) {
+                Button { stepFamily(by: -1) } label: { Image(systemName: "chevron.left") }
+                    .buttonStyle(ChromeButtonStyle(size: 44, fill: Theme.mint, ink: Theme.mintInk))
+                    .accessibilityHidden(true)
+                VStack(spacing: 2) {
+                    Text(shown.label)
+                        .font(.system(size: 30, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Theme.label)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text("\(family.label) · \(index + 1) / \(drinks.count)")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.labelSecondary)
+                }
                 .frame(maxWidth: .infinity)
-                .padding(.top, 8)
-                .accessibilityHidden(true)
-
-            familyStrip(current: family)
-                .padding(.top, 10)
-                .animation(reduceMotion ? Theme.quick : Self.moveSpring, value: shown.id)
-                // The disc's "Next family" / "Previous family" actions and the
-                // sheet cover this for VoiceOver; six more stops would only
-                // repeat the value the disc already reads.
-                .accessibilityHidden(true)
-
-            Button {
-                Haptics.light()
-                onShowAll()
-            } label: {
-                Text("All drinks")
+                Button { stepFamily(by: 1) } label: { Image(systemName: "chevron.right") }
+                    .buttonStyle(ChromeButtonStyle(size: 44, fill: Theme.mint, ink: Theme.mintInk))
+                    .accessibilityHidden(true)
             }
-            .buttonStyle(PillButtonStyle(emphasis: .quiet))
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-            .accessibilityHint("Every drink, family by family")
-            .accessibilityIdentifier("home.allDrinks")
-            .padding(.top, 4)
+            .padding(.top, 18)
+            .padding(.horizontal, 4)
+            .accessibilityHidden(true)
         }
         // Home seeds `shown` from the same memory as the positions, so this
         // only matters when a caller (a preview) hands in something else.
@@ -206,10 +219,9 @@ struct DrinkHeroView: View {
         let washOut = reduceMotion ? 0.09 : 0.6
 
         return ZStack {
-            // A white plate with a dark ring, like the Beer With Me reference
-            // (Tim, 2026-12-20): the glass stands on surface, not on amber.
-            Circle()
-                .fill(Theme.surface)
+            // The cream beer mat of Gijs's mockup: words round the edge, a
+            // dashed ring, a paper centre the glass stands on.
+            CoasterBackground(diameter: diameter)
             // The pour glows the plate in the drink's own colour from inside,
             // then lets go: a red wine pours red, a stout pours dark.
             Circle()
@@ -242,15 +254,12 @@ struct DrinkHeroView: View {
                     .allowsHitTesting(false)
             }
 
-            // The ring sits just inside the edge, over the glow and the pages.
-            Circle()
-                .strokeBorder(Color.primary.opacity(colorScheme == .dark ? 0.18 : 0.12), lineWidth: 2)
-                .allowsHitTesting(false)
         }
         .frame(width: diameter, height: diameter)
         // Pages, wash and drops stay inside the disc; taps outside it do nothing.
         .clipShape(Circle())
         .contentShape(Circle())
+        .shadow(color: .black.opacity(0.35), radius: diameter * 0.07, y: diameter * 0.04)
         // Only an upload disables the disc. A locked disc stays tappable on
         // purpose: the tap is what tells you why nothing happened.
         .disabled(isBusy)
@@ -274,14 +283,6 @@ struct DrinkHeroView: View {
         }
         .accessibilityAction(named: "Next family") { stepFamily(by: 1) }
         .accessibilityAction(named: "Previous family") { stepFamily(by: -1) }
-        // Real buttons, outside the disc element: one page up or down. Hidden
-        // at the ends so an arrow never promises nothing.
-        .overlay(alignment: .top) {
-            chevron("chevron.up", enabled: index > 0) { stepDrink(by: -1) }
-        }
-        .overlay(alignment: .bottom) {
-            chevron("chevron.down", enabled: index < drinks.count - 1) { stepDrink(by: 1) }
-        }
         .opacity(isBusy ? 0.5 : 1)
         .animation(Theme.quick, value: isBusy)
         .lockedShake(trigger: shakes)
@@ -362,7 +363,7 @@ struct DrinkHeroView: View {
         let level = displayLevel(for: drink)
         let drawnLevel = beat.reveal < 1 ? min(level, beat.reveal) : level
         if DrinkGlassImageView.available(drink) {
-            DrinkGlassImageView(drink: drink, level: level, size: diameter * 0.80,
+            DrinkGlassImageView(drink: drink, level: level, size: diameter * 0.60,
                                 headBoost: beat.headBoost, reveal: beat.reveal, settle: beat.settle)
         } else if DrinkGlass3DView.enabled {
             DrinkGlass3DView(drink: drink, level: drawnLevel, size: diameter * 0.70, headBoost: beat.headBoost)
@@ -379,8 +380,8 @@ struct DrinkHeroView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
-        .opacity(enabled ? 1 : 0)
+        .foregroundStyle(Theme.labelSecondary)
+        .opacity(enabled ? 1 : 0.25)
         .disabled(!enabled)
         // The disc's adjustable action is the VoiceOver way up and down.
         .accessibilityHidden(true)
@@ -478,10 +479,10 @@ struct DrinkHeroView: View {
     }
 
     private func stepFamily(by delta: Int) {
+        // Round and round: the arrows either side of the name never run out.
         let families = DrinkFamily.allCases
         guard let index = families.firstIndex(of: shown.family) else { return }
-        let target = index + delta
-        guard families.indices.contains(target) else { return }
+        let target = (index + delta + families.count) % families.count
         jump(to: families[target])
     }
 

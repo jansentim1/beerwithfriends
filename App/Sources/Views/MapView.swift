@@ -111,11 +111,9 @@ struct MapView: View {
             selection = ClusterSelection(id: cluster.id)
         } label: {
             Circle()
-                .fill(Theme.surface)
+                .fill(Theme.cream)
                 .frame(width: 60, height: 60)
-                .overlay {
-                    Circle().fill(Theme.accentSoft)
-                }
+                .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
                 .overlay {
                     // The glass drains with the beer, exactly as in the feed.
                     DrinkGlassArt(drink: newest.served, level: newest.fillLevel(now: Date()), size: 38)

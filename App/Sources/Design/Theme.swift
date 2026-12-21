@@ -7,42 +7,46 @@ import UIKit
 enum Theme {
     // MARK: Colour
 
-    /// "Pint amber": the one committed accent. Tuned per scheme so it stays legible on
-    /// white and on near-black (light ≈ #E68A00, dark ≈ #FFA733).
-    static let accent = Color(UIColor { trait in
-        trait.userInterfaceStyle == .dark
-            ? UIColor(red: 1.00, green: 0.655, blue: 0.20, alpha: 1)
-            : UIColor(red: 0.90, green: 0.54, blue: 0.00, alpha: 1)
-    })
-    /// Ink on top of the accent (the button label): always dark, it reads in both schemes.
-    static let onAccent = Color(red: 0.16, green: 0.09, blue: 0.0)
-    /// Amber as TEXT or glyph. The fill accent is only 2.3:1 on white, so text uses a
-    /// darker amber in light mode (≈ #A35A00, ≥ 4.5:1 on white and on the wash) and the
-    /// bright accent in dark mode. Use `accent` for fills, `accentInk` for words.
-    static let accentInk = Color(UIColor { trait in
-        trait.userInterfaceStyle == .dark
-            ? UIColor(red: 1.00, green: 0.655, blue: 0.20, alpha: 1)
-            : UIColor(red: 0.64, green: 0.353, blue: 0.00, alpha: 1)
-    })
-    /// Soft amber wash for avatar circles and the sealed chip's background in quiet states.
-    static let accentSoft = Color(UIColor { trait in
-        trait.userInterfaceStyle == .dark
-            ? UIColor(red: 1.00, green: 0.655, blue: 0.20, alpha: 0.18)
-            : UIColor(red: 0.90, green: 0.54, blue: 0.00, alpha: 0.14)
-    })
-    /// Cards on the ground. Light: the system grouped white. Dark: a neutral grey
-    /// lifted off a near-black ground (Menno: "heel donker" on the system black),
-    /// so dark mode reads as evening, not a void.
-    static let surface = Color(UIColor { trait in
-        trait.userInterfaceStyle == .dark
-            ? UIColor(red: 0.149, green: 0.149, blue: 0.161, alpha: 1)   // #262629
-            : UIColor.secondarySystemGroupedBackground
-    })
-    static let ground = Color(UIColor { trait in
-        trait.userInterfaceStyle == .dark
-            ? UIColor(red: 0.082, green: 0.082, blue: 0.090, alpha: 1)   // #151517
-            : UIColor.systemGroupedBackground
-    })
+    // Gijs's green (WhatsApp mockup, 2026-12-21), taken over one to one. One
+    // scheme: the app is dark green by day and by night, so the system label
+    // colours are forced light at the root (`.preferredColorScheme(.dark)`).
+    private static func rgb(_ hex: UInt32) -> Color {
+        Color(red: Double((hex >> 16) & 0xff) / 255, green: Double((hex >> 8) & 0xff) / 255, blue: Double(hex & 0xff) / 255)
+    }
+    /// The yellow of the mockup's pin, dots and active family: the fill accent.
+    static let accent = rgb(0xEFC54D)
+    /// Ink on the yellow: the deep green-black of the coaster's name.
+    static let onAccent = rgb(0x25362E)
+    /// Yellow as a word or glyph on the green.
+    static let accentInk = rgb(0xF6D36B)
+    /// The quiet pill behind secondary actions ("Tap to pour · swipe for more").
+    static let accentSoft = rgb(0x365C4D)
+    /// Cards on the ground.
+    static let surface = rgb(0x1D4A3A)
+    /// The ground: the dark green behind everything.
+    static let ground = rgb(0x143A2D)
+    /// Round header buttons and the badge frame fill.
+    static let chrome = rgb(0x316F58)
+    /// The badge's outline and the light round chevron buttons.
+    static let mint = rgb(0x98C1B1)
+    static let mintInk = rgb(0x325648)
+    /// The floating tab bar and its active square.
+    static let tabBar = rgb(0x245E48)
+    static let tabActive = rgb(0x1B4636)
+    /// Text on green.
+    static let label = rgb(0xF2FFFB)
+    static let labelSecondary = rgb(0xBFE3D7)
+    static let pill = rgb(0x365C4D)
+    /// The coaster: cream mat, dashed ring, paper centre, the printed words.
+    static let cream = rgb(0xF2E8CF)
+    static let coasterRing = rgb(0xDFCFB5)
+    static let paper = rgb(0xFBF8F1)
+    static let coasterInk = rgb(0x8B7555)
+    /// Pin labels on the map card.
+    static let pinLabel = rgb(0xEAFFFB)
+    static let pinInk = rgb(0x25362E)
+    /// Multiplied over the dark map so its streets go the mockup's green.
+    static let mapTint = rgb(0x5FA688)
 
     // MARK: Shape
 
@@ -70,9 +74,12 @@ enum Theme {
     /// Call from the AppDelegate: large titles and inline titles in SF Rounded.
     static func installNavigationBarAppearance() {
         let appearance = UINavigationBarAppearance()
-        appearance.configureWithDefaultBackground()
-        appearance.largeTitleTextAttributes = [.font: roundedUIFont(textStyle: .largeTitle)]
-        appearance.titleTextAttributes = [.font: roundedUIFont(textStyle: .headline, weight: .semibold)]
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = UIColor(ground)
+        appearance.shadowColor = .clear
+        let ink = UIColor(label)
+        appearance.largeTitleTextAttributes = [.font: roundedUIFont(textStyle: .largeTitle), .foregroundColor: ink]
+        appearance.titleTextAttributes = [.font: roundedUIFont(textStyle: .headline, weight: .semibold), .foregroundColor: ink]
         UINavigationBar.appearance().standardAppearance = appearance
         UINavigationBar.appearance().scrollEdgeAppearance = appearance
         UINavigationBar.appearance().compactAppearance = appearance

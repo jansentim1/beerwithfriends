@@ -74,6 +74,7 @@ struct HomeView: View {
     /// The All drinks sheet: every family as a section, the list fallback for
     /// the hero's swipes.
     @State private var showAllDrinks = false
+    @State private var showSettings = false
     /// The drink picked in that sheet, held until the sheet is really gone
     /// (see `allDrinksDismissed`).
     @State private var allDrinksPick: Drink?
@@ -120,18 +121,28 @@ struct HomeView: View {
                 // runs, the same tick goes to 1 s so "next in Ns" counts down —
                 // and drops back to 60 s the moment it is over.
                 TimelineView(.periodic(from: glassClock, by: isLocked ? 1 : 60)) { context in
+                    // The view model already filtered against the seen clock
+                    // on this tick; the hard expiry is re-checked here so a
+                    // row cannot outlive it between ticks.
+                    let rows = viewModel.feed.filter { $0.expiresAt > context.date }
                     List {
                         Section {
+                            homeHeader
+                                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 12, trailing: 16))
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(Color.clear)
                             heroRow(now: context.date, width: proxy.size.width)
-                                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 20, trailing: 16))
+                                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 12, trailing: 16))
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(Color.clear)
+                            // The mockup's second half: the map of where the mates
+                            // are, right under the glass.
+                            HomeMapCard(beers: rows, myUid: profile.id, now: context.date, height: 260)
+                                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(Color.clear)
                         }
 
-                        // The view model already filtered against the seen clock
-                        // on this tick; the hard expiry is re-checked here so a
-                        // row cannot outlive it between ticks.
-                        let rows = viewModel.feed.filter { $0.expiresAt > context.date }
                         if rows.isEmpty {
                             Section {
                                 // Top-aligned under the hero, so the title and
@@ -158,6 +169,8 @@ struct HomeView: View {
                     .scrollContentBackground(.hidden)
                     .background(Theme.ground.ignoresSafeArea())
                     .listSectionSeparator(.hidden)
+                    // Room for the floating tab bar.
+                    .contentMargins(.bottom, 100, for: .scrollContent)
                     // Pull-to-refresh works on the empty state too: the hero row keeps
                     // the list scrollable even with no beers.
                     .refreshable {
@@ -168,8 +181,8 @@ struct HomeView: View {
                     .animation(reduceMotion ? Theme.quick : Theme.spring, value: viewModel.feed.map(\.id))
                 }
             }
-            .navigationTitle("PubDates")
-            .navigationBarTitleDisplayMode(.large)
+            // The header row carries the badge and the buttons instead.
+            .toolbar(.hidden, for: .navigationBar)
             .alert("Oops", isPresented: errorBinding) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -225,6 +238,9 @@ struct HomeView: View {
         // A pick here is a tap on the disc: same lock, same pour, same camera,
         // run from `onDismiss` so the camera never presents over a sheet that
         // is still leaving, and the pour plays where you can see it.
+        .sheet(isPresented: $showSettings) {
+            SettingsView(profile: profile)
+        }
         .sheet(isPresented: $showAllDrinks, onDismiss: allDrinksDismissed) {
             AllDrinksSheet(current: shownDrink) { drink in
                 allDrinksPick = drink
@@ -298,6 +314,46 @@ struct HomeView: View {
         }
     }
 
+    // MARK: - Header
+
+    /// The mockup's top row: a plus for every drink, the PUBDATES badge, search
+    /// (the Mates tab) and your profile (Settings, as a sheet).
+    private var homeHeader: some View {
+        HStack(spacing: 10) {
+            Button {
+                Haptics.light()
+                showAllDrinks = true
+            } label: {
+                Image(systemName: "plus")
+            }
+            .buttonStyle(ChromeButtonStyle())
+            .accessibilityLabel("All drinks")
+            .accessibilityHint("Every drink, family by family")
+            .accessibilityIdentifier("home.allDrinks")
+            Spacer(minLength: 4)
+            PubBadge()
+            Spacer(minLength: 4)
+            Button {
+                Haptics.light()
+                NotificationCenter.default.post(name: .pubDatesSwitchToFriends, object: nil)
+            } label: {
+                Image(systemName: "magnifyingglass")
+            }
+            .buttonStyle(ChromeButtonStyle())
+            .accessibilityLabel("Find mates")
+            .accessibilityIdentifier("home.search")
+            Button {
+                Haptics.light()
+                showSettings = true
+            } label: {
+                Image(systemName: "person.crop.circle")
+            }
+            .buttonStyle(ChromeButtonStyle())
+            .accessibilityLabel("Your profile and settings")
+            .accessibilityIdentifier("home.profile")
+        }
+    }
+
     // MARK: - Hero
 
     /// The glass owns the screen: swipe to what you are drinking (Tim: "je moet
@@ -340,10 +396,14 @@ struct HomeView: View {
             // One footnote does both jobs: the invitation, and — while the lock
             // runs — the reason and the wait, counting down on the same tick.
             Text(caption)
-                .font(.footnote)
-                .foregroundStyle(lockedNudge ? Theme.accentInk : Color.secondary)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(lockedNudge ? Theme.accentInk : Theme.label)
                 .animation(Theme.quick, value: lockedNudge)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 32)
+                .background(Theme.pill, in: Capsule())
+                .frame(maxWidth: .infinity)
+                .padding(.top, 10)
         }
         .disabled(viewModel.isUploadingPhoto)
     }
@@ -567,7 +627,8 @@ struct HomeView: View {
         let identity = VStack(alignment: .leading, spacing: 2) {
             // "You" stays a standalone static text — the UI test looks for it.
             Text(isMine ? "You" : beer.ownerName)
-                .font(.headline)
+                .font(.system(.headline, design: .rounded, weight: .bold))
+                .foregroundStyle(Theme.label)
                 .lineLimit(isAccessibilitySize ? nil : 1)
             metadataLine(for: beer, isAccessibilitySize: isAccessibilitySize, now: now)
         }
@@ -593,7 +654,10 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
+        // A card, as in the mockup: the row sits on its own slab of surface.
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.surface))
+        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
         .listRowSeparator(.hidden)
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if !isMine {
@@ -680,7 +744,8 @@ struct HomeView: View {
         let level = beer.fillLevel(now: now)
         return DrinkGlassArt(drink: beer.served, level: level, size: 44)
             .frame(width: 56, height: 56)
-            .background(Theme.accentSoft, in: Circle())
+            // Cream under the pen lines, as on the coaster.
+            .background(Theme.cream, in: Circle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(
                 "\(name) is having \(beer.served.label), glass \(Int(level * 100)) percent"

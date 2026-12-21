@@ -108,15 +108,15 @@ final class ScreenshotTests: XCTestCase {
             sleep(1)
         }
 
-        app.tabBars.buttons["Map"].tap()
+        app.buttons["tab.map"].tap()
         XCTAssertTrue(app.navigationBars.element.waitForExistence(timeout: 5))
         sleep(3) // map tiles + pin framing
         snap("08b-map-pins")
 
         // The tab bar can swallow a tap while the map is still settling.
-        app.tabBars.buttons["Groups"].tap()
+        app.buttons["tab.groups"].tap()
         if !app.staticTexts["De Kroeg"].waitForExistence(timeout: 8) {
-            app.tabBars.buttons["Groups"].tap()
+            app.buttons["tab.groups"].tap()
         }
         XCTAssertTrue(app.staticTexts["De Kroeg"].waitForExistence(timeout: 10), "groups missing")
         // Groups are members-only: the seed puts only Joost in De Rivalen, so
@@ -151,7 +151,9 @@ final class ScreenshotTests: XCTestCase {
                       "add-everyone-as-mates button missing")
         if app.buttons["Close"].exists { app.buttons["Close"].tap() } else { app.swipeDown() }
 
-        app.tabBars.buttons["Settings"].tap()
+        app.buttons["tab.beers"].tap()
+        XCTAssertTrue(app.buttons["home.profile"].waitForExistence(timeout: 5), "profile button missing")
+        app.buttons["home.profile"].tap()
         let nickname = app.buttons["settings.changeDisplayName"]
         XCTAssertTrue(nickname.waitForExistence(timeout: 5))
         nickname.tap()
@@ -232,22 +234,24 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["You"].waitForExistence(timeout: 10), "logged beer row missing")
         snap("04-home-beer")
 
-        app.tabBars.buttons["Mates"].tap()
+        app.buttons["tab.mates"].tap()
         XCTAssertTrue(app.navigationBars.element.waitForExistence(timeout: 5))
         snap("05-friends")
 
-        app.tabBars.buttons["Map"].tap()
+        app.buttons["tab.map"].tap()
         XCTAssertTrue(app.navigationBars.element.waitForExistence(timeout: 5))
         // The empty map carries the "put me on the map" opt-in.
         XCTAssertTrue(app.buttons["map.sharePlace"].waitForExistence(timeout: 5),
                       "map empty state is missing the share-place button")
         snap("05b-map")
 
-        app.tabBars.buttons["Groups"].tap()
+        app.buttons["tab.groups"].tap()
         XCTAssertTrue(app.navigationBars.element.waitForExistence(timeout: 5))
         snap("05c-groups")
 
-        app.tabBars.buttons["Settings"].tap()
+        app.buttons["tab.beers"].tap()
+        XCTAssertTrue(app.buttons["home.profile"].waitForExistence(timeout: 5), "profile button missing")
+        app.buttons["home.profile"].tap()
         XCTAssertTrue(app.navigationBars.element.waitForExistence(timeout: 5))
         snap("06-settings")
     }

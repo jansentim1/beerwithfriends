@@ -136,8 +136,7 @@ private struct MainTabView: View {
     @EnvironmentObject private var appState: AppState
     let profile: UserProfile
 
-    private enum Tab: Hashable { case beers, friends, map, groups, settings }
-    @State private var selectedTab: Tab = .beers
+    @State private var selectedTab: PubTab = .beers
 
     var body: some View {
         // Non-nil exactly while phase == .ready (see AppState).
@@ -153,29 +152,36 @@ private struct MainTabView: View {
                             .recordScreenshot(beerId: beerId)
                     }
                 )
-                .tabItem { Label("Beers", systemImage: "mug.fill") }
-                .tag(Tab.beers)
+                .toolbar(.hidden, for: .tabBar)
+                .tag(PubTab.beers)
 
                 FriendsView(profile: profile, friendService: friendService)
-                    .tabItem { Label("Mates", systemImage: "person.2.fill") }
-                    .tag(Tab.friends)
+                    .toolbar(.hidden, for: .tabBar)
+                    .tag(PubTab.friends)
 
                 MapView(profile: profile, beerService: beerService)
-                    .tabItem { Label("Map", systemImage: "map.fill") }
-                    .tag(Tab.map)
+                    .toolbar(.hidden, for: .tabBar)
+                    .tag(PubTab.map)
 
                 GroupsView(profile: profile, groupService: groupService)
-                    .tabItem { Label("Groups", systemImage: "trophy.fill") }
-                    .tag(Tab.groups)
-
-                SettingsView(profile: profile)
-                    .tabItem { Label("Settings", systemImage: "gearshape.fill") }
-                    .tag(Tab.settings)
+                    .toolbar(.hidden, for: .tabBar)
+                    .tag(PubTab.groups)
+            }
+            // Gijs's four-tab bar floats over the content; Settings moved to the
+            // profile button on Home.
+            .overlay(alignment: .bottom) {
+                PubTabBar(selected: $selectedTab)
+                    .padding(.bottom, 6)
             }
             .tint(Theme.accent)
+            // One scheme: dark green by day and by night, so system labels are light.
+            .preferredColorScheme(.dark)
             // Home's empty state offers "Add a mate"; it posts this to switch tabs.
             .onReceive(NotificationCenter.default.publisher(for: .pubDatesSwitchToFriends)) { _ in
                 selectedTab = .friends
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .pubDatesSwitchToMap)) { _ in
+                selectedTab = .map
             }
             // A `/join/<code>` link: the code is already in AppState, this brings
             // the Groups tab forward so GroupsView can consume it.
