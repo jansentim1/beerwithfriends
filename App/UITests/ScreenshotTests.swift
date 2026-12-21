@@ -52,18 +52,18 @@ final class ScreenshotTests: XCTestCase {
         sleep(1)
         snap("08k-hero-shots")
         // Every drink is also a list: the sheet is the VoiceOver path and the
-        // way to find the baby bottle without swiping.
+        // way to find the last drink without swiping.
         let allDrinks = app.buttons["home.allDrinks"]
         XCTAssertTrue(allDrinks.waitForExistence(timeout: 5), "All drinks button missing")
         allDrinks.tap()
         XCTAssertTrue(app.buttons["home.drink.pils"].waitForExistence(timeout: 5), "All drinks sheet did not open")
         snap("08l-all-drinks")
-        // The bottle is the last family, thirty rows down a lazy List inside a
+        // Limoncello is the last row, thirty rows down a lazy List inside a
         // sheet: the first drag grows the sheet to its large detent, the rest
         // scroll the list. A slow press-and-drag on the list, not `swipeUp()`
         // on a row: the quick swipe landed as a tap on the row underneath and
         // poured a drink (rig 50529768026 ended in the camera).
-        let bottle = app.buttons["home.drink.babymilk"]
+        let bottle = app.buttons["home.drink.limoncello"]
         let sheetList = app.collectionViews.allElementsBoundByIndex.last ?? app.collectionViews.firstMatch
         // Existence is enough: a lazy List row exists only once it is laid out,
         // and asking `isHittable` of a row half off-screen throws.
@@ -72,7 +72,7 @@ final class ScreenshotTests: XCTestCase {
             let to = sheetList.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
             from.press(forDuration: 0.15, thenDragTo: to)
         }
-        XCTAssertTrue(bottle.waitForExistence(timeout: 5), "baby milk missing from the All drinks sheet")
+        XCTAssertTrue(bottle.waitForExistence(timeout: 5), "limoncello missing from the All drinks sheet")
         snap("08m-all-drinks-end")
         let done = app.buttons["home.allDrinks.done"]
         if done.exists { done.tap() } else { app.swipeDown() }

@@ -23,7 +23,7 @@ struct AllDrinksSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(DrinkFamily.allCases, id: \.self) { family in
+                ForEach(DrinkFamily.pickable, id: \.self) { family in
                     Section(family.label) {
                         ForEach(DrinkCatalog.drinks(in: family)) { drink in
                             row(drink)

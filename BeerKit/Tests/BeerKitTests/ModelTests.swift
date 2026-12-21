@@ -18,8 +18,8 @@ import Testing
         #expect(DrinkKind.babymilk.pushPhrase == "a baby bottle")
     }
     @Test func catalogueCoversEveryFamilyAndEveryOldGlass() {
-        // Six families across, each with at least two drinks to swipe between.
-        for family in DrinkFamily.allCases {
+        // Five pickable families across, each with at least two drinks to swipe between.
+        for family in DrinkFamily.pickable {
             #expect(DrinkCatalog.drinks(in: family).count >= 2, "\(family)")
             #expect(DrinkCatalog.drinks(in: family).allSatisfy { $0.family == family })
         }
@@ -38,8 +38,9 @@ import Testing
         }
         #expect(DrinkCatalog.drink(id: "wine")?.inPicker == false)
         #expect(DrinkCatalog.first(in: .beer).id == "pils")
-        #expect(DrinkCatalog.first(in: .zero).id == "water")
-        #expect(DrinkCatalog.drinks(in: .zero).last?.id == "babymilk")
+        #expect(DrinkCatalog.drinks(in: .zero).isEmpty)          // zero-alcohol drinks are off the picker
+        #expect(DrinkCatalog.drink(id: "babymilk")?.inPicker == false)
+        #expect(DrinkFamily.pickable == [.beer, .wine, .spirits, .cocktails, .shots])
         #expect(DrinkCatalog.drink(id: "stout")?.family == .beer)
     }
 

@@ -65,3 +65,23 @@ def flatten(cmds, n=24):
             cur=(x,y)
     return pts
 
+
+# ---- Gijs's six glasses, traced from his sheet (tools/sketch/trace_gijs.py) ----
+# They replace the hand-set paths above for the same shape names, so the app's
+# fluitje, wine glass, Guinness pint, shot, martini and tumbler ARE his drawings.
+# UNDER holds a traced stem-and-foot profile (right edge, top to bottom);
+# RIM_RATIO the rim ellipse's half height over its width, as he drew it.
+UNDER = {}
+RIM_RATIO = {}
+try:
+    from shapes_gijs import TRACED
+except ImportError:  # pragma: no cover
+    TRACED = {}
+for _name, _t in TRACED.items():
+    _right = _t["bowl"]; _left = [(1 - x, y) for x, y in reversed(_right)]
+    SHAPES[_name] = [("M", *_right[0])] + [("L", x, y) for x, y in _right[1:]] + [("L", x, y) for x, y in _left]
+    WIDTH[_name] = _t["width"]; BOWL[_name] = (_right[0][1], _right[-1][1]); RIM_RATIO[_name] = _t["rim_ratio"]
+    if _t.get("under"):
+        UNDER[_name] = _t["under"]; STEM.pop(_name, None); THICK_BASE.discard(_name)
+    else:
+        THICK_BASE.add(_name)

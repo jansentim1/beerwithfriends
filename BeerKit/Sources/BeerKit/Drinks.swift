@@ -10,6 +10,10 @@ import Foundation
 public enum DrinkFamily: String, CaseIterable, Codable, Sendable {
     case beer, wine, spirits, cocktails, shots, zero
 
+    /// The families the picker shows: those with a drink in them. `.zero`
+    /// stays in the enum for docs that name it, but has no pickable drink.
+    public static var pickable: [DrinkFamily] { allCases.filter { !DrinkCatalog.drinks(in: $0).isEmpty } }
+
     public var label: String {
         switch self {
         case .beer: return "Beer"
@@ -149,9 +153,11 @@ public enum DrinkCatalog {
         Drink(id: "limoncello", family: .shots, label: "Limoncello", pushPhrase: "a limoncello", glass: .shot, liquid: .blond),
         // Zero: the ones without alcohol, the baby bottle last (Tim, 2026-12-19:
         // "bij zero de babyfles onderaan").
-        Drink(id: "water", family: .zero, label: "Water", pushPhrase: "a glass of water", glass: .highball, liquid: .water),
-        Drink(id: "cola", family: .zero, label: "Cola", pushPhrase: "a cola", glass: .highball, liquid: .cola),
-        Drink(id: "babymilk", family: .zero, label: "Baby bottle", pushPhrase: "a baby bottle", glass: .bottle, liquid: .milk),
+        // Zero-alcohol drinks left the picker (Tim, 2026-12-21: "haal alle zero's
+        // weg"); the ids stay so old docs still name a drink.
+        Drink(id: "water", family: .zero, label: "Water", pushPhrase: "a glass of water", glass: .highball, liquid: .water, inPicker: false),
+        Drink(id: "cola", family: .zero, label: "Cola", pushPhrase: "a cola", glass: .highball, liquid: .cola, inPicker: false),
+        Drink(id: "babymilk", family: .zero, label: "Baby bottle", pushPhrase: "a baby bottle", glass: .bottle, liquid: .milk, inPicker: false),
     ]
 
     private static let byId: [String: Drink] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })

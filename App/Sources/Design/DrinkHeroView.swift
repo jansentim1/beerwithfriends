@@ -16,7 +16,7 @@ import UIKit
 /// touches rather than a hand-rolled drag (Tim, after the first device test:
 /// "je moet ook kunnen swipen naar beneden om de verschillende per categorie te
 /// kiezen"). Across: one page per family (beer, wine, spirits, cocktails,
-/// shots, zero). Inside each: one vertical page per drink. Perpendicular
+/// shots). Inside each: one vertical page per drink. Perpendicular
 /// nesting is the standard idiom. The vertical pages also sit inside Home's
 /// vertical List, the same axis: the inner scroll view takes the drag first
 /// and hands the rest to the List once it reaches its first or last drink,
@@ -237,7 +237,7 @@ struct DrinkHeroView: View {
 
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
-                    ForEach(DrinkFamily.allCases, id: \.self) { family in
+                    ForEach(DrinkFamily.pickable, id: \.self) { family in
                         familyPage(family, diameter: diameter)
                             .id(family.rawValue)
                     }
@@ -389,16 +389,16 @@ struct DrinkHeroView: View {
 
     // MARK: - Family strip
 
-    /// The six family names across the width, the current one in Amber Ink
+    /// The five family names across the width, the current one in Amber Ink
     /// over a 2 pt underline in the colour of the drink on the disc, which
     /// slides to the next word as the family changes. A tap jumps straight there.
     private func familyStrip(current: DrinkFamily) -> some View {
         ViewThatFits(in: .horizontal) {
-            familyRow(DrinkFamily.allCases, current: current)
-            // Large Dynamic Type: two rows of three rather than a truncation.
+            familyRow(DrinkFamily.pickable, current: current)
+            // Large Dynamic Type: two rows rather than a truncation.
             VStack(spacing: 0) {
-                familyRow(Array(DrinkFamily.allCases.prefix(3)), current: current)
-                familyRow(Array(DrinkFamily.allCases.suffix(3)), current: current)
+                familyRow(Array(DrinkFamily.pickable.prefix(3)), current: current)
+                familyRow(Array(DrinkFamily.pickable.dropFirst(3)), current: current)
             }
         }
     }
@@ -480,7 +480,7 @@ struct DrinkHeroView: View {
 
     private func stepFamily(by delta: Int) {
         // Round and round: the arrows either side of the name never run out.
-        let families = DrinkFamily.allCases
+        let families = DrinkFamily.pickable
         guard let index = families.firstIndex(of: shown.family) else { return }
         let target = (index + delta + families.count) % families.count
         jump(to: families[target])
@@ -561,7 +561,7 @@ struct DrinkHeroView: View {
 
     private static func initialPositions() -> [DrinkFamily: String] {
         var positions: [DrinkFamily: String] = [:]
-        for family in DrinkFamily.allCases { positions[family] = remembered(in: family).id }
+        for family in DrinkFamily.pickable { positions[family] = remembered(in: family).id }
         let start = restoredDrink()
         positions[start.family] = start.id
         return positions

@@ -1016,7 +1016,7 @@ private struct GlassPreviewGrid: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ForEach(DrinkFamily.allCases, id: \.self) { family in
+                ForEach(DrinkFamily.pickable, id: \.self) { family in
                     Text(family.label).font(.caption.weight(.semibold))
                     ScrollView(.horizontal) {
                         HStack(alignment: .bottom, spacing: 8) {
