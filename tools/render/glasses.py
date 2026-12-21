@@ -12,7 +12,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 # ---- the 2D silhouettes, ported from App/Sources/Design/DrinkGlass.swift ----
 # Unit box: x 0..1 (centre 0.5), y 0 at the top. Each list is a path.
 SHAPES = {
- "pils": [("M",.07,.02),("L",.93,.02),("L",.80,.92),("Q",.79,.97,.72,.97),("L",.28,.97),("Q",.21,.97,.20,.92)],
+ # The Dutch pils glasses: vaasje 13 cm high, rim 6.6 cm, foot 5.2 cm; fluitje
+ # 17 cm, rim 5.2, foot 4.6. One unit of height is 17 cm, so the vaasje is the
+ # shorter of the two. Both on a thick base (THICK_BASE).
+ "vaasje": [("M",.04,.205),("L",.96,.205),("L",.87,.90),("Q",.865,.97,.78,.97),("L",.22,.97),("Q",.135,.97,.13,.90)],
+ "fluitje": [("M",.036,.03),("L",.964,.03),("L",.91,.91),("Q",.91,.97,.84,.97),("L",.16,.97),("Q",.09,.97,.09,.91)],
  "pint": [("M",.13,.03),("L",.87,.03),("L",.88,.24),("L",.94,.30),("L",.87,.36),("L",.82,.90),("Q",.81,.96,.74,.96),("L",.26,.96),("Q",.19,.96,.18,.90),("L",.13,.36),("L",.06,.30),("L",.12,.24)],
  "stein": [("M",.08,.05),("L",.64,.05),("L",.64,.88),("Q",.64,.95,.56,.95),("L",.16,.95),("Q",.08,.95,.08,.88)],
  "tulip": [("M",.06,.03),("L",.94,.03),("C",.92,.22,.83,.36,.82,.52),("L",.80,.90),("Q",.79,.96,.72,.96),("L",.28,.96),("Q",.21,.96,.20,.90),("L",.18,.52),("C",.17,.36,.08,.22,.06,.03)],
@@ -28,10 +32,10 @@ SHAPES = {
  "shot": [("M",.12,.52),("L",.88,.52),("L",.81,.92),("Q",.80,.97,.74,.97),("L",.26,.97),("Q",.20,.97,.19,.92)],
  "highball": [("M",.10,.03),("L",.90,.03),("L",.88,.91),("Q",.88,.97,.80,.97),("L",.20,.97),("Q",.12,.97,.12,.91)],
 }
-WIDTH = {"pils":.56,"pint":.62,"stein":.78,"chalice":.66,"tulip":.62,"wine":.60,"flute":.42,"martini":.64,"tumbler":.62,"bottle":.50,"weizen":.50,"shot":.42,"highball":.46}
-BOWL = {"pils":(.02,.97),"pint":(.03,.96),"stein":(.05,.95),"chalice":(.05,.55),"tulip":(.03,.96),"wine":(.04,.52),"flute":(.03,.57),"martini":(.06,.52),"tumbler":(.42,.97),"bottle":(.30,.97),"weizen":(.02,.97),"shot":(.52,.97),"highball":(.03,.97)}
+WIDTH = {"vaasje":.42,"fluitje":.33,"pint":.62,"stein":.78,"chalice":.66,"tulip":.62,"wine":.60,"flute":.42,"martini":.64,"tumbler":.62,"bottle":.50,"weizen":.50,"shot":.42,"highball":.46}
+BOWL = {"vaasje":(.205,.97),"fluitje":(.03,.97),"pint":(.03,.96),"stein":(.05,.95),"chalice":(.05,.55),"tulip":(.03,.96),"wine":(.04,.52),"flute":(.03,.57),"martini":(.06,.52),"tumbler":(.42,.97),"bottle":(.30,.97),"weizen":(.02,.97),"shot":(.52,.97),"highball":(.03,.97)}
 STEM = {"chalice":(.55,.055,.46,.94),"wine":(.52,.035,.54,.94),"flute":(.56,.055,.66,.94),"martini":(.50,.030,.44,.94)}
-THICK_BASE = {"tumbler","shot"}
+THICK_BASE = {"tumbler","shot","vaasje","fluitje"}
 
 REAL = os.environ.get("GLASS_REAL", "1") == "1"
 HDRI = os.environ.get("GLASS_HDRI", os.path.expanduser("~/beerwithme-renders/hdri/studio_small_08_2k.hdr"))
@@ -39,7 +43,7 @@ HDRI = os.environ.get("GLASS_HDRI", os.path.expanduser("~/beerwithme-renders/hdr
 # Drinks that carry rising bubbles. Keyed by drink, not by liquid colour: rum
 # and Jägermeister borrow the cola colour but are still.
 FIZZY = {"bubbles","water","cola","gintonic","mojito","spritz"}
-COLD = {"pils","witbier","blond","tripel","ipa","pint","stein","white","rose","bubbles","water","gintonic","mojito","cola","vodka","limoncello","margarita"}
+COLD = {"pils","fluitje","witbier","blond","tripel","ipa","pint","stein","white","rose","bubbles","water","gintonic","mojito","cola","vodka","limoncello","margarita"}
 try:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from grade import TARGET as TARGET_COLOURS
@@ -299,8 +303,19 @@ def build(drink, level):
             bpy.ops.mesh.primitive_cube_add(size=1, location=(0,-(rb+0.0008),z), scale=((0.048 if long_ else 0.026),0.003,0.0032))
             bar=bpy.context.active_object; bar.data.materials.append(mm)
     liq=None; ztop=None; rs=0
+    # Head size for beers, a fraction of the glass height: two fingers on the
+    # Dutch pils glasses (Tim, 2026-12-21: "ik wil meer schuim"), a touch less
+    # on the others. GLASS_HEAD scales it for the pour's thick-head frame.
+    head_base=({"vaasje":0.15,"fluitje":0.15,"tulip":0.13}.get(shape,0.12)) if family=="beer" else 0.0
+    head=head_base*float(os.environ.get("GLASS_HEAD","1.0"))*(0.5+0.5*level)
     if level>0.01:
-        liq, ztop, rs = liquid_solid(inner, level)
+        lv=level
+        if family=="beer":
+            # The foam takes the top of the pour: the beer line sits under it
+            # and the crown rises a little above the rim on a full glass.
+            zf=inner[0][0]; zr=inner[-1][0]
+            lv=max(0.03, level-0.7*head_base*(0.5+0.5*level)/(zr-zf))
+        liq, ztop, rs = liquid_solid(inner, lv)
         if liq: liq.data.materials.append(mat_liquid(liquid, drink["id"], max(r for _, r in inner)))
         if liq and REAL and (family=="beer" or drink["id"] in FIZZY):
             # Bubbles: a few rising columns plus scatter, tiny.
@@ -315,8 +330,6 @@ def build(drink, level):
                 add_sphere(random.uniform(0.002,0.006),(rr*math.cos(a),rr*math.sin(a),random.uniform(inner[0][0]+0.02, ztop-0.02)),gm,8,4)
     if liq and family=="beer":
         fm=mat_foam(); random.seed(hash(drink["id"])%1000)
-        # GLASS_HEAD scales the head: the pour's "thick head" frame renders at 2.0.
-        head=(0.10 if shape=="tulip" else 0.07)*float(os.environ.get("GLASS_HEAD","1.0"))
         if REAL:
             # A real head is hundreds of small bubbles, smaller and denser on a
             # stout (nitrogen, cream) than on a lager (CO2, white and coarse).
@@ -325,14 +338,23 @@ def build(drink, level):
             fb.inputs["Base Color"].default_value=(0.84,0.78,0.66,1) if stouty else (0.84,0.83,0.80,1)
             fb.inputs["Subsurface Weight"].default_value=0.0; fb.inputs["Roughness"].default_value=0.9
             fb.inputs["Specular IOR Level"].default_value=0.3
-            cap=lathe("Head",[(ztop-0.002,0.0),(ztop-0.002,rs-0.002),(ztop+head*0.75,rs-0.003),(ztop+head*0.75,0.0)]); cap.data.materials.append(fm)
-            n=int((1400 if stouty else 900)*(rs/0.25)**2)
+            # The studio is dark (-0.9 EV) and the head gets no backlight: seen
+            # through the wall it rendered khaki. A touch of self-light keeps it
+            # the white (or cream) it is; GLASS_FOAM_GLOW tunes it.
+            fb.inputs["Base Color"].default_value=(0.90,0.84,0.72,1) if stouty else (0.93,0.92,0.89,1)
+            fb.inputs["Emission Color"].default_value=(0.92,0.86,0.74,1) if stouty else (0.97,0.96,0.93,1)
+            fb.inputs["Emission Strength"].default_value=float(os.environ.get("GLASS_FOAM_GLOW","0.6"))
+            # A domed crown: highest in the middle, settling towards the wall.
+            def dome(r): return ztop+head*(0.90-0.30*(r/max(rs,1e-3))**2)
+            prof=[(ztop-0.002,0.0),(ztop-0.002,rs-0.002)]+[(dome(rs*k/8)-0.004, rs*k/8-0.003) for k in range(8,0,-1)]+[(dome(0.0)-0.004,0.0)]
+            cap=lathe("Head",prof); cap.data.materials.append(fm)
+            n=min(2400, int((1400 if stouty else 900)*(rs/0.25)**2*(head/0.07)))
             lo,hi=(0.003,0.010) if stouty else (0.004,0.016)
             for i in range(max(n,80)):
                 a=random.uniform(0,2*math.pi); sz=random.uniform(lo,hi)
                 # Inside the rim: a bubble's edge stays within the glass wall.
                 rr=math.sqrt(random.uniform(0,1))*max(rs-sz-0.002, 0.0)
-                zz=ztop+head*0.75+random.uniform(-sz*0.8, sz*0.5)
+                zz=dome(rr)+random.uniform(-sz*0.8, sz*0.4)
                 add_sphere(sz,(rr*math.cos(a),rr*math.sin(a),zz),fm,8,4)
         else:
             # a dense cap of small bubbles on a smooth base: reads as a head, not as balls

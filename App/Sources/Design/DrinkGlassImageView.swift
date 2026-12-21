@@ -169,7 +169,8 @@ struct DrinkGlassImageView: View, Animatable {
     /// 2 % that keeps the thick heads. Re-measure if the camera changes.
     static func cavity(_ glass: GlassShape) -> (floor: CGFloat, rim: CGFloat) {
         switch glass {
-        case .pils: return (0.79, 0.12)
+        case .vaasje: return (0.77, 0.25)   // from the geometry: 0.105 + 0.728 x unit y
+        case .fluitje: return (0.77, 0.13)
         case .pint: return (0.78, 0.12)
         case .stein: return (0.74, 0.11)
         case .chalice: return (0.48, 0.13)

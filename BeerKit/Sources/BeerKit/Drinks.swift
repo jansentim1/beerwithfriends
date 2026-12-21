@@ -33,17 +33,20 @@ public enum DrinkFamily: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// The silhouette the app draws. Thirteen shapes serve every drink; the ten
-/// that existed before families keep their geometry.
+/// The silhouette the app draws. Fourteen shapes serve every drink; the ones
+/// that existed before families keep their geometry. The Dutch pils glasses
+/// (Tim, 2026-12-21: "een fluitje en een vaasje, dit lijkt op een plastic
+/// stadion bierglas") replaced the tapered cup: a vaasje is the 25 cl bar
+/// glass, a fluitje the tall slim 20 cl one.
 public enum GlassShape: String, CaseIterable, Sendable {
-    case pils, pint, stein, chalice, tulip, wine, flute, martini, tumbler, bottle
+    case vaasje, fluitje, pint, stein, chalice, tulip, wine, flute, martini, tumbler, bottle
     case weizen, shot, highball
 
     /// The `drink` value an app from before families reads for this shape:
     /// the shape itself when it had one, else the closest old glass.
     public var legacyKind: DrinkKind {
         switch self {
-        case .pils: return .pils
+        case .vaasje, .fluitje: return .pils
         case .pint: return .pint
         case .stein: return .stein
         case .chalice: return .special
@@ -101,7 +104,8 @@ public struct Drink: Hashable, Identifiable, Sendable {
 public enum DrinkCatalog {
     public static let all: [Drink] = [
         // Beer, in the order you would meet them at a bar.
-        Drink(id: "pils", family: .beer, label: "Pils", pushPhrase: "a pils", glass: .pils, liquid: .amber),
+        Drink(id: "pils", family: .beer, label: "Pils", pushPhrase: "a pils", glass: .vaasje, liquid: .amber),
+        Drink(id: "fluitje", family: .beer, label: "Fluitje", pushPhrase: "a fluitje", glass: .fluitje, liquid: .amber),
         Drink(id: "witbier", family: .beer, label: "Witbier", pushPhrase: "a witbier", glass: .weizen, liquid: .hazy),
         Drink(id: "blond", family: .beer, label: "Blond", pushPhrase: "a blond", glass: .chalice, liquid: .blond),
         Drink(id: "tripel", family: .beer, label: "Tripel", pushPhrase: "a tripel", glass: .chalice, liquid: .gold),

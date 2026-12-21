@@ -20,7 +20,7 @@ import UIKit
 // animates but the level.
 //
 // The drawing is keyed by two BeerKit tokens rather than by the drink: a
-// `GlassShape` (thirteen silhouettes serve every drink) and a `Liquid` (what
+// `GlassShape` (fourteen silhouettes serve every drink) and a `Liquid` (what
 // colour is in it). A rose and a red share the wine glass; only the liquid
 // differs.
 //
@@ -113,7 +113,7 @@ struct DrinkGlassView: View {
                             .stroke(DrinkGlassPalette.liquidTop(drink.liquid).opacity(0.9), lineWidth: 1)
                     }
                 }
-                if glass == .shot || glass == .tumbler {
+                if glass == .shot || glass == .tumbler || glass == .vaasje || glass == .fluitje {
                     // Heavy glass: a darker band across the bottom tenth.
                     BaseBandShape(glass: glass)
                         .fill(LinearGradient(colors: [Color.primary.opacity(0.04), Color.primary.opacity(0.16)],
@@ -453,7 +453,8 @@ enum DrinkGlassGeometry {
     /// flute is a sliver, a martini is wide at the rim.
     static func widthRatio(_ glass: GlassShape) -> CGFloat {
         switch glass {
-        case .pils: return 0.56
+        case .vaasje: return 0.42        // the 25 cl Dutch bar glass, a hand high
+        case .fluitje: return 0.33       // the tall slim 20 cl one
         case .pint: return 0.62
         case .stein: return 0.78          // the handle rides outside the body
         case .chalice: return 0.66
@@ -473,7 +474,8 @@ enum DrinkGlassGeometry {
     /// (Its horizontal extent comes from clipping to the silhouette.)
     static func bowl(_ glass: GlassShape) -> (top: CGFloat, bottom: CGFloat) {
         switch glass {
-        case .pils: return (0.02, 0.97)
+        case .vaasje: return (0.205, 0.97)  // shorter than the fluitje beside it
+        case .fluitje: return (0.03, 0.97)
         case .pint: return (0.03, 0.96)
         case .stein: return (0.05, 0.95)
         case .chalice: return (0.05, 0.55)
@@ -505,14 +507,26 @@ enum DrinkGlassGeometry {
     static func bowlPath(_ glass: GlassShape, in rect: CGRect) -> Path {
         var path = Path()
         switch glass {
-        case .pils:
-            // Tall tapered pint, softened at the base.
-            path.move(to: p(0.07, 0.02, rect))
-            path.addLine(to: p(0.93, 0.02, rect))
-            path.addLine(to: p(0.80, 0.92, rect))
-            path.addQuadCurve(to: p(0.72, 0.97, rect), control: p(0.79, 0.97, rect))
-            path.addLine(to: p(0.28, 0.97, rect))
-            path.addQuadCurve(to: p(0.20, 0.92, rect), control: p(0.21, 0.97, rect))
+        case .vaasje:
+            // Vaasje: 13 cm high, 6.6 cm across the rim and 5.2 at the foot,
+            // a gentle taper on a thick base. Same numbers as the render
+            // (tools/render/glasses.py SHAPES["vaasje"]).
+            path.move(to: p(0.04, 0.205, rect))
+            path.addLine(to: p(0.96, 0.205, rect))
+            path.addLine(to: p(0.87, 0.90, rect))
+            path.addQuadCurve(to: p(0.78, 0.97, rect), control: p(0.865, 0.97, rect))
+            path.addLine(to: p(0.22, 0.97, rect))
+            path.addQuadCurve(to: p(0.13, 0.90, rect), control: p(0.135, 0.97, rect))
+            path.closeSubpath()
+        case .fluitje:
+            // Fluitje: 17 cm high, 5.2 cm across the rim and 4.6 at the foot,
+            // nearly straight, on a thick base.
+            path.move(to: p(0.036, 0.03, rect))
+            path.addLine(to: p(0.964, 0.03, rect))
+            path.addLine(to: p(0.91, 0.91, rect))
+            path.addQuadCurve(to: p(0.84, 0.97, rect), control: p(0.91, 0.97, rect))
+            path.addLine(to: p(0.16, 0.97, rect))
+            path.addQuadCurve(to: p(0.09, 0.91, rect), control: p(0.09, 0.97, rect))
             path.closeSubpath()
         case .pint:
             // Nonic: straight sides with the bulge a hand's width down, the
@@ -668,7 +682,7 @@ enum DrinkGlassGeometry {
     static func decorationPath(_ glass: GlassShape, in rect: CGRect) -> Path {
         var path = Path()
         switch glass {
-        case .pils, .pint, .tulip, .tumbler, .weizen, .highball:
+        case .vaasje, .fluitje, .pint, .tulip, .tumbler, .weizen, .highball:
             break // nothing under the glass
         case .stein:
             // The handle: a squared-off C hung off the mug's right wall, the
@@ -733,7 +747,7 @@ enum DrinkGlassGeometry {
         case .wine: return (0.52, 0.035, 0.54, 0.94)
         case .flute: return (0.56, 0.055, 0.66, 0.94)
         case .martini: return (0.50, 0.030, 0.44, 0.94)
-        case .pils, .pint, .stein, .tulip, .tumbler, .bottle, .weizen, .shot, .highball: return nil
+        case .vaasje, .fluitje, .pint, .stein, .tulip, .tumbler, .bottle, .weizen, .shot, .highball: return nil
         }
     }
 
@@ -781,7 +795,8 @@ enum DrinkGlassGeometry {
     /// the unit box.
     static func rimRight(_ glass: GlassShape) -> (x: CGFloat, y: CGFloat) {
         switch glass {
-        case .pils: return (0.93, 0.02)
+        case .vaasje: return (0.96, 0.205)
+        case .fluitje: return (0.964, 0.03)
         case .pint: return (0.87, 0.03)
         case .stein: return (0.64, 0.05)
         case .chalice: return (0.95, 0.04)
