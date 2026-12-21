@@ -1,5 +1,4 @@
 import BeerKit
-import MapKit
 import SwiftUI
 
 // The green chrome from Gijs's mockup (WhatsApp, 2026-12-21): a dark green
@@ -184,56 +183,70 @@ struct PubTabBar: View {
 
 // MARK: - Map card
 
-/// The map under the hero: where the mates are drinking right now, each pin
-/// the glass they hold on a cream dot with their name and how long ago. The
-/// whole card is a button to the Map tab.
+/// The map under the hero, drawn like Gijs's mockup: a dark green ground with
+/// light green streets sketched across it, the mates' pins placed on it by
+/// their real coordinates, and a yellow dot for you. Not Apple's map: the
+/// streets are an illustration, the positions are true to each other.
+/// The whole card is a button to the Map tab.
 struct HomeMapCard: View {
     let beers: [BeerLog]
     let myUid: String
     let now: Date
     let height: CGFloat
 
-    @State private var position: MapCameraPosition = .automatic
-
     private struct Pin: Identifiable {
         let id: String
         let beer: BeerLog
-        let coordinate: CLLocationCoordinate2D
+        let latitude: Double
+        let longitude: Double
     }
 
     private var pins: [Pin] {
         beers.compactMap { beer in
             guard let c = beer.placeCoordinate else { return nil }
-            return Pin(id: beer.id, beer: beer, coordinate: CLLocationCoordinate2D(latitude: c.latitude, longitude: c.longitude))
+            return Pin(id: beer.id, beer: beer, latitude: c.latitude, longitude: c.longitude)
         }
     }
 
     var body: some View {
         let pins = self.pins
-        return ZStack {
-            Map(position: $position, interactionModes: []) {
+        return GeometryReader { proxy in
+            let size = proxy.size
+            let places = Self.place(pins, in: size)
+            ZStack {
+                SketchStreets()
+                // You: a yellow dot with a soft glow, at your own drink's place or
+                // the middle of the card.
+                let me = pins.first(where: { $0.beer.ownerUid == myUid }).flatMap { places[$0.id] }
+                    ?? CGPoint(x: size.width * 0.48, y: size.height * 0.42)
+                Circle()
+                    .fill(Theme.accent.opacity(0.28))
+                    .frame(width: 44, height: 44)
+                    .position(me)
+                Circle()
+                    .fill(Theme.accent)
+                    .frame(width: 18, height: 18)
+                    .overlay(Circle().strokeBorder(Theme.paper, lineWidth: 3))
+                    .position(me)
                 ForEach(pins) { pin in
-                    Annotation("", coordinate: pin.coordinate, anchor: .center) {
+                    if pin.beer.ownerUid != myUid, let point = places[pin.id] {
                         pinView(pin.beer)
+                            .position(x: point.x, y: point.y + 18)
                     }
                 }
-            }
-            .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll, showsTraffic: false))
-            // The dark map tinted to the green of the mockup.
-            .colorMultiply(Theme.mapTint)
-            .onAppear { frame(pins) }
-            .onChange(of: pins.map(\.id)) { _, _ in frame(pins) }
-
-            if pins.isEmpty {
-                Text("Mates with their place on show land here")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Theme.labelSecondary)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 32)
-                    .background(Theme.pill, in: Capsule())
+                if pins.isEmpty {
+                    Text("Mates with their place on show land here")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.labelSecondary)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 32)
+                        .background(Theme.pill, in: Capsule())
+                        .position(x: size.width / 2, y: size.height * 0.68)
+                }
             }
         }
         .frame(height: height)
+        .background(Theme.mapGround)
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, bottomLeadingRadius: 0,
                                           bottomTrailingRadius: 0, topTrailingRadius: 28, style: .continuous))
         .contentShape(Rectangle())
@@ -247,6 +260,28 @@ struct HomeMapCard: View {
         .accessibilityIdentifier("home.mapCard")
     }
 
+    /// Where each pin lands: the pins' bounding box, a quarter of margin all
+    /// round, fitted to the card. One pin stands a little left of centre, so
+    /// the yellow dot has room.
+    private static func place(_ pins: [Pin], in size: CGSize) -> [String: CGPoint] {
+        guard !pins.isEmpty else { return [:] }
+        let lats = pins.map(\.latitude), lons = pins.map(\.longitude)
+        var minLat = lats.min()!, maxLat = lats.max()!, minLon = lons.min()!, maxLon = lons.max()!
+        // Never zoom in past a street or two.
+        let floorSpan = 0.012
+        if maxLat - minLat < floorSpan { let c = (minLat + maxLat) / 2; minLat = c - floorSpan / 2; maxLat = c + floorSpan / 2 }
+        if maxLon - minLon < floorSpan * 1.6 { let c = (minLon + maxLon) / 2; minLon = c - floorSpan * 0.8; maxLon = c + floorSpan * 0.8 }
+        let insetX = size.width * 0.18, insetY = size.height * 0.22
+        let usableW = size.width - 2 * insetX, usableH = size.height - 2 * insetY
+        var out: [String: CGPoint] = [:]
+        for pin in pins {
+            let fx = (pin.longitude - minLon) / (maxLon - minLon)
+            let fy = 1 - (pin.latitude - minLat) / (maxLat - minLat)
+            out[pin.id] = CGPoint(x: insetX + usableW * fx, y: insetY + usableH * fy)
+        }
+        return out
+    }
+
     private func pinView(_ beer: BeerLog) -> some View {
         VStack(spacing: 4) {
             Circle()
@@ -256,7 +291,7 @@ struct HomeMapCard: View {
                     DrinkGlassArt(drink: beer.served, level: beer.fillLevel(now: now), size: 34)
                 }
                 .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
-            Text("\(beer.ownerUid == myUid ? "You" : beer.ownerName) · \(HomeView.relativeLabel(beer.createdAt, now: now))")
+            Text("\(beer.ownerName) · \(HomeView.relativeLabel(beer.createdAt, now: now))")
                 .font(.system(size: 12, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.pinInk)
                 .lineLimit(1)
@@ -265,21 +300,59 @@ struct HomeMapCard: View {
                 .background(Theme.pinLabel, in: Capsule())
         }
     }
+}
 
-    private func frame(_ pins: [Pin]) {
-        guard !pins.isEmpty else {
-            position = .region(MKCoordinateRegion(
-                center: CLLocationCoordinate2D(latitude: 52.37, longitude: 4.90),
-                span: MKCoordinateSpan(latitudeDelta: 0.06, longitudeDelta: 0.06)))
-            return
+/// The sketched streets of the mockup: wide light green lines across a dark
+/// green ground, a few long diagonals one way, a few crossing the other, a
+/// couple of short connectors and one block that is a square. Drawn once,
+/// deterministic, with a small hand wobble.
+struct SketchStreets: View {
+    var body: some View {
+        Canvas { context, size in
+            let w = size.width, h = size.height
+            let street = Theme.mapStreet
+            var rnd = SeededRandom(seed: 7)
+            func wobbly(_ a: CGPoint, _ b: CGPoint) -> Path {
+                var p = Path(); p.move(to: a)
+                let n = 8
+                for i in 1...n {
+                    let t = CGFloat(i) / CGFloat(n)
+                    let x = a.x + (b.x - a.x) * t + CGFloat(rnd.next() - 0.5) * 3
+                    let y = a.y + (b.y - a.y) * t + CGFloat(rnd.next() - 0.5) * 3
+                    p.addLine(to: CGPoint(x: x, y: y))
+                }
+                return p
+            }
+            let wide = StrokeStyle(lineWidth: max(7, w * 0.02), lineCap: .round, lineJoin: .round)
+            let thin = StrokeStyle(lineWidth: max(4, w * 0.011), lineCap: .round, lineJoin: .round)
+            // Long streets, leaning one way.
+            for k in 0..<4 {
+                let x0 = w * (-0.15 + 0.38 * CGFloat(k)), x1 = x0 + w * 0.42
+                context.stroke(wobbly(CGPoint(x: x0, y: -10), CGPoint(x: x1, y: h + 10)), with: .color(street), style: k == 1 ? thin : wide)
+            }
+            // Cross streets, leaning the other way.
+            for k in 0..<4 {
+                let y0 = h * (0.05 + 0.3 * CGFloat(k)), y1 = y0 - h * 0.35
+                context.stroke(wobbly(CGPoint(x: -10, y: y0), CGPoint(x: w + 10, y: y1)), with: .color(street), style: k == 2 ? thin : wide)
+            }
+            // A couple of short connectors.
+            context.stroke(wobbly(CGPoint(x: w * 0.30, y: h * 0.55), CGPoint(x: w * 0.52, y: h * 0.78)), with: .color(street), style: thin)
+            context.stroke(wobbly(CGPoint(x: w * 0.62, y: h * 0.18), CGPoint(x: w * 0.80, y: h * 0.40)), with: .color(street), style: thin)
+            // One block that is a square: a park or a square to stand on.
+            let block = CGRect(x: w * 0.38, y: h * 0.40, width: w * 0.22, height: h * 0.26)
+            context.fill(Path(roundedRect: block, cornerRadius: 10), with: .color(Theme.mapBlock))
         }
-        let lats = pins.map(\.coordinate.latitude), lons = pins.map(\.coordinate.longitude)
-        let minLat = lats.min()!, maxLat = lats.max()!, minLon = lons.min()!, maxLon = lons.max()!
-        let span = MKCoordinateSpan(latitudeDelta: max((maxLat - minLat) * 1.9, 0.02),
-                                    longitudeDelta: max((maxLon - minLon) * 1.9, 0.02))
-        position = .region(MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2),
-            span: span))
+        .accessibilityHidden(true)
+    }
+}
+
+/// A tiny deterministic generator, so the streets are the same on every launch.
+struct SeededRandom {
+    private var state: UInt64
+    init(seed: UInt64) { state = seed &* 6364136223846793005 &+ 1442695040888963407 }
+    mutating func next() -> Double {
+        state = state &* 6364136223846793005 &+ 1442695040888963407
+        return Double((state >> 11) & 0xFFFFFFFF) / Double(0xFFFFFFFF)
     }
 }
 
