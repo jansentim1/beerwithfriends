@@ -331,7 +331,7 @@ private final class GlassRig {
             teatNode.scale = SCNVector3(1, 2, 1)
             glassNode.addChildNode(teatNode)
         case .vaasje, .fluitje, .pint, .chalice, .tulip, .wine, .flute, .martini, .tumbler,
-             .weizen, .shot, .highball:
+             .weizen, .shot, .highball, .tulp, .bolleke, .teku:
             break
         }
 

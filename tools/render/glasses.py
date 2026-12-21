@@ -20,6 +20,11 @@ SHAPES = {
  "pint": [("M",.13,.03),("L",.87,.03),("L",.88,.24),("L",.94,.30),("L",.87,.36),("L",.82,.90),("Q",.81,.96,.74,.96),("L",.26,.96),("Q",.19,.96,.18,.90),("L",.13,.36),("L",.06,.30),("L",.12,.24)],
  "stein": [("M",.08,.05),("L",.64,.05),("L",.64,.88),("Q",.64,.95,.56,.95),("L",.16,.95),("Q",.08,.95,.08,.88)],
  "tulip": [("M",.06,.03),("L",.94,.03),("C",.92,.22,.83,.36,.82,.52),("L",.80,.90),("Q",.79,.96,.72,.96),("L",.28,.96),("Q",.21,.96,.20,.90),("L",.18,.52),("C",.17,.36,.08,.22,.06,.03)],
+ # Stemmed beer glasses: Duvel tulp (bulb, waist, flared lip), De Koninck
+ # bolleke (round bowl), teku (angular craft glass).
+ "tulp": [("M",.10,.03),("L",.90,.03),("C",.87,.09,.86,.12,.87,.16),("C",.89,.22,.96,.28,.96,.36),("C",.96,.50,.76,.62,.50,.62),("C",.24,.62,.04,.50,.04,.36),("C",.04,.28,.11,.22,.13,.16),("C",.14,.12,.13,.09,.10,.03)],
+ "bolleke": [("M",.10,.10),("L",.90,.10),("C",.95,.16,.97,.24,.97,.32),("C",.97,.48,.76,.60,.50,.60),("C",.24,.60,.03,.48,.03,.32),("C",.03,.24,.05,.16,.10,.10)],
+ "teku": [("M",.10,.03),("L",.90,.03),("L",.86,.12),("L",.97,.40),("L",.52,.62),("L",.48,.62),("L",.03,.40),("L",.14,.12)],
  "chalice": [("M",.05,.04),("L",.95,.04),("C",.93,.32,.81,.55,.62,.55),("Q",.50,.58,.38,.55),("C",.19,.55,.07,.32,.05,.04)],
  "wine": [("M",.08,.04),("C",.09,.34,.24,.52,.50,.52),("C",.76,.52,.91,.34,.92,.04)],
  "flute": [("M",.20,.03),("C",.23,.28,.34,.42,.38,.52),("Q",.50,.60,.62,.52),("C",.66,.42,.77,.28,.80,.03)],
@@ -32,9 +37,9 @@ SHAPES = {
  "shot": [("M",.12,.52),("L",.88,.52),("L",.81,.92),("Q",.80,.97,.74,.97),("L",.26,.97),("Q",.20,.97,.19,.92)],
  "highball": [("M",.10,.03),("L",.90,.03),("L",.88,.91),("Q",.88,.97,.80,.97),("L",.20,.97),("Q",.12,.97,.12,.91)],
 }
-WIDTH = {"vaasje":.42,"fluitje":.33,"pint":.62,"stein":.78,"chalice":.66,"tulip":.62,"wine":.60,"flute":.42,"martini":.64,"tumbler":.62,"bottle":.50,"weizen":.50,"shot":.42,"highball":.46}
-BOWL = {"vaasje":(.205,.97),"fluitje":(.03,.97),"pint":(.03,.96),"stein":(.05,.95),"chalice":(.05,.55),"tulip":(.03,.96),"wine":(.04,.52),"flute":(.03,.57),"martini":(.06,.52),"tumbler":(.42,.97),"bottle":(.30,.97),"weizen":(.02,.97),"shot":(.52,.97),"highball":(.03,.97)}
-STEM = {"chalice":(.55,.055,.46,.94),"wine":(.52,.035,.54,.94),"flute":(.56,.055,.66,.94),"martini":(.50,.030,.44,.94)}
+WIDTH = {"vaasje":.42,"fluitje":.33,"tulp":.62,"bolleke":.62,"teku":.60,"pint":.62,"stein":.78,"chalice":.66,"tulip":.62,"wine":.60,"flute":.42,"martini":.64,"tumbler":.62,"bottle":.50,"weizen":.50,"shot":.42,"highball":.46}
+BOWL = {"vaasje":(.205,.97),"fluitje":(.03,.97),"tulp":(.03,.62),"bolleke":(.10,.60),"teku":(.03,.62),"pint":(.03,.96),"stein":(.05,.95),"chalice":(.05,.55),"tulip":(.03,.96),"wine":(.04,.52),"flute":(.03,.57),"martini":(.06,.52),"tumbler":(.42,.97),"bottle":(.30,.97),"weizen":(.02,.97),"shot":(.52,.97),"highball":(.03,.97)}
+STEM = {"chalice":(.55,.055,.46,.94),"tulp":(.62,.040,.50,.94),"bolleke":(.60,.045,.50,.94),"teku":(.62,.035,.50,.94),"wine":(.52,.035,.54,.94),"flute":(.56,.055,.66,.94),"martini":(.50,.030,.44,.94)}
 THICK_BASE = {"tumbler","shot","vaasje","fluitje"}
 
 REAL = os.environ.get("GLASS_REAL", "1") == "1"
@@ -50,6 +55,12 @@ try:
 except Exception:
     TARGET_COLOURS = {}
 
+_BEERS=None
+def beer_ids():
+    global _BEERS
+    if _BEERS is None: _BEERS={d["id"] for d in catalogue() if d["family"]=="beer"}
+    return _BEERS
+
 def absorption_for(drink, max_radius):
     """Volume Absorption colour and density so that light crossing the glass's
     width comes out in the drink's reference colour (grade.TARGET: BJCP SRM
@@ -59,8 +70,9 @@ def absorption_for(drink, max_radius):
     (r, g, b), cloud = t
     width = max(0.12, 2 * max_radius)
     # The camera mostly sees light that crossed about half the glass; make that
-    # half-width path carry the reference colour.
-    width = width * 0.5
+    # half-width path carry the reference colour. Beers over a shorter path:
+    # with the backlight they came out a shade too light (Tim, 2026-12-21).
+    width = width * (float(os.environ.get("GLASS_BEER_PATH","0.36")) if drink in beer_ids() else 0.5)
     # 6, not 2: with 2 every channel darker than exp(-2) clamped to the same
     # absorption, so cola, rum and Jägermeister lost their hue and went mauve.
     density = 6.0 / width
@@ -155,7 +167,7 @@ def mat_glass(tint=True):
     b.inputs["IOR"].default_value=1.5; b.inputs["Transmission Weight"].default_value=1.0
     if REAL and tint:
         # Real glass is not perfectly clear: a whisper of green in the thick parts.
-        vol=m.node_tree.nodes.new("ShaderNodeVolumeAbsorption"); vol.inputs["Color"].default_value=(0.90,1.0,0.95,1); vol.inputs["Density"].default_value=1.5
+        vol=m.node_tree.nodes.new("ShaderNodeVolumeAbsorption"); vol.inputs["Color"].default_value=(0.95,1.0,0.97,1); vol.inputs["Density"].default_value=1.0  # softer: the rim drew a green line across a head that now sits in the glass
         m.node_tree.links.new(vol.outputs["Volume"], m.node_tree.nodes["Material Output"].inputs["Volume"])
         b.inputs["Roughness"].default_value=0.01
     return m
@@ -371,13 +383,16 @@ def build(drink, level):
             z=random.uniform(inner[0][0]+0.03, ztop-0.02)
             add_sphere(random.uniform(0.004,0.008),(rr*math.cos(a),rr*math.sin(a),z),gm,10,5)
     cloudy = (TARGET_COLOURS.get(drink["id"]) or ((0,0,0),0))[1] >= 0.8
-    if REAL and drink["id"] in COLD and not cloudy:
+    if REAL and drink["id"] in COLD and not cloudy and liq:
         # Condensation: small flattened water drops on the outside of the glass,
         # on the side that faces the camera, denser low on the glass.
         random.seed(5)
         wm=bpy.data.materials.new("Water"); wm.use_nodes=True; wb=wm.node_tree.nodes["Principled BSDF"]
         wb.inputs["Transmission Weight"].default_value=1.0; wb.inputs["IOR"].default_value=1.33; wb.inputs["Roughness"].default_value=0.02
-        zlo=outer[0][0]+0.06; zhi=outer[-1][0]-0.03
+        # Only where the cold drink stands behind the wall: never above the beer
+        # line, never on the head (Tim, 2026-12-21).
+        zlo=outer[0][0]+0.06; zhi=ztop-0.012
+        if zhi<=zlo: zhi=zlo
         # A drop on glass is a flat lens, not a ball: it hugs the wall and
         # shows as a refraction, never as a bump on the silhouette (Tim,
         # 2026-12-21: "die bubbels uit het glas is lelijk"). So: flattened to a

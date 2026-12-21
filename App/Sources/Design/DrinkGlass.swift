@@ -20,7 +20,7 @@ import UIKit
 // animates but the level.
 //
 // The drawing is keyed by two BeerKit tokens rather than by the drink: a
-// `GlassShape` (fourteen silhouettes serve every drink) and a `Liquid` (what
+// `GlassShape` (seventeen silhouettes serve every drink) and a `Liquid` (what
 // colour is in it). A rose and a red share the wine glass; only the liquid
 // differs.
 //
@@ -458,6 +458,9 @@ enum DrinkGlassGeometry {
         case .pint: return 0.62
         case .stein: return 0.78          // the handle rides outside the body
         case .chalice: return 0.66
+        case .tulp: return 0.62           // Duvel tulip: bulb, waist, flared lip
+        case .bolleke: return 0.62        // round bowl on a short stem
+        case .teku: return 0.60           // angular craft-beer bowl
         case .tulip: return 0.62
         case .wine: return 0.60
         case .flute: return 0.42
@@ -479,6 +482,9 @@ enum DrinkGlassGeometry {
         case .pint: return (0.03, 0.96)
         case .stein: return (0.05, 0.95)
         case .chalice: return (0.05, 0.55)
+        case .tulp: return (0.03, 0.62)
+        case .bolleke: return (0.10, 0.60)
+        case .teku: return (0.03, 0.62)
         case .tulip: return (0.03, 0.96)
         case .wine: return (0.04, 0.52)
         case .flute: return (0.03, 0.57)
@@ -584,6 +590,39 @@ enum DrinkGlassGeometry {
             path.addQuadCurve(to: p(0.38, 0.55, rect), control: p(0.50, 0.58, rect))
             path.addCurve(to: p(0.05, 0.04, rect),
                           control1: p(0.19, 0.55, rect), control2: p(0.07, 0.32, rect))
+            path.closeSubpath()
+        case .tulp:
+            // Tulp: the Duvel glass. Flared lip, a waist, a bulb, then down to
+            // the stem. Same numbers as tools/render/glasses.py SHAPES["tulp"].
+            path.move(to: p(0.10, 0.03, rect))
+            path.addLine(to: p(0.90, 0.03, rect))
+            path.addCurve(to: p(0.87, 0.16, rect), control1: p(0.87, 0.09, rect), control2: p(0.86, 0.12, rect))
+            path.addCurve(to: p(0.96, 0.36, rect), control1: p(0.89, 0.22, rect), control2: p(0.96, 0.28, rect))
+            path.addCurve(to: p(0.50, 0.62, rect), control1: p(0.96, 0.50, rect), control2: p(0.76, 0.62, rect))
+            path.addCurve(to: p(0.04, 0.36, rect), control1: p(0.24, 0.62, rect), control2: p(0.04, 0.50, rect))
+            path.addCurve(to: p(0.13, 0.16, rect), control1: p(0.04, 0.28, rect), control2: p(0.11, 0.22, rect))
+            path.addCurve(to: p(0.10, 0.03, rect), control1: p(0.14, 0.12, rect), control2: p(0.13, 0.09, rect))
+            path.closeSubpath()
+        case .bolleke:
+            // Bolleke: a round bowl, nearly a sphere, on a short stem.
+            path.move(to: p(0.10, 0.10, rect))
+            path.addLine(to: p(0.90, 0.10, rect))
+            path.addCurve(to: p(0.97, 0.32, rect), control1: p(0.95, 0.16, rect), control2: p(0.97, 0.24, rect))
+            path.addCurve(to: p(0.50, 0.60, rect), control1: p(0.97, 0.48, rect), control2: p(0.76, 0.60, rect))
+            path.addCurve(to: p(0.03, 0.32, rect), control1: p(0.24, 0.60, rect), control2: p(0.03, 0.48, rect))
+            path.addCurve(to: p(0.10, 0.10, rect), control1: p(0.03, 0.24, rect), control2: p(0.05, 0.16, rect))
+            path.closeSubpath()
+        case .teku:
+            // Teku: straight lines only. A flared lip, a wide shoulder, a cone
+            // down to the stem.
+            path.move(to: p(0.10, 0.03, rect))
+            path.addLine(to: p(0.90, 0.03, rect))
+            path.addLine(to: p(0.86, 0.12, rect))
+            path.addLine(to: p(0.97, 0.40, rect))
+            path.addLine(to: p(0.52, 0.62, rect))
+            path.addLine(to: p(0.48, 0.62, rect))
+            path.addLine(to: p(0.03, 0.40, rect))
+            path.addLine(to: p(0.14, 0.12, rect))
             path.closeSubpath()
         case .wine:
             // Stemmed bowl: a rounded U under a wide rim.
@@ -692,7 +731,7 @@ enum DrinkGlassGeometry {
             path.addQuadCurve(to: p(0.92, 0.46, rect), control: p(0.93, 0.36, rect))
             path.addQuadCurve(to: p(0.84, 0.62, rect), control: p(0.91, 0.58, rect))
             path.addLine(to: p(0.64, 0.70, rect))
-        case .chalice, .wine, .flute, .martini:
+        case .chalice, .wine, .flute, .martini, .tulp, .bolleke, .teku:
             if let stem = stem(glass) {
                 addStem(&path, in: rect, top: stem.top, halfWidth: stem.halfWidth,
                         footWidth: stem.footWidth, footY: stem.footY)
@@ -744,6 +783,9 @@ enum DrinkGlassGeometry {
     static func stem(_ glass: GlassShape) -> (top: CGFloat, halfWidth: CGFloat, footWidth: CGFloat, footY: CGFloat)? {
         switch glass {
         case .chalice: return (0.55, 0.055, 0.46, 0.94)
+        case .tulp: return (0.62, 0.040, 0.50, 0.94)
+        case .bolleke: return (0.60, 0.045, 0.50, 0.94)
+        case .teku: return (0.62, 0.035, 0.50, 0.94)
         case .wine: return (0.52, 0.035, 0.54, 0.94)
         case .flute: return (0.56, 0.055, 0.66, 0.94)
         case .martini: return (0.50, 0.030, 0.44, 0.94)
@@ -800,6 +842,9 @@ enum DrinkGlassGeometry {
         case .pint: return (0.87, 0.03)
         case .stein: return (0.64, 0.05)
         case .chalice: return (0.95, 0.04)
+        case .tulp: return (0.90, 0.03)
+        case .bolleke: return (0.90, 0.10)
+        case .teku: return (0.90, 0.03)
         case .tulip: return (0.94, 0.03)
         case .wine: return (0.92, 0.04)
         case .flute: return (0.80, 0.03)

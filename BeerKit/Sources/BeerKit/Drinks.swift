@@ -33,7 +33,7 @@ public enum DrinkFamily: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// The silhouette the app draws. Fourteen shapes serve every drink; the ones
+/// The silhouette the app draws. Seventeen shapes serve every drink; the ones
 /// that existed before families keep their geometry. The Dutch pils glasses
 /// (Tim, 2026-12-21: "een fluitje en een vaasje, dit lijkt op een plastic
 /// stadion bierglas") replaced the tapered cup: a vaasje is the 25 cl bar
@@ -41,6 +41,10 @@ public enum DrinkFamily: String, CaseIterable, Codable, Sendable {
 public enum GlassShape: String, CaseIterable, Sendable {
     case vaasje, fluitje, pint, stein, chalice, tulip, wine, flute, martini, tumbler, bottle
     case weizen, shot, highball
+    /// Three more stemmed beer glasses (Tim, 2026-12-21: "ik zie veel dezelfde"):
+    /// the Duvel-style tulp for a tripel, the round bolleke for a special, the
+    /// angular teku for an IPA. No two beers share a glass now.
+    case tulp, bolleke, teku
 
     /// The `drink` value an app from before families reads for this shape:
     /// the shape itself when it had one, else the closest old glass.
@@ -49,7 +53,8 @@ public enum GlassShape: String, CaseIterable, Sendable {
         case .vaasje, .fluitje: return .pils
         case .pint: return .pint
         case .stein: return .stein
-        case .chalice: return .special
+        case .chalice, .tulp, .bolleke: return .special
+        case .teku: return .pint
         case .tulip: return .stout
         case .wine: return .wine
         case .flute: return .bubbles
@@ -108,10 +113,10 @@ public enum DrinkCatalog {
         Drink(id: "fluitje", family: .beer, label: "Fluitje", pushPhrase: "a fluitje", glass: .fluitje, liquid: .amber),
         Drink(id: "witbier", family: .beer, label: "Witbier", pushPhrase: "a witbier", glass: .weizen, liquid: .hazy),
         Drink(id: "blond", family: .beer, label: "Blond", pushPhrase: "a blond", glass: .chalice, liquid: .blond),
-        Drink(id: "tripel", family: .beer, label: "Tripel", pushPhrase: "a tripel", glass: .chalice, liquid: .gold),
-        Drink(id: "ipa", family: .beer, label: "IPA", pushPhrase: "an IPA", glass: .pint, liquid: .orange),
+        Drink(id: "tripel", family: .beer, label: "Tripel", pushPhrase: "a tripel", glass: .tulp, liquid: .gold),
+        Drink(id: "ipa", family: .beer, label: "IPA", pushPhrase: "an IPA", glass: .teku, liquid: .orange),
         Drink(id: "stout", family: .beer, label: "Stout", pushPhrase: "a stout", glass: .tulip, liquid: .stout),
-        Drink(id: "special", family: .beer, label: "Special beer", pushPhrase: "a special beer", glass: .chalice, liquid: .special),
+        Drink(id: "special", family: .beer, label: "Special beer", pushPhrase: "a special beer", glass: .bolleke, liquid: .special),
         Drink(id: "pint", family: .beer, label: "Pint", pushPhrase: "a pint", glass: .pint, liquid: .copper),
         Drink(id: "stein", family: .beer, label: "Stein", pushPhrase: "a stein", glass: .stein, liquid: .amber),
         // Wine.
