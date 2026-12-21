@@ -15,7 +15,7 @@ import Testing
         }
         // The wire value is what firestore.rules pins.
         #expect(DrinkKind.babymilk.rawValue == "babymilk")
-        #expect(DrinkKind.babymilk.pushPhrase == "a bottle of baby milk")
+        #expect(DrinkKind.babymilk.pushPhrase == "a baby bottle")
     }
     @Test func catalogueCoversEveryFamilyAndEveryOldGlass() {
         // Six families across, each with at least two drinks to swipe between.

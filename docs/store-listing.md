@@ -42,7 +42,7 @@ Groups are now private. You only see the groups you are in.
 
 ## What's new (1.0.4)
 
-A bottle of baby milk joins the drink row, for the mates on night duty.
+A baby bottle joins the drink row, for the mates on night duty.
 
 ## What's new (1.0.3)
 

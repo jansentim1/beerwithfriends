@@ -61,8 +61,9 @@ struct DrinkGlassImageView: View, Animatable {
         self.settle = settle
     }
 
-    /// The rendered fills, in percent.
-    static let fills = [0, 20, 40, 60, 80, 100]
+    /// The drawn fills, in percent: every 5 %, so a draining glass steps
+    /// 21 times instead of 6 (Tim, 2026-12-21: "die vulstanden veel smoother").
+    static let fills = Array(stride(from: 0, through: 100, by: 5))
 
     var body: some View {
         let width = size * Self.aspect(drink)
@@ -152,7 +153,7 @@ struct DrinkGlassImageView: View, Animatable {
     /// 0.5 is frame 040 under frame 060 at 50 %.
     static func frames(for level: Double) -> (lower: Int, upper: Int, blend: Double) {
         let percent = min(max(level, 0), 1) * 100
-        let step = 20.0
+        let step = 5.0
         let lowerIndex = min(Int(percent / step), fills.count - 1)
         let upperIndex = min(lowerIndex + 1, fills.count - 1)
         let lower = fills[lowerIndex]

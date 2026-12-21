@@ -115,7 +115,7 @@ public enum DrinkCatalog {
         Drink(id: "blond", family: .beer, label: "Blond", pushPhrase: "a blond", glass: .chalice, liquid: .blond),
         Drink(id: "tripel", family: .beer, label: "Tripel", pushPhrase: "a tripel", glass: .tulp, liquid: .gold),
         Drink(id: "ipa", family: .beer, label: "IPA", pushPhrase: "an IPA", glass: .teku, liquid: .orange),
-        Drink(id: "stout", family: .beer, label: "Stout", pushPhrase: "a stout", glass: .tulip, liquid: .stout),
+        Drink(id: "stout", family: .beer, label: "Guinness", pushPhrase: "a Guinness", glass: .tulip, liquid: .stout),
         Drink(id: "special", family: .beer, label: "Special beer", pushPhrase: "a special beer", glass: .bolleke, liquid: .special),
         Drink(id: "pint", family: .beer, label: "Pint", pushPhrase: "a pint", glass: .pint, liquid: .copper),
         Drink(id: "stein", family: .beer, label: "Stein", pushPhrase: "a stein", glass: .stein, liquid: .amber),
@@ -151,7 +151,7 @@ public enum DrinkCatalog {
         // "bij zero de babyfles onderaan").
         Drink(id: "water", family: .zero, label: "Water", pushPhrase: "a glass of water", glass: .highball, liquid: .water),
         Drink(id: "cola", family: .zero, label: "Cola", pushPhrase: "a cola", glass: .highball, liquid: .cola),
-        Drink(id: "babymilk", family: .zero, label: "Baby milk", pushPhrase: "a bottle of baby milk", glass: .bottle, liquid: .milk),
+        Drink(id: "babymilk", family: .zero, label: "Baby bottle", pushPhrase: "a baby bottle", glass: .bottle, liquid: .milk),
     ]
 
     private static let byId: [String: Drink] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })

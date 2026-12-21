@@ -213,12 +213,12 @@ public enum DrinkKind: String, Codable, CaseIterable, Sendable {
         case .pint: return "Pint"
         case .stein: return "Stein"
         case .special: return "Special beer"
-        case .stout: return "Stout"
+        case .stout: return "Guinness"
         case .wine: return "Wine"
         case .bubbles: return "Bubbles"
         case .cocktail: return "Cocktail"
         case .whisky: return "Whisky"
-        case .babymilk: return "Baby milk"
+        case .babymilk: return "Baby bottle"
         }
     }
     public var emoji: String {
@@ -242,12 +242,12 @@ public enum DrinkKind: String, Codable, CaseIterable, Sendable {
         case .pint: return "a pint"
         case .stein: return "a stein"
         case .special: return "a special beer"
-        case .stout: return "a stout"
+        case .stout: return "a Guinness"
         case .wine: return "a glass of wine"
         case .bubbles: return "bubbles"
         case .cocktail: return "a cocktail"
         case .whisky: return "a whisky"
-        case .babymilk: return "a bottle of baby milk"
+        case .babymilk: return "a baby bottle"
         }
     }
 }

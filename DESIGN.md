@@ -239,7 +239,7 @@ Content colours: each drink is an explicit, scheme-aware liquid, lifted in dark 
 - **Stein** (`pint-amber`): the house pils in a straight mug, the one glass whose decoration is a handle beside the body rather than a stem under it.
 - **Pint** (`liquid-pint`): copper, a shade deeper than the house pils, in a nonic glass (straight sides, a bulge a hand's width down).
 - **Stout** (`liquid-stout`): near-black with a red cast in a waisted tulip pint, under a head half again as thick as the other beers' (0.12 of the glass against 0.07).
-- **Baby milk** (`liquid-milk`, `liquid-milk-dark`): warm milk white in a feeding bottle; collar, teat and four measuring ticks stroked only, the milk stays in the body.
+- **Baby bottle** (`liquid-milk`, `liquid-milk-dark`): warm milk white in a feeding bottle; collar, teat and four measuring ticks stroked only, the milk stays in the body.
 - **Foam** (`foam`, `foam-dark`): cream rather than pure white, the head on a pils or a special beer, so it reads on both grounds.
 - **Glass outline** (`glass-outline`, `glass-outline-dark`): the system label colour at 55%, stroked at 2.8% of the glass height (2 pt at 72 pt, 1.2 pt at 44 pt), round caps and joins. **Glass body** (`glass-body`, `glass-body-dark`): label at 5%, the fill of the empty cavity.
 

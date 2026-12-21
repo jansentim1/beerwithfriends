@@ -563,21 +563,20 @@ enum DrinkGlassGeometry {
             path.addQuadCurve(to: p(0.08, 0.88, rect), control: p(0.08, 0.95, rect))
             path.closeSubpath()
         case .tulip:
-            // Tulip pint: waisted low, flaring to the rim. The shape says stout
-            // before the colour does.
-            // A wide rim easing into a gently waisted body. Keep the waist
-            // shallow: deeper and it reads as a vase rather than a beer.
-            path.move(to: p(0.06, 0.03, rect))
-            path.addLine(to: p(0.94, 0.03, rect))
-            path.addCurve(to: p(0.82, 0.52, rect),
-                          control1: p(0.92, 0.22, rect), control2: p(0.83, 0.36, rect))
-            path.addLine(to: p(0.80, 0.90, rect))
-            path.addQuadCurve(to: p(0.72, 0.96, rect), control: p(0.79, 0.96, rect))
-            path.addLine(to: p(0.28, 0.96, rect))
-            path.addQuadCurve(to: p(0.20, 0.90, rect), control: p(0.21, 0.96, rect))
-            path.addLine(to: p(0.18, 0.52, rect))
-            path.addCurve(to: p(0.06, 0.03, rect),
-                          control1: p(0.17, 0.36, rect), control2: p(0.08, 0.22, rect))
+            // The Guinness pint: a rim a touch narrower than the bulge under
+            // it, a long inward curve to a slim lower body on a rounded base.
+            // Same numbers as tools/render/shapes.py SHAPES["tulip"].
+            path.move(to: p(0.10, 0.03, rect))
+            path.addLine(to: p(0.90, 0.03, rect))
+            path.addCurve(to: p(0.96, 0.20, rect), control1: p(0.95, 0.08, rect), control2: p(0.97, 0.14, rect))
+            path.addCurve(to: p(0.78, 0.58, rect), control1: p(0.95, 0.34, rect), control2: p(0.80, 0.46, rect))
+            path.addLine(to: p(0.72, 0.90, rect))
+            path.addQuadCurve(to: p(0.64, 0.96, rect), control: p(0.71, 0.96, rect))
+            path.addLine(to: p(0.36, 0.96, rect))
+            path.addQuadCurve(to: p(0.28, 0.90, rect), control: p(0.29, 0.96, rect))
+            path.addLine(to: p(0.22, 0.58, rect))
+            path.addCurve(to: p(0.04, 0.20, rect), control1: p(0.20, 0.46, rect), control2: p(0.05, 0.34, rect))
+            path.addCurve(to: p(0.10, 0.03, rect), control1: p(0.03, 0.14, rect), control2: p(0.05, 0.08, rect))
             path.closeSubpath()
         case .chalice:
             // Chalice: a wide, shallow bowl on a short stem. Deliberately NOT a
@@ -845,7 +844,7 @@ enum DrinkGlassGeometry {
         case .tulp: return (0.90, 0.03)
         case .bolleke: return (0.90, 0.10)
         case .teku: return (0.90, 0.03)
-        case .tulip: return (0.94, 0.03)
+        case .tulip: return (0.90, 0.03)
         case .wine: return (0.92, 0.04)
         case .flute: return (0.80, 0.03)
         case .martini: return (0.97, 0.06)

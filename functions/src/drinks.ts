@@ -17,7 +17,7 @@ export const drinkPhrase: Record<string, string> = {
   blond: "a blond 🍺",
   tripel: "a tripel 🍺",
   ipa: "an IPA 🍺",
-  stout: "a stout 🍺",
+  stout: "a Guinness 🍺",
   special: "a special beer 🍺",
   pint: "a pint 🍺",
   stein: "a stein 🍺",
@@ -48,7 +48,7 @@ export const drinkPhrase: Record<string, string> = {
   salmari: "a dropshot 🥂",
   limoncello: "a limoncello 🥂",
   // zero
-  babymilk: "a bottle of baby milk 🍼",
+  babymilk: "a baby bottle 🍼",
   water: "a glass of water 🥤",
   cola: "a cola 🥤",
 };

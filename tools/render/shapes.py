@@ -1,0 +1,60 @@
+"""The glass silhouettes shared by the Cycles renders (glasses.py) and the
+pen-and-hatching sketches (tools/sketch/sketch_glasses.py): unit box, x 0..1
+(centre 0.5), y 0 at the top, ported from App/Sources/Design/DrinkGlass.swift.
+"""
+import math
+
+# Unit box: x 0..1 (centre 0.5), y 0 at the top. Each list is a path.
+SHAPES = {
+ # The Dutch pils glasses: vaasje 13 cm high, rim 6.6 cm, foot 5.2 cm; fluitje
+ # 17 cm, rim 5.2, foot 4.6. One unit of height is 17 cm, so the vaasje is the
+ # shorter of the two. Both on a thick base (THICK_BASE).
+ "vaasje": [("M",.04,.205),("L",.96,.205),("L",.87,.90),("Q",.865,.97,.78,.97),("L",.22,.97),("Q",.135,.97,.13,.90)],
+ "fluitje": [("M",.036,.03),("L",.964,.03),("L",.91,.91),("Q",.91,.97,.84,.97),("L",.16,.97),("Q",.09,.97,.09,.91)],
+ "pint": [("M",.13,.03),("L",.87,.03),("L",.88,.24),("L",.94,.30),("L",.87,.36),("L",.82,.90),("Q",.81,.96,.74,.96),("L",.26,.96),("Q",.19,.96,.18,.90),("L",.13,.36),("L",.06,.30),("L",.12,.24)],
+ "stein": [("M",.08,.05),("L",.64,.05),("L",.64,.88),("Q",.64,.95,.56,.95),("L",.16,.95),("Q",.08,.95,.08,.88)],
+ # The Guinness pint: a rim a touch narrower than the bulge under it, then a
+ # long inward curve to a slim lower body on a rounded base (Tim, 2026-12-21:
+ # "glas moet ook echt Guinness-vorm zijn").
+ "tulip": [("M",.10,.03),("L",.90,.03),("C",.95,.08,.97,.14,.96,.20),("C",.95,.34,.80,.46,.78,.58),("L",.72,.90),("Q",.71,.96,.64,.96),("L",.36,.96),("Q",.29,.96,.28,.90),("L",.22,.58),("C",.20,.46,.05,.34,.04,.20),("C",.03,.14,.05,.08,.10,.03)],
+ # Stemmed beer glasses: Duvel tulp (bulb, waist, flared lip), De Koninck
+ # bolleke (round bowl), teku (angular craft glass).
+ "tulp": [("M",.10,.03),("L",.90,.03),("C",.87,.09,.86,.12,.87,.16),("C",.89,.22,.96,.28,.96,.36),("C",.96,.50,.76,.62,.50,.62),("C",.24,.62,.04,.50,.04,.36),("C",.04,.28,.11,.22,.13,.16),("C",.14,.12,.13,.09,.10,.03)],
+ "bolleke": [("M",.10,.10),("L",.90,.10),("C",.95,.16,.97,.24,.97,.32),("C",.97,.48,.76,.60,.50,.60),("C",.24,.60,.03,.48,.03,.32),("C",.03,.24,.05,.16,.10,.10)],
+ "teku": [("M",.10,.03),("L",.90,.03),("L",.86,.12),("L",.97,.40),("L",.52,.62),("L",.48,.62),("L",.03,.40),("L",.14,.12)],
+ "chalice": [("M",.05,.04),("L",.95,.04),("C",.93,.32,.81,.55,.62,.55),("Q",.50,.58,.38,.55),("C",.19,.55,.07,.32,.05,.04)],
+ "wine": [("M",.08,.04),("C",.09,.34,.24,.52,.50,.52),("C",.76,.52,.91,.34,.92,.04)],
+ "flute": [("M",.20,.03),("C",.23,.28,.34,.42,.38,.52),("Q",.50,.60,.62,.52),("C",.66,.42,.77,.28,.80,.03)],
+ "martini": [("M",.03,.06),("L",.97,.06),("L",.53,.50),("Q",.50,.53,.47,.50)],
+ "tumbler": [("M",.13,.42),("L",.87,.42),("L",.84,.90),("Q",.84,.97,.75,.97),("L",.25,.97),("Q",.16,.97,.16,.90)],
+ # Feeding bottle: a narrow neck (the collar screws onto it), a rounded shoulder,
+ # a straight body on a rounded base. Collar and teat are built in 3D in build().
+ "bottle": [("M",.26,.30),("L",.74,.30),("L",.74,.35),("C",.74,.41,.86,.40,.86,.48),("L",.86,.88),("Q",.86,.97,.76,.97),("L",.24,.97),("Q",.14,.97,.14,.88),("L",.14,.48),("C",.14,.40,.26,.41,.26,.35)],
+ "weizen": [("M",.14,.02),("L",.86,.02),("C",.96,.16,.80,.46,.68,.70),("Q",.66,.82,.73,.91),("Q",.74,.97,.64,.97),("L",.36,.97),("Q",.26,.97,.27,.91),("Q",.34,.82,.32,.70),("C",.20,.46,.04,.16,.14,.02)],
+ "shot": [("M",.12,.52),("L",.88,.52),("L",.81,.92),("Q",.80,.97,.74,.97),("L",.26,.97),("Q",.20,.97,.19,.92)],
+ "highball": [("M",.10,.03),("L",.90,.03),("L",.88,.91),("Q",.88,.97,.80,.97),("L",.20,.97),("Q",.12,.97,.12,.91)],
+}
+WIDTH = {"vaasje":.42,"fluitje":.33,"tulp":.62,"bolleke":.62,"teku":.60,"pint":.62,"stein":.78,"chalice":.66,"tulip":.62,"wine":.60,"flute":.42,"martini":.64,"tumbler":.62,"bottle":.50,"weizen":.50,"shot":.42,"highball":.46}
+BOWL = {"vaasje":(.205,.97),"fluitje":(.03,.97),"tulp":(.03,.62),"bolleke":(.10,.60),"teku":(.03,.62),"pint":(.03,.96),"stein":(.05,.95),"chalice":(.05,.55),"tulip":(.03,.96),"wine":(.04,.52),"flute":(.03,.57),"martini":(.06,.52),"tumbler":(.42,.97),"bottle":(.30,.97),"weizen":(.02,.97),"shot":(.52,.97),"highball":(.03,.97)}
+STEM = {"chalice":(.55,.055,.46,.94),"tulp":(.62,.040,.50,.94),"bolleke":(.60,.045,.50,.94),"teku":(.62,.035,.50,.94),"wine":(.52,.035,.54,.94),"flute":(.56,.055,.66,.94),"martini":(.50,.030,.44,.94)}
+THICK_BASE = {"tumbler","shot","vaasje","fluitje"}
+
+
+def flatten(cmds, n=24):
+    pts=[]; cur=None
+    for c in cmds:
+        if c[0]=="M": cur=(c[1],c[2]); pts.append(cur)
+        elif c[0]=="L": cur=(c[1],c[2]); pts.append(cur)
+        elif c[0]=="Q":
+            (cx,cy,x,y)=c[1:]; x0,y0=cur
+            for i in range(1,n+1):
+                t=i/n; pts.append(((1-t)**2*x0+2*(1-t)*t*cx+t*t*x,(1-t)**2*y0+2*(1-t)*t*cy+t*t*y))
+            cur=(x,y)
+        elif c[0]=="C":
+            (c1x,c1y,c2x,c2y,x,y)=c[1:]; x0,y0=cur
+            for i in range(1,n+1):
+                t=i/n; mt=1-t
+                pts.append((mt**3*x0+3*mt*mt*t*c1x+3*mt*t*t*c2x+t**3*x, mt**3*y0+3*mt*mt*t*c1y+3*mt*t*t*c2y+t**3*y))
+            cur=(x,y)
+    return pts
+
