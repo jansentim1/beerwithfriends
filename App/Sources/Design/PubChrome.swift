@@ -32,27 +32,34 @@ struct PubBadge: View {
     var body: some View {
         HStack(spacing: 8) {
             Text("PUBDATES")
-                .font(.system(size: 19, weight: .heavy, design: .rounded))
-                .tracking(0.5)
+                .font(.system(size: 22, weight: .heavy, design: .rounded))
+                .tracking(0.8)
                 .foregroundStyle(Theme.label)
             Circle()
                 .fill(Theme.cream)
-                .frame(width: 28, height: 28)
+                .frame(width: 36, height: 36)
                 .overlay {
-                    DrinkGlassArt(drink: DrinkCatalog.default, level: 0.8, size: 20)
+                    DrinkGlassArt(drink: DrinkCatalog.default, level: 0, size: 30)
                 }
         }
-        .padding(.horizontal, 14)
-        .frame(height: 46)
+        .padding(.leading, 14)
+        .padding(.trailing, 8)
+        .frame(height: 54)
         .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Theme.chrome.opacity(0.55))
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Theme.chrome.opacity(0.35))
+        )
+        // A sticker: two lines round it, a thick one outside and a hairline inside.
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Theme.mint, lineWidth: 2.5)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Theme.mint, lineWidth: 2)
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .strokeBorder(Theme.mint.opacity(0.7), lineWidth: 1)
+                .padding(4)
         )
-        .rotationEffect(.degrees(-2))
+        .rotationEffect(.degrees(-3))
         .accessibilityHidden(true)
     }
 }

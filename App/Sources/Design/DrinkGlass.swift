@@ -454,7 +454,7 @@ enum DrinkGlassGeometry {
     static func widthRatio(_ glass: GlassShape) -> CGFloat {
         switch glass {
         case .vaasje: return 0.42        // the 25 cl Dutch bar glass, a hand high
-        case .fluitje: return 0.33       // the tall slim 20 cl one
+        case .fluitje: return 0.36       // the tall slim 20 cl one
         case .pint: return 0.62
         case .stein: return 0.78          // the handle rides outside the body
         case .chalice: return 0.66
@@ -527,12 +527,13 @@ enum DrinkGlassGeometry {
         case .fluitje:
             // Fluitje: 17 cm high, 5.2 cm across the rim and 4.6 at the foot,
             // nearly straight, on a thick base.
-            path.move(to: p(0.036, 0.03, rect))
-            path.addLine(to: p(0.964, 0.03, rect))
-            path.addLine(to: p(0.91, 0.91, rect))
-            path.addQuadCurve(to: p(0.84, 0.97, rect), control: p(0.91, 0.97, rect))
-            path.addLine(to: p(0.16, 0.97, rect))
-            path.addQuadCurve(to: p(0.09, 0.91, rect), control: p(0.09, 0.97, rect))
+            path.move(to: p(0.06, 0.03, rect))
+            path.addLine(to: p(0.94, 0.03, rect))
+            path.addCurve(to: p(0.80, 0.90, rect), control1: p(0.90, 0.35, rect), control2: p(0.82, 0.65, rect))
+            path.addQuadCurve(to: p(0.72, 0.97, rect), control: p(0.80, 0.97, rect))
+            path.addLine(to: p(0.28, 0.97, rect))
+            path.addQuadCurve(to: p(0.20, 0.90, rect), control: p(0.20, 0.97, rect))
+            path.addCurve(to: p(0.06, 0.03, rect), control1: p(0.18, 0.65, rect), control2: p(0.10, 0.35, rect))
             path.closeSubpath()
         case .pint:
             // Nonic: straight sides with the bulge a hand's width down, the
@@ -566,17 +567,15 @@ enum DrinkGlassGeometry {
             // The Guinness pint: a rim a touch narrower than the bulge under
             // it, a long inward curve to a slim lower body on a rounded base.
             // Same numbers as tools/render/shapes.py SHAPES["tulip"].
-            path.move(to: p(0.10, 0.03, rect))
-            path.addLine(to: p(0.90, 0.03, rect))
-            path.addCurve(to: p(0.96, 0.20, rect), control1: p(0.95, 0.08, rect), control2: p(0.97, 0.14, rect))
-            path.addCurve(to: p(0.78, 0.58, rect), control1: p(0.95, 0.34, rect), control2: p(0.80, 0.46, rect))
-            path.addLine(to: p(0.72, 0.90, rect))
-            path.addQuadCurve(to: p(0.64, 0.96, rect), control: p(0.71, 0.96, rect))
-            path.addLine(to: p(0.36, 0.96, rect))
-            path.addQuadCurve(to: p(0.28, 0.90, rect), control: p(0.29, 0.96, rect))
-            path.addLine(to: p(0.22, 0.58, rect))
-            path.addCurve(to: p(0.04, 0.20, rect), control1: p(0.20, 0.46, rect), control2: p(0.05, 0.34, rect))
-            path.addCurve(to: p(0.10, 0.03, rect), control1: p(0.03, 0.14, rect), control2: p(0.05, 0.08, rect))
+            path.move(to: p(0.11, 0.03, rect))
+            path.addLine(to: p(0.89, 0.03, rect))
+            path.addCurve(to: p(0.925, 0.22, rect), control1: p(0.92, 0.08, rect), control2: p(0.935, 0.14, rect))
+            path.addLine(to: p(0.80, 0.90, rect))
+            path.addQuadCurve(to: p(0.72, 0.96, rect), control: p(0.79, 0.96, rect))
+            path.addLine(to: p(0.28, 0.96, rect))
+            path.addQuadCurve(to: p(0.20, 0.90, rect), control: p(0.21, 0.96, rect))
+            path.addLine(to: p(0.075, 0.22, rect))
+            path.addCurve(to: p(0.11, 0.03, rect), control1: p(0.065, 0.14, rect), control2: p(0.08, 0.08, rect))
             path.closeSubpath()
         case .chalice:
             // Chalice: a wide, shallow bowl on a short stem. Deliberately NOT a
@@ -837,14 +836,14 @@ enum DrinkGlassGeometry {
     static func rimRight(_ glass: GlassShape) -> (x: CGFloat, y: CGFloat) {
         switch glass {
         case .vaasje: return (0.96, 0.205)
-        case .fluitje: return (0.964, 0.03)
+        case .fluitje: return (0.94, 0.03)
         case .pint: return (0.87, 0.03)
         case .stein: return (0.64, 0.05)
         case .chalice: return (0.95, 0.04)
         case .tulp: return (0.90, 0.03)
         case .bolleke: return (0.90, 0.10)
         case .teku: return (0.90, 0.03)
-        case .tulip: return (0.90, 0.03)
+        case .tulip: return (0.89, 0.03)
         case .wine: return (0.92, 0.04)
         case .flute: return (0.80, 0.03)
         case .martini: return (0.97, 0.06)

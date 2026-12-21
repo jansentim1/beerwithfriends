@@ -326,31 +326,44 @@ struct HomeView: View {
             } label: {
                 Image(systemName: "plus")
             }
-            .buttonStyle(ChromeButtonStyle())
+            .buttonStyle(ChromeButtonStyle(size: 56))
             .accessibilityLabel("All drinks")
             .accessibilityHint("Every drink, family by family")
             .accessibilityIdentifier("home.allDrinks")
             Spacer(minLength: 4)
             PubBadge()
             Spacer(minLength: 4)
-            Button {
-                Haptics.light()
-                NotificationCenter.default.post(name: .pubDatesSwitchToFriends, object: nil)
-            } label: {
-                Image(systemName: "magnifyingglass")
+            // Search and profile share one pill, as in the mockup.
+            HStack(spacing: 0) {
+                Button {
+                    Haptics.light()
+                    NotificationCenter.default.post(name: .pubDatesSwitchToFriends, object: nil)
+                } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(Theme.label)
+                        .frame(width: 50, height: 56)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Find mates")
+                .accessibilityIdentifier("home.search")
+                Button {
+                    Haptics.light()
+                    showSettings = true
+                } label: {
+                    Image(systemName: "person.crop.circle")
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(Theme.label)
+                        .frame(width: 50, height: 56)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Your profile and settings")
+                .accessibilityIdentifier("home.profile")
             }
-            .buttonStyle(ChromeButtonStyle())
-            .accessibilityLabel("Find mates")
-            .accessibilityIdentifier("home.search")
-            Button {
-                Haptics.light()
-                showSettings = true
-            } label: {
-                Image(systemName: "person.crop.circle")
-            }
-            .buttonStyle(ChromeButtonStyle())
-            .accessibilityLabel("Your profile and settings")
-            .accessibilityIdentifier("home.profile")
+            .padding(.horizontal, 4)
+            .background(Theme.chrome, in: Capsule())
         }
     }
 
@@ -383,7 +396,7 @@ struct HomeView: View {
                 pickCount: heroPickCount,
                 // 56 % of the row (the screen less its 16 pt insets), at most
                 // 240: 192 pt on a 375 pt phone, so a feed row still shows.
-                discDiameter: min(max(0, width - 32) * 0.56, 240),
+                discDiameter: min(max(0, width - 32) * 0.68, 290),
                 onPick: { drink in
                     // Remembered, not logged: the camera takes it from here.
                     pendingDrink = drink

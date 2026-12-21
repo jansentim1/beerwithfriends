@@ -363,7 +363,7 @@ struct DrinkHeroView: View {
         let level = displayLevel(for: drink)
         let drawnLevel = beat.reveal < 1 ? min(level, beat.reveal) : level
         if DrinkGlassImageView.available(drink) {
-            DrinkGlassImageView(drink: drink, level: level, size: diameter * 0.60,
+            DrinkGlassImageView(drink: drink, level: level, size: diameter * 0.74,
                                 headBoost: beat.headBoost, reveal: beat.reveal, settle: beat.settle)
         } else if DrinkGlass3DView.enabled {
             DrinkGlass3DView(drink: drink, level: drawnLevel, size: diameter * 0.70, headBoost: beat.headBoost)

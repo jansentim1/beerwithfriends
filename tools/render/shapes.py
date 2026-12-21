@@ -10,13 +10,18 @@ SHAPES = {
  # 17 cm, rim 5.2, foot 4.6. One unit of height is 17 cm, so the vaasje is the
  # shorter of the two. Both on a thick base (THICK_BASE).
  "vaasje": [("M",.04,.205),("L",.96,.205),("L",.87,.90),("Q",.865,.97,.78,.97),("L",.22,.97),("Q",.135,.97,.13,.90)],
- "fluitje": [("M",.036,.03),("L",.964,.03),("L",.91,.91),("Q",.91,.97,.84,.97),("L",.16,.97),("Q",.09,.97,.09,.91)],
+ # Fluitje: tall and slender, clearly wider at the rim than at the heavy
+ # foot (5.5 cm to 4 cm), the sides a shade concave. The first try was a tube.
+ "fluitje": [("M",.06,.03),("L",.94,.03),("C",.90,.35,.82,.65,.80,.90),("Q",.80,.97,.72,.97),("L",.28,.97),("Q",.20,.97,.20,.90),("C",.18,.65,.10,.35,.06,.03)],
  "pint": [("M",.13,.03),("L",.87,.03),("L",.88,.24),("L",.94,.30),("L",.87,.36),("L",.82,.90),("Q",.81,.96,.74,.96),("L",.26,.96),("Q",.19,.96,.18,.90),("L",.13,.36),("L",.06,.30),("L",.12,.24)],
  "stein": [("M",.08,.05),("L",.64,.05),("L",.64,.88),("Q",.64,.95,.56,.95),("L",.16,.95),("Q",.08,.95,.08,.88)],
  # The Guinness pint: a rim a touch narrower than the bulge under it, then a
  # long inward curve to a slim lower body on a rounded base (Tim, 2026-12-21:
  # "glas moet ook echt Guinness-vorm zijn").
- "tulip": [("M",.10,.03),("L",.90,.03),("C",.95,.08,.97,.14,.96,.20),("C",.95,.34,.80,.46,.78,.58),("L",.72,.90),("Q",.71,.96,.64,.96),("L",.36,.96),("Q",.29,.96,.28,.90),("L",.22,.58),("C",.20,.46,.05,.34,.04,.20),("C",.03,.14,.05,.08,.10,.03)],
+ # The Guinness gravity pint: the rim a touch narrower than the shoulder a
+ # fifth of the way down, then one long gentle taper to a narrow foot. No
+ # waist: the first try bulged like a vase (Tim, 2026-12-21).
+ "tulip": [("M",.11,.03),("L",.89,.03),("C",.92,.08,.935,.14,.925,.22),("L",.80,.90),("Q",.79,.96,.72,.96),("L",.28,.96),("Q",.21,.96,.20,.90),("L",.075,.22),("C",.065,.14,.08,.08,.11,.03)],
  # Stemmed beer glasses: Duvel tulp (bulb, waist, flared lip), De Koninck
  # bolleke (round bowl), teku (angular craft glass).
  "tulp": [("M",.10,.03),("L",.90,.03),("C",.87,.09,.86,.12,.87,.16),("C",.89,.22,.96,.28,.96,.36),("C",.96,.50,.76,.62,.50,.62),("C",.24,.62,.04,.50,.04,.36),("C",.04,.28,.11,.22,.13,.16),("C",.14,.12,.13,.09,.10,.03)],
@@ -34,7 +39,7 @@ SHAPES = {
  "shot": [("M",.12,.52),("L",.88,.52),("L",.81,.92),("Q",.80,.97,.74,.97),("L",.26,.97),("Q",.20,.97,.19,.92)],
  "highball": [("M",.10,.03),("L",.90,.03),("L",.88,.91),("Q",.88,.97,.80,.97),("L",.20,.97),("Q",.12,.97,.12,.91)],
 }
-WIDTH = {"vaasje":.42,"fluitje":.33,"tulp":.62,"bolleke":.62,"teku":.60,"pint":.62,"stein":.78,"chalice":.66,"tulip":.62,"wine":.60,"flute":.42,"martini":.64,"tumbler":.62,"bottle":.50,"weizen":.50,"shot":.42,"highball":.46}
+WIDTH = {"vaasje":.42,"fluitje":.36,"tulp":.62,"bolleke":.62,"teku":.60,"pint":.62,"stein":.78,"chalice":.66,"tulip":.62,"wine":.60,"flute":.42,"martini":.64,"tumbler":.62,"bottle":.50,"weizen":.50,"shot":.42,"highball":.46}
 BOWL = {"vaasje":(.205,.97),"fluitje":(.03,.97),"tulp":(.03,.62),"bolleke":(.10,.60),"teku":(.03,.62),"pint":(.03,.96),"stein":(.05,.95),"chalice":(.05,.55),"tulip":(.03,.96),"wine":(.04,.52),"flute":(.03,.57),"martini":(.06,.52),"tumbler":(.42,.97),"bottle":(.30,.97),"weizen":(.02,.97),"shot":(.52,.97),"highball":(.03,.97)}
 STEM = {"chalice":(.55,.055,.46,.94),"tulp":(.62,.040,.50,.94),"bolleke":(.60,.045,.50,.94),"teku":(.62,.035,.50,.94),"wine":(.52,.035,.54,.94),"flute":(.56,.055,.66,.94),"martini":(.50,.030,.44,.94)}
 THICK_BASE = {"tumbler","shot","vaasje","fluitje"}
