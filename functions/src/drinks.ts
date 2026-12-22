@@ -6,13 +6,12 @@
 // `variant` is the exact drink; `drink` is the ten-value glass apps from
 // before families still read. A push names the variant when it knows it.
 
-export const DRINK_IDS = ["pils", "fluitje", "witbier", "blond", "tripel", "ipa", "stout", "special", "pint", "stein", "red", "white", "rose", "orange", "bubbles", "wine", "whisky", "rum", "gin", "jenever", "cognac", "cocktail", "spritz", "gintonic", "mojito", "margarita", "tequila", "sambuca", "vodka", "jagermeister", "salmari", "limoncello", "water", "cola", "babymilk"];
+export const DRINK_IDS = ["pils", "witbier", "blond", "tripel", "ipa", "stout", "special", "pint", "stein", "red", "white", "rose", "orange", "bubbles", "wine", "whisky", "rum", "gin", "jenever", "cognac", "cocktail", "spritz", "gintonic", "mojito", "margarita", "tequila", "sambuca", "vodka", "jagermeister", "salmari", "limoncello", "water", "cola", "babymilk"];
 
 /** "Tim is having ${phrase}" */
 export const drinkPhrase: Record<string, string> = {
   // beer
   pils: "a pils 🍺",
-  fluitje: "a fluitje 🍺",
   witbier: "a witbier 🍺",
   blond: "a blond 🍺",
   tripel: "a tripel 🍺",

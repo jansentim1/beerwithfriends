@@ -113,8 +113,7 @@ public struct Drink: Hashable, Identifiable, Sendable {
 public enum DrinkCatalog {
     public static let all: [Drink] = [
         // Beer, in the order you would meet them at a bar.
-        Drink(id: "pils", family: .beer, label: "Pils", pushPhrase: "a pils", glass: .vaasje, liquid: .amber),
-        Drink(id: "fluitje", family: .beer, label: "Fluitje", pushPhrase: "a fluitje", glass: .fluitje, liquid: .amber),
+        Drink(id: "pils", family: .beer, label: "Pils", pushPhrase: "a pils", glass: .fluitje, liquid: .amber),   // Gijs's stemmed beer glass (Tim, 2026-12-22)
         Drink(id: "witbier", family: .beer, label: "Witbier", pushPhrase: "a witbier", glass: .weizen, liquid: .hazy),
         Drink(id: "blond", family: .beer, label: "Blond", pushPhrase: "a blond", glass: .chalice, liquid: .blond),
         Drink(id: "tripel", family: .beer, label: "Tripel", pushPhrase: "a tripel", glass: .tulp, liquid: .gold),

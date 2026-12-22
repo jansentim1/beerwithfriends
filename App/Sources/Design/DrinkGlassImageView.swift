@@ -169,26 +169,26 @@ struct DrinkGlassImageView: View, Animatable {
     /// fitting a line through 020 to 080, then remapped to the 320 x 590 crop from
     /// 2 % that keeps the thick heads. Re-measure if the camera changes.
     static func cavity(_ glass: GlassShape) -> (floor: CGFloat, rim: CGFloat) {
-        // From the sketch geometry: 0.105 + 0.728 x unit y of the cavity's floor and
+        // From the sketch geometry: 0.105 + 0.728 x (FLOOR(1-S) + S x unit y) of the cavity's floor and
         // the rim (tools/sketch/sketch_glasses.py --cavity prints this table).
         switch glass {
-        case .vaasje: return (0.75, 0.25)
-        case .fluitje: return (0.63, 0.14)
-        case .pint: return (0.79, 0.13)
-        case .stein: return (0.78, 0.14)
-        case .tulip: return (0.74, 0.15)
-        case .tulp: return (0.55, 0.13)
-        case .bolleke: return (0.53, 0.18)
+        case .vaasje: return (0.76, 0.37)
+        case .fluitje: return (0.64, 0.19)
+        case .pint: return (0.79, 0.18)
+        case .stein: return (0.78, 0.19)
+        case .tulip: return (0.74, 0.20)
+        case .tulp: return (0.56, 0.16)
+        case .bolleke: return (0.61, 0.36)
         case .teku: return (0.55, 0.13)
-        case .chalice: return (0.50, 0.14)
-        case .wine: return (0.47, 0.14)
+        case .chalice: return (0.55, 0.26)
+        case .wine: return (0.53, 0.25)
         case .flute: return (0.51, 0.13)
-        case .martini: return (0.36, 0.15)
-        case .tumbler: return (0.66, 0.16)
+        case .martini: return (0.47, 0.30)
+        case .tumbler: return (0.72, 0.44)
         case .bottle: return (0.80, 0.32)
         case .weizen: return (0.79, 0.12)
-        case .shot: return (0.62, 0.15)
-        case .highball: return (0.79, 0.13)
+        case .shot: return (0.74, 0.57)
+        case .highball: return (0.80, 0.23)
         }
     }
 

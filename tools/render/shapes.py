@@ -45,6 +45,12 @@ WIDTH = {"vaasje":.42,"fluitje":.40,"tulp":.62,"bolleke":.62,"teku":.60,"pint":.
 BOWL = {"vaasje":(.205,.97),"fluitje":(.03,.76),"tulp":(.03,.62),"bolleke":(.10,.60),"teku":(.03,.62),"pint":(.03,.96),"stein":(.05,.95),"chalice":(.05,.55),"tulip":(.03,.96),"wine":(.04,.56),"flute":(.03,.57),"martini":(.06,.52),"tumbler":(.42,.97),"bottle":(.30,.97),"weizen":(.02,.97),"shot":(.52,.97),"highball":(.03,.97)}
 STEM = {"chalice":(.55,.055,.46,.94),"fluitje":(.76,.030,.46,.94),"tulp":(.62,.040,.50,.94),"bolleke":(.60,.045,.50,.94),"teku":(.62,.035,.50,.94),"wine":(.56,.035,.56,.94),"flute":(.56,.055,.66,.94),"martini":(.50,.030,.44,.94)}
 THICK_BASE = {"tumbler","shot","vaasje"}
+# Height of each glass relative to the tallest (weizen/flute/bottle/teku = 1).
+# Gijs's sheet sets the ratios for his six: fluitje = Guinness tulip, wine 0.9,
+# martini 0.84, tumbler 0.62, shot 0.40 of that; the rest sit in between.
+SCALE = {"weizen":1.0,"flute":1.0,"bottle":1.0,"teku":1.0,"tulp":.95,"pint":.92,"stein":.92,"tulip":.92,"fluitje":.92,
+         "highball":.85,"wine":.83,"chalice":.82,"vaasje":.80,"martini":.77,"bolleke":.72,"tumbler":.57,"shot":.37}
+FLOOR = 0.97                        # unit y every glass stands on
 
 
 def flatten(cmds, n=24):

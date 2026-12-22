@@ -26,7 +26,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools/render"))
-from shapes import SHAPES, WIDTH, BOWL, STEM, THICK_BASE, UNDER, RIM_RATIO, TRACED, flatten  # noqa: E402
+from shapes import SHAPES, WIDTH, BOWL, STEM, THICK_BASE, UNDER, RIM_RATIO, TRACED, SCALE, FLOOR, flatten  # noqa: E402
 
 W, H, SS = 360, 590, 3              # frame, supersampling
 UH = 0.728 * H                      # one unit of glass height in px (see cavity())
@@ -67,8 +67,10 @@ def catalogue():
     return [{"id": i, "family": f, "glass": g, "liquid": l} for i, f, g, l in rows]
 
 # ---- unit box -> supersampled pixels ----
-def X(x, w): return (W / 2 + (x - 0.5) * w * UH) * SS
-def Y(y): return (Y0 + y * UH) * SS
+_S = 1.0                            # scale of the glass being drawn (SCALE[shape]); set by draw_frame
+def X(x, w): return (W / 2 + (x - 0.5) * w * UH * _S) * SS
+def Y(y): return (Y0 + UH * (FLOOR * (1 - _S) + _S * y)) * SS      # every glass stands on FLOOR
+def Yinv(y_px): return ((y_px / SS - Y0) / UH - FLOOR * (1 - _S)) / _S
 
 def unit_pts(shape): return flatten(SHAPES[shape], n=32)
 def poly_px(shape):
@@ -167,7 +169,7 @@ class Pen:
         layer = Image.new("RGBA", mask.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
         a = math.radians(angle); dx, dy = math.sin(a), math.cos(a)
         wpx = max(1, int(round(self.lw * k * SS)))
-        step_y = 0.02 * UH * SS
+        step_y = 0.02 * UH * _S * SS
         y = y0
         while y < y1:
             xw = wall(y)
@@ -178,7 +180,7 @@ class Pen:
                     if rnd.random() > density(u): continue
                     off = (i * sp + rnd.uniform(-0.4, 0.4) * sp)
                     x = xw - off if side == "right" else xw + off
-                    L = rnd.uniform(*length) * UH * SS
+                    L = rnd.uniform(*length) * UH * _S * SS
                     yy = y + rnd.uniform(-0.5, 0.5) * step_y
                     d.line([(x - dx * L / 2, yy - dy * L / 2), (x + dx * L / 2, yy + dy * L / 2)],
                            fill=colour + (int(alpha * rnd.uniform(0.7, 1.0)),), width=wpx)
@@ -188,6 +190,7 @@ class Pen:
 
 def draw_frame(drink, level, head_scale=1.0):
     shape, liquid, family = drink["glass"], drink["liquid"], drink["family"]
+    global _S; _S = SCALE.get(shape, 1.0)
     w = WIDTH[shape]; size = (W * SS, H * SS)
     img = Image.new("RGBA", size, (0, 0, 0, 0)); d = ImageDraw.Draw(img)
     seed = sum(map(ord, drink["id"]))
@@ -195,7 +198,7 @@ def draw_frame(drink, level, head_scale=1.0):
     top, bot = BOWL[shape]
     ymin, ymax, xmin, xmax = bowl_extent(shape)
     bowl_h = ymax - ymin
-    bowl_px_w = (xmax - xmin) * w * UH
+    bowl_px_w = (xmax - xmin) * w * UH * _S
     pen = Pen(d, img, min(3.6, max(2.0, 0.019 * bowl_px_w)))
     rim_ratio = RIM_RATIO.get(shape, RIM)
     base = bowl_h * (BASE_FRAC.get(shape, 0.06 if shape in THICK_BASE else BASE_THIN))
@@ -217,7 +220,7 @@ def draw_frame(drink, level, head_scale=1.0):
         return intersect(ell_mask(cx, cy, rx, ry, size), bmask)
     def wall_x(side):
         def f(y_px):
-            yu = (y_px / SS - Y0) / UH
+            yu = Yinv(y_px)
             sx = width_at(shape, yu)
             if not sx: return None
             return X(sx[1], w) if side == "right" else X(sx[0], w)
@@ -322,13 +325,13 @@ def draw_frame(drink, level, head_scale=1.0):
             sx = width_at(shape, surface + 0.01)
             if sx:
                 x0, x1 = X(sx[0], w), X(sx[1], w); ys = Y(surface)
-                p0 = (x0 + (x1 - x0) * 0.32, ys - 0.10 * UH * SS); p1 = (x0 + (x1 - x0) * 0.80, ys + 0.03 * UH * SS)
+                p0 = (x0 + (x1 - x0) * 0.32, ys - 0.10 * UH * _S * SS); p1 = (x0 + (x1 - x0) * 0.80, ys + 0.03 * UH * _S * SS)
                 pen.line([p0, p1], 0.5, 230, seed + 50, wobble=0.1)
-                ox, oy = p0[0] + (p1[0] - p0[0]) * 0.62, p0[1] + (p1[1] - p0[1]) * 0.62; r = 0.017 * UH * SS
+                ox, oy = p0[0] + (p1[0] - p0[0]) * 0.62, p0[1] + (p1[1] - p0[1]) * 0.62; r = 0.017 * UH * _S * SS
                 d.ellipse((ox - r, oy - r, ox + r, oy + r), fill=(126, 140, 60, 255), outline=INK + (230,), width=max(1, int(0.6 * pen.lw * SS)))
                 d.ellipse((ox - r * 0.35, oy - r * 0.35, ox + r * 0.35, oy + r * 0.35), fill=(205, 70, 60, 255))
         if drink["id"] == "margarita" and rimx:
-            cx = X(rimx[1], w) - 0.01 * UH * SS; cy = Y(ymin); r = 0.03 * UH * SS
+            cx = X(rimx[1], w) - 0.01 * UH * _S * SS; cy = Y(ymin); r = 0.03 * UH * _S * SS
             wedge = ellipse_pts(cx, cy, r, r, math.pi * 0.5, math.pi * 1.5, 24) + [(cx, cy + r), (cx, cy - r)]
             fill_through(img, (190, 220, 120), mask_of([wedge], size))
             pen.line(wedge, 0.6, 220, seed + 51, closed=True, wobble=0.2)
@@ -336,7 +339,7 @@ def draw_frame(drink, level, head_scale=1.0):
     # ---- the glass ----
     # shade down the right wall (dense at the wall, thinning inward) and a few ticks up the left
     pen.ticks(bmask, wall_x("right"), 0.10 * bowl_px_w * SS, Y(ymin) + rim_ry, Y(ymax), alpha=180, seed=seed + 6)
-    pen.ticks(bmask, wall_x("left"), 0.04 * bowl_px_w * SS, Y(ymin) + rim_ry + 0.1 * bowl_h * UH * SS, Y(ymax), alpha=70, seed=seed + 8,
+    pen.ticks(bmask, wall_x("left"), 0.04 * bowl_px_w * SS, Y(ymin) + rim_ry + 0.1 * bowl_h * UH * _S * SS, Y(ymax), alpha=70, seed=seed + 8,
               density=lambda u: 0.25, side="left")
     # reflection strokes: two short verticals on the left, one on the right
     for k, (fx, ya_, yb_) in enumerate(((0.21, 0.12, 0.30), (0.24, 0.40, 0.56), (0.76, 0.17, 0.33))):
@@ -395,17 +398,17 @@ def draw_frame(drink, level, head_scale=1.0):
         left = [(X(1 - x, w), Y(y)) for x, y in prof[:k + 1]]
         pen.line(right, 0.9, 255, seed + 14, wobble=0.2)
         pen.line(left, 0.9, 255, seed + 15, wobble=0.2)
-        frx = max(halfs[k:]) * w * UH * SS
+        frx = max(halfs[k:]) * w * UH * _S * SS
         fy0, fy1 = Y(prof[k][1]), Y(prof[-1][1])
         foot(X(0.5, w), (fy0 + fy1) / 2, frx, max((fy1 - fy0) / 2, 2 * SS), seed + 16)
     elif shape in STEM:
         stop, hw, fw, fy = STEM[shape]
         sx0, sx1 = X(0.5 - hw, w), X(0.5 + hw, w)
         yA, yB = Y(stop), Y(fy - 0.02)
-        flare = (sx1 - sx0) * 0.6; yF = yA + 0.05 * UH * SS
+        flare = (sx1 - sx0) * 0.6; yF = yA + 0.05 * UH * _S * SS
         pen.line([(sx0 - flare, yA), (sx0, yF), (sx0 * 0.97 + sx1 * 0.03, yB)], 0.9, 255, seed + 14, wobble=0.2)
         pen.line([(sx1 + flare, yA), (sx1, yF), (sx1 * 0.97 + sx0 * 0.03, yB)], 0.9, 255, seed + 15, wobble=0.2)
-        frx = fw / 2 * w * UH * SS
+        frx = fw / 2 * w * UH * _S * SS
         foot(X(0.5, w), Y(fy - 0.012), frx, frx * 2 * RIM * 0.8, seed + 16)
     if shape == "stein":
         hp = [(0.64, 0.24), (0.86, 0.30), (0.92, 0.38), (0.93, 0.46), (0.90, 0.56), (0.84, 0.62), (0.64, 0.70)]
@@ -429,12 +432,14 @@ def draw_frame(drink, level, head_scale=1.0):
     return img.resize((W, H), Image.LANCZOS)
 
 def cavity_table():
-    """floor/rim for DrinkGlassImageView.cavity: 0.105 + 0.728 x unit y."""
+    """floor/rim for DrinkGlassImageView.cavity: 0.105 + 0.728 x (FLOOR(1-S) + S x unit y)."""
     rows = []
     for shape in SHAPES:
         top, bot = BOWL[shape]; ymin, ymax, _, _ = bowl_extent(shape)
         base = (ymax - ymin) * (BASE_FRAC.get(shape, 0.06 if shape in THICK_BASE else BASE_THIN))
-        rows.append((shape, round(0.105 + 0.728 * (bot - base), 2), round(0.105 + 0.728 * top, 2)))
+        S = SCALE.get(shape, 1.0)
+        fy = lambda y: round(0.105 + 0.728 * (FLOOR * (1 - S) + S * y), 2)
+        rows.append((shape, fy(bot - base), fy(top)))
     return rows
 
 def write_imageset(im, name):
