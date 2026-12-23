@@ -225,6 +225,11 @@ struct HomeMapCard: View {
     let beers: [BeerLog]
     let myUid: String
     let now: Date
+    /// Drinks whose view-once photo you can still open: their pins get the
+    /// amber ring and the card's corner counts them, as a door to the Feed
+    /// (Tim, 2026-12-23, after the mates strip went: "you do need to click to
+    /// the feed from home or map, or get those alert numbers on feed").
+    var sealedIds: Set<String> = []
 
     @State private var position: MapCameraPosition = .automatic
     /// Bumped as the camera settles, so the converted pin positions follow it.
@@ -302,6 +307,33 @@ struct HomeMapCard: View {
         .accessibilityLabel("Map of where your mates are drinking")
         .accessibilityHint("Opens the Map tab")
         .accessibilityIdentifier("home.mapCard")
+        .overlay(alignment: .topLeading) {
+            if !sealedIds.isEmpty {
+                Button {
+                    Haptics.light()
+                    NotificationCenter.default.post(name: .pubDatesSwitchToFeed, object: nil)
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "camera.fill")
+                            .font(.system(size: 12, weight: .bold))
+                        Text("\(sealedIds.count) \(sealedIds.count == 1 ? "photo" : "photos") to view")
+                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .bold))
+                    }
+                    .foregroundStyle(Theme.onAccent)
+                    .padding(.horizontal, 12)
+                    .frame(height: 32)
+                    .background(Theme.accent, in: Capsule())
+                    .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
+                }
+                .buttonStyle(.plain)
+                .padding(16)
+                .accessibilityLabel("\(sealedIds.count) photos to view")
+                .accessibilityHint("Opens the Feed")
+                .accessibilityIdentifier("home.toView")
+            }
+        }
     }
 
     private func pinView(_ beer: BeerLog) -> some View {
@@ -312,6 +344,8 @@ struct HomeMapCard: View {
                 .overlay {
                     DrinkGlassArt(drink: beer.served, level: beer.fillLevel(now: now), size: 34)
                 }
+                // The amber ring of the sealed photo chip: this mate has a photo for you.
+                .overlay(Circle().strokeBorder(sealedIds.contains(beer.id) ? Theme.accent : .clear, lineWidth: 3))
                 .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
             Text("\(beer.ownerName) · \(HomeView.relativeLabel(beer.createdAt, now: now))")
                 .font(.system(size: 12, weight: .bold, design: .rounded))

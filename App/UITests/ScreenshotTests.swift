@@ -34,9 +34,17 @@ final class ScreenshotTests: XCTestCase {
         // its badge counts the sealed photos (the mates strip on Home went the
         // same day). The badge shows in 08-home-populated on the light run only:
         // the dark run finds the view-once photo already used up.
-        let feedTab = app.buttons["tab.feed"]
-        XCTAssertTrue(feedTab.waitForExistence(timeout: 10), "feed tab missing")
-        feedTab.tap()
+        // From Home the amber "n photos to view" pill on the map card opens the
+        // Feed (light run; on the dark run the photo is used up and the pill is
+        // gone, so the tab is the way in).
+        let toView = app.buttons["home.toView"]
+        if toView.waitForExistence(timeout: 5) {
+            toView.tap()
+        } else {
+            let feedTab = app.buttons["tab.feed"]
+            XCTAssertTrue(feedTab.waitForExistence(timeout: 10), "feed tab missing")
+            feedTab.tap()
+        }
         XCTAssertTrue(app.staticTexts["joost"].waitForExistence(timeout: 15), "mate's drinks missing")
         snap("08a-feed-rows")
         app.buttons["tab.beers"].tap()

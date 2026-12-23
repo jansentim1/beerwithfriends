@@ -797,7 +797,8 @@ struct HomeView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
                     .padding(.bottom, 12)
-                HomeMapCard(beers: rows, myUid: profile.id, now: now)
+                HomeMapCard(beers: rows, myUid: profile.id, now: now,
+                            sealedIds: Set(rows.filter { $0.ownerUid != profile.id && isSealed($0, now: now) }.map(\.id)))
                     .frame(minHeight: 150, maxHeight: .infinity)
             }
             .frame(minHeight: size.height + bottomInset)
