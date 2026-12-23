@@ -333,8 +333,10 @@ struct HomeMapCard: View {
 
 /// The sketched streets of the mockup: wide light green lines across a dark
 /// green ground, a few long diagonals one way, a few crossing the other, a
-/// couple of short connectors and one block that is a square. Drawn once,
-/// deterministic, with a small hand wobble.
+/// couple of short connectors. Drawn once, deterministic, with a small hand
+/// wobble. The lighter square block it used to carry went on 2026-12-23: it
+/// sat right under your own dot and read as a UI element (Gijs: "een raar
+/// licht vierkant vlak net over en onder je locatiebolletje").
 struct SketchStreets: View {
     var body: some View {
         Canvas { context, size in
@@ -367,9 +369,6 @@ struct SketchStreets: View {
             // A couple of short connectors.
             context.stroke(wobbly(CGPoint(x: w * 0.30, y: h * 0.55), CGPoint(x: w * 0.52, y: h * 0.78)), with: .color(street), style: thin)
             context.stroke(wobbly(CGPoint(x: w * 0.62, y: h * 0.18), CGPoint(x: w * 0.80, y: h * 0.40)), with: .color(street), style: thin)
-            // One block that is a square: a park or a square to stand on.
-            let block = CGRect(x: w * 0.38, y: h * 0.40, width: w * 0.22, height: h * 0.26)
-            context.fill(Path(roundedRect: block, cornerRadius: 10), with: .color(Theme.mapBlock))
         }
         .accessibilityHidden(true)
     }
