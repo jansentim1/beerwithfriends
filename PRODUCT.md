@@ -48,7 +48,7 @@ crews, never a personal score. Since 2026-10-15 nothing ranks by how much anyone
   blocked users, sign out, delete account).
 - Drinks: six families (beer, wine, spirits, cocktails, shots, zero) with 32 drinks between them
   (BeerKit `DrinkCatalog`, Tim's list of 2026-12-19), drawn as vector glasses in 13 shapes that fill
-  on tap and empty in 15 minutes. Home shows one big glass: families left and right, drinks up and
+  on tap and empty in an hour (15 minutes until 2026-12-23). Home shows one big glass: families left and right, drinks up and
   down, the All drinks sheet as the list. A doc carries `variant` (the drink) and `drink` (the old
   ten-value glass for apps from before families).
 - Feed rows: owner, relative time, photo chip (sealed / seen / none), cheers pill.

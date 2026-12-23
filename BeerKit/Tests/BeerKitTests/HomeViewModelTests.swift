@@ -365,8 +365,9 @@ final class FakePlaces: PlaceProviding, @unchecked Sendable {
         let t0 = Date(timeIntervalSince1970: 0)
         let beer = BeerLog(id: "b", ownerUid: "u", ownerName: "n", createdAt: t0, expiresAt: BeerLog.expiry(from: t0), hasPhoto: false)
         #expect(beer.fillLevel(now: t0) == 1)
-        #expect(abs(beer.fillLevel(now: t0.addingTimeInterval(7.5 * 60)) - 0.5) < 0.001)
-        #expect(beer.fillLevel(now: t0.addingTimeInterval(15 * 60)) == 0)
+        #expect(abs(beer.fillLevel(now: t0.addingTimeInterval(30 * 60)) - 0.5) < 0.001)
+        #expect(beer.fillLevel(now: t0.addingTimeInterval(60 * 60)) == 0)
+        #expect(abs(beer.fillLevel(now: t0.addingTimeInterval(15 * 60)) - 0.75) < 0.001)
         #expect(beer.fillLevel(now: t0.addingTimeInterval(3 * 3600)) == 0)   // still in the feed, empty
     }
     @Test func coordinateRoundsToAHundredMetres() {

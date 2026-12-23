@@ -118,7 +118,7 @@ struct HomeView: View {
             // The reader only measures the viewport: the hero's disc is sized
             // from its width.
             GeometryReader { proxy in
-                // The glasses on the rows drain over 15 minutes: one tick a
+                // The glasses on the rows drain over an hour: one tick a
                 // minute re-renders their levels (and retires an expired photo
                 // chip) without a timer of our own. While the one-minute lock
                 // runs, the same tick goes to 1 s so "next in Ns" counts down —

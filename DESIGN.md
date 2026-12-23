@@ -1,6 +1,6 @@
 ---
 name: PubDates
-description: One big drawn glass, swiped through families of drinks; tap it and your mates hear it; each glass empties in 15 minutes, the row stays until you have seen it, then two hours.
+description: One big drawn glass, swiped through families of drinks; tap it and your mates hear it; each glass empties in an hour, the row stays until you have seen it, then two hours.
 colors:
   pint-amber: "#E68A00"
   pint-amber-dark: "#FFA733"
@@ -203,7 +203,7 @@ components:
 
 **Creative North Star: "The Glass on the Disc"**
 
-PubDates is a native iOS consumer app played straight at the craft level of Instagram, Pinterest and Tikkie: system backgrounds, system type, system navigation, one committed accent. What owns the screen is one big drawn glass on a white disc with a dark ring under the large title. It starts on beer, at the pils; swiping left and right pages the families (beer, wine, spirits, cocktails, shots; the zero-alcohol drinks left the picker on 2026-12-21), up and down walks the drinks inside one (pils, witbier, blond, tripel and on). The glass rests empty; tapping it fills it to the brim, opens the camera, and the new row springs in at the top of the feed with the same glass full. Over the next 15 minutes that glass drains, on the disc, on the feed row and on the map pin; the row stays until you have seen it and two hours more, and it is the only row that person has: a new drink replaces the old one. The feed is who is drinking right now, not a timeline to scroll.
+PubDates is a native iOS consumer app played straight at the craft level of Instagram, Pinterest and Tikkie: system backgrounds, system type, system navigation, one committed accent. What owns the screen is one big drawn glass on a white disc with a dark ring under the large title. It starts on beer, at the pils; swiping left and right pages the families (beer, wine, spirits, cocktails, shots; the zero-alcohol drinks left the picker on 2026-12-21), up and down walks the drinks inside one (pils, witbier, blond, tripel and on). The glass rests empty; tapping it fills it to the brim, opens the camera, and the new row springs in at the top of the feed with the same glass full. Over the next hour that glass drains (15 minutes until 2026-12-23; Gijs: "kwartier is te snel"), on the disc, on the feed row and on the map pin; the row stays until you have seen it and two hours more, and it is the only row that person has: a new drink replaces the old one. The feed is who is drinking right now, not a timeline to scroll.
 
 The material is flat and tonal. Nothing casts a shadow; depth comes from the grouped ground against a surface card, from amber washes that lift a control without lifting it off the page, and from system material blur over the map and the camera. Corners are large and continuous (20 pt hero, 16 pt card, 12 pt chip, capsules on every pill, a circle under the hero glass). Dark mode is first class: the accent, the wash, every liquid and the foam are re-tuned per scheme rather than dimmed, and the glasses read as the same drinks on white and on black.
 
@@ -211,12 +211,12 @@ The glasses are the only place in the app with colour beyond amber, and they are
 
 **Key Characteristics:**
 - One accent (pint amber) re-tuned per scheme, split into a fill role and a text role; the drawn glasses are the only other colour, and they are content.
-- The hero is one vector glass on a 192 to 240 pt surface disc with a 2 pt ring: families left and right, drinks up and down, a tap to pour; every logged drink carries its glass, emptying in 15 minutes.
+- The hero is one vector glass on a 192 to 240 pt surface disc with a 2 pt ring: families left and right, drinks up and down, a tap to pour; every logged drink carries its glass, emptying in an hour.
 - Flat, tonal depth: ground vs. surface, amber wash for lift, material blur over map and camera, no shadows.
 - SF Pro for reading, SF Rounded bold for everything that names or commands (large titles, empty-state headlines, the hero label, initials).
 - Large continuous corners: 20 pt hero, 16 pt card, 12 pt chip, capsules and circles everywhere else.
 - Native iOS canon throughout: five-tab bar, large collapsing titles, plain list on Home, inset grouped elsewhere, sheets with detents, swipe actions and context menus.
-- Motion is a 350 ms pour on the glass level, a spring on row arrival, a once-a-minute drain tick (each glass empties in 15 minutes), and a fade on the glass leaving the row; Reduce Motion cuts every one of them to a 180 ms state change.
+- Motion is a 350 ms pour on the glass level, a spring on row arrival, a once-a-minute drain tick (each glass empties in an hour), and a fade on the glass leaving the row; Reduce Motion cuts every one of them to a 180 ms state change.
 
 ## Colors
 
@@ -330,7 +330,7 @@ Motion belongs with the shapes it moves. `Theme.pour` (cubic-bezier 0.22, 1, 0.3
 ### Drink glass (`DrinkGlassView`, signature)
 The object the whole app is built around: never an image, always drawn, so it can fill on tap and empty in fifteen minutes.
 - **Anatomy, back to front:** a ground shadow (`glass-shadow`, an ellipse 70% of the glass wide and 5% high, 2 pt blur); the body as a cylinder (`glass-body`, 10% at the left wall, 3% in the middle, 12% at the right); the liquid, clipped to the silhouette, as a vertical gradient from 12% toward white at the top to 15% toward black at the bottom, with a meniscus at the surface (`liquid-meniscus`, an ellipse 4% of the height) and a 1 pt lighter ring on stout and cola; six static bubbles in beer (white 35%) and three in the flute (white 75%); a darker band in the bottom tenth of a shot or tumbler for the heavy base; on beers the head as a cloud of six humps (cream, 7% of the height, 12% on the tulip, a 6% shadow 1 pt below it) and, at a full glass only, one drip down the right of the rim; two highlight stripes (`glass-highlight`, 10% of the width on the left third, 4% at half strength near the right wall, soft-edged); the outline in label at 55% (65% on amber, copper, blond and gold, so they separate from the amber wash) at 2.4% of the height with round caps; an inner glint (`glass-glint`, 1 pt, the left half only); the stein's handle carries the body gradient under its line, the bottle's teat a soft blue-white fill. Under 50 pt the shadow, the glint and the beer bubbles are left out.
-- **Level:** 0 is empty, 1 is the brim. Unlogged glasses rest at 0 (Tim: "all glasses should be empty unless filled"). A logged drink starts at 1 and drains linearly to 0 over 15 minutes; the row and the pin stay until you have seen them, then two hours more.
+- **Level:** 0 is empty, 1 is the brim. Unlogged glasses rest at 0 (Tim: "all glasses should be empty unless filled"). A logged drink starts at 1 and drains linearly to 0 over an hour (15 minutes until 2026-12-23); the row and the pin stay until you have seen them, then two hours more.
 - **Sizes:** 0.62 of the disc on the hero (119 pt on a 192 pt disc), 44 pt in the All drinks sheet and on a feed row inside a 56 pt Amber Wash disc, 32 pt on a callout row, 38 pt on a map pin.
 - **Accessibility:** decorative by itself; the containing row carries the label ("Tim is having Wine, glass 60 percent").
 

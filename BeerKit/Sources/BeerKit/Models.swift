@@ -80,9 +80,11 @@ public struct BeerLog: Codable, Equatable, Identifiable, Sendable {
                 .sorted { $0.sortKey < $1.sortKey }
         )
     }
-    /// How long a glass takes to empty (Tim: "beers are empty in 15 minutes").
-    /// The row itself stays in the feed until `expiresAt` (1 h), glass empty.
-    public static let drinkDuration: TimeInterval = 15 * 60
+    /// How long a glass takes to empty: an hour (Gijs, 2026-12-23: "zorg dat
+    /// hij een uur lang leegloopt, kwartier is te snel"; Tim: "Yes"). It was
+    /// 15 minutes from the start (Tim: "beers are empty in 15 minutes"). The
+    /// row itself stays in the feed by the seen clock below, glass empty.
+    public static let drinkDuration: TimeInterval = 60 * 60
     /// Two clocks, because a drink nobody saw is not the same as a drink
     /// everybody saw (Tim, 2026-09-17: "if you have seen them they go away in
     /// two hours but ones you have never seen don't go away").
@@ -94,7 +96,7 @@ public struct BeerLog: Codable, Equatable, Identifiable, Sendable {
     /// The hard cap the server enforces, so nothing is ephemeral in name only:
     /// every drink and its photo are deleted a day after logging, seen or not.
     public static let lifetime: TimeInterval = 24 * 3600
-    /// 1.0 when just poured, 0.0 fifteen minutes later.
+    /// 1.0 when just poured, 0.0 an hour later.
     public func fillLevel(now: Date) -> Double {
         let elapsed = now.timeIntervalSince(createdAt)
         return min(1, max(0, 1 - elapsed / Self.drinkDuration))
