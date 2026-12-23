@@ -493,6 +493,12 @@ struct HomeView: View {
             } else {
                 allowed = await LocationPlaceProvider.shared.requestPermission()
             }
+            // The pour plays before anything takes the screen: the camera, or
+            // the typed-place sheet when location is refused (that sheet used
+            // to come up at once and cut the pour short). Until 2026-12-23 the
+            // camera came after 0.35 s over a 1.4 s pour ("nu gaat 't wel heel
+            // snel"); now the cover starts as the glass reaches the brim.
+            try? await Task.sleep(for: .seconds(reduceMotion ? 0.18 : DrinkHeroView.pourDuration))
             // A second pick during the pour wins; only the drink still
             // pending gets a camera.
             guard pendingDrink == drink, !showCamera else { return }
@@ -503,13 +509,6 @@ struct HomeView: View {
                 showTypedPlace = true
                 return
             }
-            // The pour plays before the camera takes the screen (until
-            // 2026-12-23 the cover came after 0.35 s and cut a 1.4 s pour short:
-            // "nu gaat 't wel heel snel"). The cover starts 0.4 s before the
-            // brim so its slide lands as the glass fills, not after a pause
-            // (Tim, same day, on the full wait: "vind 'm nu langzaam").
-            try? await Task.sleep(for: .seconds(reduceMotion ? 0.18 : DrinkHeroView.pourDuration - 0.4))
-            guard pendingDrink == drink, !showCamera else { return }
             showCamera = true
         }
     }
