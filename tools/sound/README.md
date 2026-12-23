@@ -1,30 +1,41 @@
-# Pour sound
+# Pour sounds
 
-`App/Resources/pour.wav` (2.4 s, mono 44.1 kHz, RMS -18 dBFS, 300 ms fade-out)
-is seconds 2.4-4.8 of "Beer Pouring Into Glass 170427_1448.wav" by megashroom,
-Freesound 390157, licence CC0 (no attribution required):
-https://freesound.org/people/megashroom/sounds/390157/ — the hq preview is kept
-in `ref/`. Tim picked it on 2026-12-23 out of three CC0 candidates ("doe 3").
+One 2.4 s pour per family in `App/Resources` (mono 44.1 kHz, RMS -18 dBFS,
+300 ms fade-out), all cuts of CC0 Freesound recordings (no attribution
+required), hq previews kept in `ref/`. Tim picked each one on 2026-12-23 from
+two candidates sent as WhatsApp voice notes.
 
-## How it was chosen
+| file | source | cut | title / author |
+|---|---|---|---|
+| pour-beer.wav | https://freesound.org/people/megashroom/sounds/390157/ | 2.4-4.8 s | Beer Pouring Into Glass 170427_1448, megashroom |
+| pour-wine.wav | https://freesound.org/people/TRP/sounds/574563/ | 28.8-31.2 s | wine pouring 77mel 190213, TRP |
+| pour-spirits.wav | https://freesound.org/people/somatik7/sounds/608703/ | 5.9-8.3 s | Pouring whisky, somatik7 |
+| pour-cocktails.wav | https://freesound.org/people/aspenholden/sounds/788276/ | 5.2-7.6 s | cocktail, aspenholden |
+| pour-shots.wav | https://freesound.org/people/TheRealRPB/sounds/533846/ | 0.4-2.8 s | Get a Drink, TheRealRPB |
 
-Nobody on the tooling side can hear audio, so candidates are ranked by a local
-audio-text model and the person decides:
+`PourSound.play(family)` picks the file by `DrinkFamily.rawValue`; a family
+without a file falls back to the beer.
 
-1. Candidates: Freesound search with the "Creative Commons 0" licence filter
-   (parse the search HTML for `/people/<user>/sounds/<id>/` and the
-   `cdn.freesound.org/previews/.../<id>_<n>-hq.mp3` links; check the licence on
-   each sound page), or Wikimedia Commons public-domain files.
-2. `clap_rank.py` (torch-cpu + transformers in /home/tim/espn/.venv, model
-   `laion/clap-htsat-unfused`): for every 2.4 s window of every clip, the
-   cosine similarity to "beer being poured into a glass, foam rising" minus
-   half the similarity to "someone slurping a drink". The model ranked the
-   clips Tim had already rejected (a bottle of water, my synthesis) last.
-3. Cut the best window, 15 ms fade-in, 300 ms fade-out, 60-14000 Hz band,
-   RMS -18 dBFS, peak <= 0.95, resample to 44.1 kHz.
-4. Send 2-3 cuts to Tim as WhatsApp voice notes: encode to .ogg Opus with the
-   ffmpeg from `imageio-ffmpeg` and use the MCP `send_audio_message`. Never
-   send .wav or .mp3 with `send_file`.
+## The recipe (tools in this folder)
+
+1. `freesound_cc0.py "<query>" <dir>`: CC0-filtered search, hq previews,
+   licence re-checked per sound page.
+2. `clap_rank.py "<prompt>" <dir>`: a local audio-text model
+   (laion/clap-htsat-unfused, torch-cpu in /home/tim/espn/.venv) scores every
+   2.4 s window against the family prompt minus "someone slurping a drink".
+   Prompts used: "beer being poured into a glass, foam rising", "wine being
+   poured from a bottle into a wine glass", "whisky poured neat into a tumbler
+   glass", "a cocktail poured over ice into a glass", "a quick shot of liquor
+   poured into a shot glass".
+3. `refine_window.py "<prompt>" <dir>`: inside the top clips, keep only
+   windows with no silence (quietest 0.3 s within 18 dB of the loudest) and
+   take the best-scoring one. The first cuts without this step had gaps.
+4. `cut_pour.py <wav> <start> <out.wav> --ogg <out.ogg>`: fades, band, level,
+   44.1 kHz, plus an Opus file for a WhatsApp voice note
+   (`send_audio_message`; never `send_file` with .wav/.mp3, that arrives as an
+   unnamed document).
+5. Two candidates per family to Tim; he decides. Nobody on the tooling side
+   hears audio: the model ranks and the person listens.
 
 `pour_sound.py` is the earlier synthesiser (noise + glugs + rising note); its
 spectrogram is a flat band with clicks next to a real pour, and Tim rejected
