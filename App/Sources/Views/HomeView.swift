@@ -128,44 +128,12 @@ struct HomeView: View {
                     // on this tick; the hard expiry is re-checked here so a
                     // row cannot outlive it between ticks.
                     let rows = viewModel.feed.filter { $0.expiresAt > context.date }
+                    if mode == .hero {
+                        heroScreen(rows: rows, now: context.date, size: proxy.size, bottomInset: proxy.safeAreaInsets.bottom)
+                    } else {
                     ScrollViewReader { scroller in
                     List {
-                        if mode == .hero {
-                        Section {
-                            // No logo row any more (Tim, 2026-12-23: "haal logo weg
-                            // zodat er meer ruimte komt"): the plus and the
-                            // search/profile pill sit in the hero's top corners,
-                            // beside the disc's narrow top, and the glass moves up.
-                            heroRow(now: context.date, width: proxy.size.width)
-                                .padding(.top, 28)
-                                .overlay(alignment: .top) { homeHeader }
-                                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 4, trailing: 16))
-                                .listRowSeparator(.hidden)
-                                .listRowBackground(Color.clear)
-                            // Who is out right now, with a ring on the ones whose
-                            // photo you have not seen yet (Tim, 2026-12-23: "je ziet
-                            // niet welke je nog open hebt staan aan mates").
-                            matesStrip(rows: rows, now: context.date) { beer in
-                                if isSealed(beer, now: context.date) {
-                                    openPhoto(beer)
-                                } else {
-                                    // The row with the cheers and replies lives on
-                                    // the Feed tab: bring it forward, then scroll.
-                                    NotificationCenter.default.post(name: .pubDatesSwitchToFeed, object: beer.id)
-                                }
-                            }
-                            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                            // The mockup's second half: the map of where the mates
-                            // are, under the strip. The rows moved to the Feed tab,
-                            // so the map is the last thing on this one.
-                            HomeMapCard(beers: rows, myUid: profile.id, now: context.date, height: 180)
-                                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
-                                .listRowSeparator(.hidden)
-                                .listRowBackground(Color.clear)
-                        }
-                        } else {
+                        if mode == .feed {
                         Section {
                             feedHeader(rows: rows, now: context.date)
                                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
@@ -223,6 +191,7 @@ struct HomeView: View {
                     // Motion downgrades it to a crossfade.
                     .animation(reduceMotion ? Theme.quick : Theme.spring, value: viewModel.feed.map(\.id))
                     }  // ScrollViewReader
+                    }  // mode
                 }
             }
             // The hero's top corners carry the buttons instead.
@@ -805,6 +774,45 @@ struct HomeView: View {
 
     /// The glass that stands in for an avatar: what they are drinking, draining
     /// from full at the tap to empty 15 minutes later.
+    // MARK: - Beers tab
+
+    /// The Beers tab as one screen (Tim, 2026-12-23: "de map mag nu groter tot
+    /// onderaan"): the hero with the buttons in its top corners, the mates
+    /// strip, and the map taking every point that is left, down to the bottom
+    /// edge under the floating tab bar. Sized from the viewport, so it is the
+    /// same picture on a 375 pt phone and a 430 pt one: the coaster from the
+    /// width, the map from what remains. Taller than the screen only on the
+    /// smallest phones at large type, and then it scrolls. Pull to refresh.
+    private func heroScreen(rows: [BeerLog], now: Date, size: CGSize, bottomInset: CGFloat) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                // 48 pt above the coaster keeps its arc clear of the search/profile
+                // pill at 78 % width (at 28 pt they touched: "nu is het te krap").
+                heroRow(now: now, width: size.width)
+                    .padding(.top, 48)
+                    .overlay(alignment: .top) { homeHeader }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 6)
+                matesStrip(rows: rows, now: now) { beer in
+                    if isSealed(beer, now: now) {
+                        openPhoto(beer)
+                    } else {
+                        NotificationCenter.default.post(name: .pubDatesSwitchToFeed, object: beer.id)
+                    }
+                }
+                .padding(.bottom, 10)
+                HomeMapCard(beers: rows, myUid: profile.id, now: now)
+                    .frame(minHeight: 150, maxHeight: .infinity)
+            }
+            .frame(minHeight: size.height + bottomInset)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .ignoresSafeArea(edges: .bottom)
+        .background(Theme.ground.ignoresSafeArea())
+        .refreshable { feedEpoch += 1 }
+    }
+
     // MARK: - Feed header
 
     /// The Feed tab's title band: who is out and how many photos wait for you.

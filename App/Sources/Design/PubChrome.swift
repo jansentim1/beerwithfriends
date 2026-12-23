@@ -225,7 +225,6 @@ struct HomeMapCard: View {
     let beers: [BeerLog]
     let myUid: String
     let now: Date
-    let height: CGFloat
 
     @State private var position: MapCameraPosition = .automatic
     /// Bumped as the camera settles, so the converted pin positions follow it.
@@ -289,7 +288,8 @@ struct HomeMapCard: View {
                 }
             }
         }
-        .frame(height: height)
+        // The parent sizes it: on the Beers tab, everything under the strip.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.mapGround)
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, bottomLeadingRadius: 0,
                                           bottomTrailingRadius: 0, topTrailingRadius: 28, style: .continuous))
