@@ -254,7 +254,9 @@ struct HomeMapCard: View {
                     .overlay(Theme.mapGround.opacity(0.45).allowsHitTesting(false))
                     .onAppear { frame(pins) }
                     .onChange(of: pins.map(\.id)) { _, _ in frame(pins) }
-                    .onMapCameraChange(frequency: .continuous) { _ in cameraTick &+= 1 }
+                    // `.onEnd`, not `.continuous`: one re-render when the camera settles
+                    // rather than sixty a second while it moves.
+                    .onMapCameraChange(frequency: .onEnd) { _ in cameraTick &+= 1 }
 
                 // Pins above the wash. `cameraTick` is read so the positions are
                 // recomputed as the camera moves into place.

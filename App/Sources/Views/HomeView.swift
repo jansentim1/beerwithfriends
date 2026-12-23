@@ -160,7 +160,7 @@ struct HomeView: View {
                             // The mockup's second half: the map of where the mates
                             // are, under the strip. The rows moved to the Feed tab,
                             // so the map is the last thing on this one.
-                            HomeMapCard(beers: rows, myUid: profile.id, now: context.date, height: 200)
+                            HomeMapCard(beers: rows, myUid: profile.id, now: context.date, height: 180)
                                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(Color.clear)
@@ -174,10 +174,12 @@ struct HomeView: View {
                         }
                         }
 
-                        if rows.isEmpty {
+                        // The empty states ("Quiet round", "Nobody to hear you yet")
+                        // live on the Feed tab only since 2026-12-23 (Tim: "mag dat
+                        // al weg? je hebt feed los van de kaart"): the Beers tab is
+                        // the glass, the strip and the map, nothing else.
+                        if rows.isEmpty && mode == .feed {
                             Section {
-                                // Top-aligned under the hero, so the title and
-                                // "Add a mate" stay in the first viewport.
                                 emptyState
                                     .listRowInsets(EdgeInsets(top: 24, leading: 24, bottom: 24, trailing: 24))
                                     .listRowSeparator(.hidden)
@@ -438,9 +440,11 @@ struct HomeView: View {
                 isLocked: isLocked,
                 pourReset: pourReset,
                 pickCount: heroPickCount,
-                // 56 % of the row (the screen less its 16 pt insets), at most
-                // 240: 192 pt on a 375 pt phone, so a feed row still shows.
-                discDiameter: min(max(0, width - 32) * 0.68, 290),
+                // 78 % of the row (the screen less its 16 pt insets), at most
+                // 320: the rows left for the Feed tab, so the coaster and the
+                // glasses get the room (Tim, 2026-12-23: "meer ruimte voor de
+                // cirkel en de glazen"). 268 pt on a 375 pt phone.
+                discDiameter: min(max(0, width - 32) * 0.78, 320),
                 onPick: { drink in
                     // Remembered, not logged: the camera takes it from here.
                     pendingDrink = drink
