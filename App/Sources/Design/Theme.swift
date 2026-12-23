@@ -47,8 +47,6 @@ enum Theme {
     static let pinInk = rgb(0x25362E)
     /// The sketched map: its ground, the light green streets, a square block.
     static let mapGround = rgb(0x16402F)
-    static let mapStreet = rgb(0x2B6B53)
-    static let mapBlock = rgb(0x235A46)
 
     // MARK: Shape
 
