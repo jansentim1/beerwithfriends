@@ -14,8 +14,15 @@ import SwiftUI
 /// families and their drinks, one tap to pour (all inside the scroll view, so
 /// the title collapses natively), then the last hour of drinks as plain rows.
 /// Every row carries the glass that was picked, draining over its first 15 minutes.
+/// Home is two tabs over one feed (Tim, 2026-12-23: "ik wil liever wel die
+/// lijstview, misschien nieuwe tab?"): `.hero` is the Beers tab (the glass, the
+/// mates strip, the map), `.feed` is the Feed tab (the rows with photos, cheers
+/// and replies). Both are this view, sharing one `HomeViewModel`.
+enum HomeMode { case hero, feed }
+
 struct HomeView: View {
-    @StateObject private var viewModel: HomeViewModel
+    let mode: HomeMode
+    @ObservedObject private var viewModel: HomeViewModel
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -46,10 +53,9 @@ struct HomeView: View {
     @State private var pendingReactionsBeerId: String?
     /// The drink a reaction is being picked for.
     @State private var reactionTarget: BeerLog?
-    /// Bumped to restart the feed stream (scene re-activation, pull-to-refresh):
-    /// `observeFeed()` snapshots the friend list at subscribe time, so a restart
-    /// is how new friends' beers show up (parked v1 limitation, Task 9 note).
-    @State private var feedEpoch = 0
+    /// Shared with the other Home tab through the shell: a pull on either
+    /// restarts the one feed stream.
+    @Binding private var feedEpoch: Int
     @State private var reportTarget: BeerLog?
     @State private var showReportDialog = false
     @State private var blockTarget: BeerLog?
@@ -92,22 +98,19 @@ struct HomeView: View {
     static let reportReasons = ["Not a drink", "Inappropriate photo", "Harassment", "Other"]
 
     init(
+        mode: HomeMode,
         profile: UserProfile,
-        beerService: any BeerServicing,
+        viewModel: HomeViewModel,
         friendService: any FriendServicing,
+        feedEpoch: Binding<Int>,
         screenshotReporter: @escaping @Sendable (String) async -> Void
     ) {
+        self.mode = mode
         self.profile = profile
         self.friendService = friendService
         self.screenshotReporter = screenshotReporter
-        // The place provider is wired here, not in the app shell: it is a phone
-        // capability (Core Location), not an injected service, and it no-ops
-        // unless the user turned "Share where I'm drinking" on in Settings.
-        _viewModel = StateObject(wrappedValue: HomeViewModel(
-            service: beerService,
-            placeProvider: LocationPlaceProvider.shared,
-            seenStore: DefaultsSeenStore()
-        ))
+        _viewModel = ObservedObject(wrappedValue: viewModel)
+        _feedEpoch = feedEpoch
     }
 
     var body: some View {
@@ -127,6 +130,7 @@ struct HomeView: View {
                     let rows = viewModel.feed.filter { $0.expiresAt > context.date }
                     ScrollViewReader { scroller in
                     List {
+                        if mode == .hero {
                         Section {
                             // No logo row any more (Tim, 2026-12-23: "haal logo weg
                             // zodat er meer ruimte komt"): the plus and the
@@ -145,24 +149,29 @@ struct HomeView: View {
                                 if isSealed(beer, now: context.date) {
                                     openPhoto(beer)
                                 } else {
-                                    withAnimation(reduceMotion ? Theme.quick : Theme.spring) {
-                                        scroller.scrollTo(beer.id, anchor: .top)
-                                    }
+                                    // The row with the cheers and replies lives on
+                                    // the Feed tab: bring it forward, then scroll.
+                                    NotificationCenter.default.post(name: .pubDatesSwitchToFeed, object: beer.id)
                                 }
                             }
                             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
                             // The mockup's second half: the map of where the mates
-                            // are, under the strip. 130 pt, not 260, so the first
-                            // feed row is in view above the tab bar on a 6.7-inch
-                            // phone (rig 51272982771 at 160 pt: only its top edge
-                            // showed under the bar): a visible row is the cue that
-                            // the list scrolls.
-                            HomeMapCard(beers: rows, myUid: profile.id, now: context.date, height: 130)
+                            // are, under the strip. The rows moved to the Feed tab,
+                            // so the map is the last thing on this one.
+                            HomeMapCard(beers: rows, myUid: profile.id, now: context.date, height: 200)
                                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(Color.clear)
+                        }
+                        } else {
+                        Section {
+                            feedHeader(rows: rows, now: context.date)
+                                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(Color.clear)
+                        }
                         }
 
                         if rows.isEmpty {
@@ -174,7 +183,7 @@ struct HomeView: View {
                                     .listRowSeparator(.hidden)
                                     .listRowBackground(Color.clear)
                             }
-                        } else {
+                        } else if mode == .feed {
                             // No eyebrow above the feed: the relative time on every row
                             // already says these are the last hour.
                             Section {
@@ -184,6 +193,16 @@ struct HomeView: View {
                                 // Rows sit straight on the ground; the plain list's
                                 // own row background is the system black in dark mode.
                                 .listRowBackground(Color.clear)
+                            }
+                        }
+                    }
+                    // A disc on the Beers tab asked for this row: the shell has
+                    // switched tabs by now; the beat lets the list lay out first.
+                    .onReceive(NotificationCenter.default.publisher(for: .pubDatesSwitchToFeed)) { note in
+                        guard mode == .feed, let id = note.object as? String else { return }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                            withAnimation(reduceMotion ? Theme.quick : Theme.spring) {
+                                scroller.scrollTo(id, anchor: .top)
                             }
                         }
                     }
@@ -215,7 +234,9 @@ struct HomeView: View {
         // Changing the id cancels the previous start(); the new one awaits the old
         // stream's teardown itself, so no sleep is needed here.
         .task(id: feedEpoch) {
-            await viewModel.start()
+            // One stream for both tabs: the Beers tab (always alive, it is the
+            // first tab) runs it; the Feed tab only reads the shared model.
+            if mode == .hero { await viewModel.start() }
         }
         // Rows on screen start their two hours; rows whose two hours are up go.
         .onReceive(seenClock) { _ in tickSeenClock() }
@@ -229,7 +250,7 @@ struct HomeView: View {
             // Coming back to the foreground restarts the stream (re-snapshots the
             // friend list). iOS goes background → inactive → active, so compare
             // against anything-but-active rather than `.background`.
-            if newPhase == .active, oldPhase != .active {
+            if mode == .hero, newPhase == .active, oldPhase != .active {
                 feedEpoch += 1
             }
         }
@@ -776,6 +797,34 @@ struct HomeView: View {
 
     /// The glass that stands in for an avatar: what they are drinking, draining
     /// from full at the tap to empty 15 minutes later.
+    // MARK: - Feed header
+
+    /// The Feed tab's title band: who is out and how many photos wait for you.
+    private func feedHeader(rows: [BeerLog], now: Date) -> some View {
+        let mates = rows.filter { $0.ownerUid != profile.id }
+        let toView = mates.filter { isSealed($0, now: now) }.count
+        let line: String
+        if mates.isEmpty {
+            line = "Who is drinking right now, with the cheers and replies."
+        } else if toView > 0 {
+            line = "\(mates.count) out · \(toView) photo\(toView == 1 ? "" : "s") to view"
+        } else {
+            line = "\(mates.count) out right now"
+        }
+        return VStack(alignment: .leading, spacing: 4) {
+            Text("Feed")
+                .font(Theme.displayLarge)
+                .foregroundStyle(Theme.label)
+            Text(line)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.labelSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 8)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("feed.title")
+    }
+
     // MARK: - Mates strip
 
     /// Who is out right now, one disc per mate, newest first: the glass they are
@@ -1035,4 +1084,7 @@ extension Notification.Name {
     /// Posted by the Home empty state's "Add a mate" button; the app shell
     /// observes it and selects the Friends tab (wiring lands with the shell).
     static let pubDatesSwitchToFriends = Notification.Name("pubDatesSwitchToFriends")
+    /// Posted by a disc in the mates strip with the drink id as `object`: the
+    /// shell brings the Feed tab forward and the Feed scrolls to that row.
+    static let pubDatesSwitchToFeed = Notification.Name("pubDatesSwitchToFeed")
 }

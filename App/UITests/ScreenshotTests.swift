@@ -30,19 +30,13 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(home, "home did not appear for the seeded account")
         sleep(2) // the feed and the map pins land
         snap("08-home-populated")
-        // The rows live under the map card now, so they are off screen on a
-        // 6.7-inch phone until the list scrolls; then back up for the disc.
-        // Drag from the title band, not `swipeUp()` from the centre: the centre
-        // is the map card, and a swipe that lands there opens the Map tab
-        // (rig 50904868726, light run).
-        for _ in 0..<3 where !app.staticTexts["joost"].waitForExistence(timeout: 4) {
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.50))
-            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
-            from.press(forDuration: 0.1, thenDragTo: to)
-        }
+        // The mates strip sits under the glass; the rows with cheers and
+        // replies are the Feed tab since 2026-12-23.
+        XCTAssertTrue(app.descendants(matching: .any)["home.strip"].waitForExistence(timeout: 10), "mates strip missing")
+        app.buttons["tab.feed"].tap()
         XCTAssertTrue(app.staticTexts["joost"].waitForExistence(timeout: 15), "mate's drinks missing")
-        snap("08a-home-rows")
-        app.swipeDown()
+        snap("08a-feed-rows")
+        app.buttons["tab.beers"].tap()
         sleep(1)
 
         // The hero: one big glass, families left and right, drinks up and
@@ -88,6 +82,7 @@ final class ScreenshotTests: XCTestCase {
         // photo has a border, diagonals and a disc: any scaling is visible.
         // View-once means once: the light run uses it up, the dark run finds the
         // chip already "seen" and skips the viewer.
+        app.buttons["tab.feed"].tap()
         let photo = app.buttons["home.photo"]
         if photo.waitForExistence(timeout: 10) {
             photo.tap()
@@ -252,8 +247,12 @@ final class ScreenshotTests: XCTestCase {
         let cancel = app.buttons["Cancel"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 5), "camera did not open after the pour")
         cancel.tap()
-        XCTAssertTrue(app.staticTexts["You"].waitForExistence(timeout: 10), "logged beer row missing")
+        sleep(1)
         snap("04-home-beer")
+        // Your own row (with the cheers it gathers) is on the Feed tab.
+        app.buttons["tab.feed"].tap()
+        XCTAssertTrue(app.staticTexts["You"].waitForExistence(timeout: 10), "logged beer row missing")
+        snap("04a-feed-beer")
 
         app.buttons["tab.mates"].tap()
         XCTAssertTrue(app.navigationBars.element.waitForExistence(timeout: 5))

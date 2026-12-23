@@ -119,11 +119,12 @@ struct CoasterBackground: View {
 // MARK: - Tab bar
 
 enum PubTab: Hashable, CaseIterable {
-    case beers, friends, map, groups
+    case beers, feed, friends, map, groups
 
     var label: String {
         switch self {
         case .beers: return "Beers"
+        case .feed: return "Feed"
         case .friends: return "Mates"
         case .map: return "Map"
         case .groups: return "Groups"
@@ -132,6 +133,7 @@ enum PubTab: Hashable, CaseIterable {
     var symbol: String {
         switch self {
         case .beers: return "mug"
+        case .feed: return "text.bubble"
         case .friends: return "person.2"
         case .map: return "map"
         case .groups: return "trophy"
@@ -140,6 +142,7 @@ enum PubTab: Hashable, CaseIterable {
     var identifier: String {
         switch self {
         case .beers: return "tab.beers"
+        case .feed: return "tab.feed"
         case .friends: return "tab.mates"
         case .map: return "tab.map"
         case .groups: return "tab.groups"
@@ -147,10 +150,13 @@ enum PubTab: Hashable, CaseIterable {
     }
 }
 
-/// The floating four-tab bar of the mockup: a dark green slab with rounded
-/// ends, the current tab on a darker rounded square.
+/// The floating tab bar of the mockup: a dark green slab with rounded ends,
+/// the current tab on a darker rounded square. Five tabs since 2026-12-23
+/// (Feed between Beers and Mates). `badges` puts an amber count on a tab's
+/// icon: the Feed tab carries the photos still to view.
 struct PubTabBar: View {
     @Binding var selected: PubTab
+    var badges: [PubTab: Int] = [:]
 
     var body: some View {
         HStack(spacing: 4) {
@@ -162,8 +168,20 @@ struct PubTabBar: View {
                     VStack(spacing: 5) {
                         Image(systemName: tab.symbol)
                             .font(.system(size: 20, weight: .semibold))
+                            .overlay(alignment: .topTrailing) {
+                                if let n = badges[tab], n > 0 {
+                                    Text(n > 9 ? "9+" : "\(n)")
+                                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                                        .foregroundStyle(Theme.onAccent)
+                                        .padding(.horizontal, 5)
+                                        .frame(minWidth: 18, minHeight: 18)
+                                        .background(Theme.accent, in: Capsule())
+                                        .offset(x: 12, y: -8)
+                                        .accessibilityHidden(true)
+                                }
+                            }
                         Text(tab.label)
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .font(.system(size: 11, weight: .semibold, design: .rounded))
                     }
                     .foregroundStyle(Theme.label)
                     .frame(maxWidth: .infinity)
@@ -175,7 +193,7 @@ struct PubTabBar: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(tab.label)
+                .accessibilityLabel((badges[tab] ?? 0) > 0 ? "\(tab.label), \(badges[tab]!) to view" : tab.label)
                 .accessibilityAddTraits(selected == tab ? [.isButton, .isSelected] : .isButton)
                 .accessibilityIdentifier(tab.identifier)
             }

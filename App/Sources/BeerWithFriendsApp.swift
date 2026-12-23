@@ -136,60 +136,112 @@ private struct MainTabView: View {
     @EnvironmentObject private var appState: AppState
     let profile: UserProfile
 
-    @State private var selectedTab: PubTab = .beers
-
     var body: some View {
         // Non-nil exactly while phase == .ready (see AppState).
         if let beerService = appState.beerService, let friendService = appState.friendService,
            let groupService = appState.groupService {
-            TabView(selection: $selectedTab) {
-                HomeView(
-                    profile: profile,
-                    beerService: beerService,
-                    friendService: friendService,
-                    screenshotReporter: { beerId in
-                        await (beerService as? FirebaseBeerService)?
-                            .recordScreenshot(beerId: beerId)
-                    }
-                )
+            TabShell(profile: profile, beerService: beerService, friendService: friendService, groupService: groupService)
+        } else {
+            ProgressView() // unreachable in practice; keeps the wiring total
+        }
+    }
+}
+
+/// The signed-in tabs. Owns the one `HomeViewModel` that the Beers tab (glass,
+/// mates strip, map) and the Feed tab (the rows) both show, so there is a
+/// single feed stream and one seen clock (Tim, 2026-12-23: the list view got
+/// its own tab).
+private struct TabShell: View {
+    let profile: UserProfile
+    let beerService: any BeerServicing
+    let friendService: any FriendServicing
+    let groupService: any GroupServicing
+
+    @StateObject private var homeModel: HomeViewModel
+    @State private var selectedTab: PubTab = .beers
+    /// Bumped by a pull on either Home tab or by a return to the foreground;
+    /// the Beers tab's task restarts the stream on it.
+    @State private var feedEpoch = 0
+
+    init(profile: UserProfile, beerService: any BeerServicing, friendService: any FriendServicing,
+         groupService: any GroupServicing) {
+        self.profile = profile
+        self.beerService = beerService
+        self.friendService = friendService
+        self.groupService = groupService
+        // The place provider is wired here, not in a view: it is a phone
+        // capability (Core Location), not an injected service, and it no-ops
+        // unless the user turned "Share where I'm drinking" on in Settings.
+        _homeModel = StateObject(wrappedValue: HomeViewModel(
+            service: beerService,
+            placeProvider: LocationPlaceProvider.shared,
+            seenStore: DefaultsSeenStore()
+        ))
+    }
+
+    /// Mates' photos you can still open once: the Feed tab's badge.
+    private var photosToView: Int {
+        let now = Date()
+        return homeModel.feed.filter { beer in
+            beer.ownerUid != profile.id
+                && beer.photoChipState(viewedByMe: homeModel.viewedBeerIds.contains(beer.id), now: now) == .sealed
+        }.count
+    }
+
+    private var screenshotReporter: @Sendable (String) async -> Void {
+        let service = beerService
+        return { beerId in
+            await (service as? FirebaseBeerService)?.recordScreenshot(beerId: beerId)
+        }
+    }
+
+    var body: some View {
+        TabView(selection: $selectedTab) {
+            HomeView(mode: .hero, profile: profile, viewModel: homeModel, friendService: friendService,
+                     feedEpoch: $feedEpoch, screenshotReporter: screenshotReporter)
                 .toolbar(.hidden, for: .tabBar)
                 .tag(PubTab.beers)
 
-                FriendsView(profile: profile, friendService: friendService)
-                    .toolbar(.hidden, for: .tabBar)
-                    .tag(PubTab.friends)
+            HomeView(mode: .feed, profile: profile, viewModel: homeModel, friendService: friendService,
+                     feedEpoch: $feedEpoch, screenshotReporter: screenshotReporter)
+                .toolbar(.hidden, for: .tabBar)
+                .tag(PubTab.feed)
 
-                MapView(profile: profile, beerService: beerService)
-                    .toolbar(.hidden, for: .tabBar)
-                    .tag(PubTab.map)
+            FriendsView(profile: profile, friendService: friendService)
+                .toolbar(.hidden, for: .tabBar)
+                .tag(PubTab.friends)
 
-                GroupsView(profile: profile, groupService: groupService)
-                    .toolbar(.hidden, for: .tabBar)
-                    .tag(PubTab.groups)
-            }
-            // Gijs's four-tab bar floats over the content; Settings moved to the
-            // profile button on Home.
-            .overlay(alignment: .bottom) {
-                PubTabBar(selected: $selectedTab)
-                    .padding(.bottom, 6)
-            }
-            .tint(Theme.accent)
-            // One scheme: dark green by day and by night, so system labels are light.
-            .preferredColorScheme(.dark)
-            // Home's empty state offers "Add a mate"; it posts this to switch tabs.
-            .onReceive(NotificationCenter.default.publisher(for: .pubDatesSwitchToFriends)) { _ in
-                selectedTab = .friends
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .pubDatesSwitchToMap)) { _ in
-                selectedTab = .map
-            }
-            // A `/join/<code>` link: the code is already in AppState, this brings
-            // the Groups tab forward so GroupsView can consume it.
-            .onReceive(NotificationCenter.default.publisher(for: .pubDatesSwitchToGroups)) { _ in
-                selectedTab = .groups
-            }
-        } else {
-            ProgressView() // unreachable in practice; keeps the wiring total
+            MapView(profile: profile, beerService: beerService)
+                .toolbar(.hidden, for: .tabBar)
+                .tag(PubTab.map)
+
+            GroupsView(profile: profile, groupService: groupService)
+                .toolbar(.hidden, for: .tabBar)
+                .tag(PubTab.groups)
+        }
+        // Gijs's tab bar floats over the content; Settings lives behind the
+        // profile button on Home.
+        .overlay(alignment: .bottom) {
+            PubTabBar(selected: $selectedTab, badges: photosToView > 0 ? [.feed: photosToView] : [:])
+                .padding(.bottom, 6)
+        }
+        .tint(Theme.accent)
+        // One scheme: dark green by day and by night, so system labels are light.
+        .preferredColorScheme(.dark)
+        // Home's empty state offers "Add a mate"; it posts this to switch tabs.
+        .onReceive(NotificationCenter.default.publisher(for: .pubDatesSwitchToFriends)) { _ in
+            selectedTab = .friends
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .pubDatesSwitchToFeed)) { _ in
+            selectedTab = .feed
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .pubDatesSwitchToMap)) { _ in
+            selectedTab = .map
+        }
+        // A `/join/<code>` link: the code is already in AppState, this brings
+        // the Groups tab forward so GroupsView can consume it.
+        .onReceive(NotificationCenter.default.publisher(for: .pubDatesSwitchToGroups)) { _ in
+            selectedTab = .groups
         }
     }
 }
