@@ -88,7 +88,7 @@ struct AllDrinksSheet: View {
     private func pick(_ drink: Drink) {
         guard pouring == nil else { return }
         // Sound first, before anything waits.
-        PourSound.play(drink.family)
+        PourSound.play(drink)
         withAnimation(reduceMotion ? Theme.quick : .timingCurve(0.2, 0.9, 0.3, 1.0, duration: 0.5)) {
             pouring = drink
         }

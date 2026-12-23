@@ -42,7 +42,9 @@ final class CameraCaptureViewController: UIViewController {
     var onCancel: (() -> Void)?
 
     private let camera = CameraSessionController()
-    private var position: AVCaptureDevice.Position = .back
+    /// Selfie first (Tim, 2026-12-23: "foto moet starten in selfie modus"): the
+    /// photo is you with your drink; the flip button still switches to the back.
+    private var position: AVCaptureDevice.Position = .front
     private var previewLayer: AVCaptureVideoPreviewLayer?
     /// Retains the in-flight capture delegate (AVCapturePhotoOutput doesn't).
     private var pendingDelegate: PhotoCaptureDelegate?

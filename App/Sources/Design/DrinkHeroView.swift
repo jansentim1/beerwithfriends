@@ -109,8 +109,13 @@ struct DrinkHeroView: View {
     /// into the brim (was 1.4 s; Tim and Gijs, 2026-12-23: "langzamer vullen",
     /// and the camera used to cut it off after 0.35 s, see HomeView).
     static let pourDuration: Double = 2.2
-    static let pourCurve: UnitCurve = .bezier(startControlPoint: UnitPoint(x: 0.2, y: 0.9),
-                                              endControlPoint: UnitPoint(x: 0.3, y: 1.0))
+    /// The curve used to be (0.2, 0.9)-(0.3, 1.0): nine tenths of the glass in
+    /// the first fifth of the time, so a 2.2 s pour still looked instant (Tim,
+    /// 2026-12-23: "glas vult nog wel heel snel"). Now a steady rise that eases
+    /// only into the brim: about a quarter full at a quarter of the time, three
+    /// quarters at 60 %.
+    static let pourCurve: UnitCurve = .bezier(startControlPoint: UnitPoint(x: 0.35, y: 0.25),
+                                              endControlPoint: UnitPoint(x: 0.5, y: 1.0))
     /// The tall head sinking to the normal one after the pour.
     static let settleDuration: Double = 1.8
 
@@ -520,7 +525,7 @@ struct DrinkHeroView: View {
             return
         }
         Haptics.success()
-        PourSound.play(drink.family)
+        PourSound.play(drink)
         remember(drink)
         pour(drink)
         selected = drink

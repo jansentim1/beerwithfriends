@@ -17,8 +17,12 @@ enum PourSound {
     private static var players: [String: AVAudioPlayer] = [:]
     private static var sessionReady = false
 
-    private static func player(for family: DrinkFamily) -> AVAudioPlayer? {
-        let name = "pour-\(family.rawValue)"
+    /// `pour-<drink id>.wav` when a drink has its own (whisky over ice, since
+    /// 2026-12-23: Tim, "kunnen we ijsklontjes geluid bij de whisky doen?"),
+    /// else `pour-<family>.wav`, else the beer.
+    private static func player(for drink: Drink) -> AVAudioPlayer? {
+        let name = Bundle.main.url(forResource: "pour-\(drink.id)", withExtension: "wav") != nil
+            ? "pour-\(drink.id)" : "pour-\(drink.family.rawValue)"
         if let cached = players[name] { return cached }
         if !sessionReady {
             try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
@@ -43,11 +47,11 @@ enum PourSound {
     /// Ready the beer ahead of the first tap, so the first pour is not late;
     /// the other families load on their first pour.
     static func prepare() {
-        _ = player(for: .beer)
+        _ = player(for: DrinkCatalog.default)
     }
 
-    static func play(_ family: DrinkFamily = .beer) {
-        guard let player = player(for: family) else { return }
+    static func play(_ drink: Drink) {
+        guard let player = player(for: drink) else { return }
         try? AVAudioSession.sharedInstance().setActive(true, options: [])
         player.currentTime = 0
         player.play()
