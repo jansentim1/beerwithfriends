@@ -4,6 +4,11 @@ name: ios-test
 
 on:
   workflow_dispatch:
+    inputs:
+      device:
+        description: "Simulator name to prefer (substring, e.g. 'iPhone SE' for a 375 pt screen); empty = newest iPhone"
+        required: false
+        default: ""
   schedule:
     - cron: '0 3 * * *'
 
@@ -78,9 +83,10 @@ jobs:
       - name: Pick a simulator
         id: sim
         run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import sys, json
+          UDID=$(xcrun simctl list devices available -j | WANT="${{ github.event.inputs.device }}" python3 -c '
+          import os, sys, json
           d = json.load(sys.stdin)["devices"]
+          want = os.environ.get("WANT", "").strip().lower()
           cands = []
           for runtime, devs in d.items():
               if "iOS" not in runtime: continue
@@ -88,7 +94,9 @@ jobs:
                   if dev["name"].startswith("iPhone") and dev["isAvailable"]:
                       cands.append((runtime, dev["name"], dev["udid"]))
           cands.sort()
-          print(cands[-1][2]); print(cands[-1][:2], file=sys.stderr)')
+          # A requested device (e.g. "iPhone SE" for the 375 pt layout) wins when present.
+          picked = [c for c in cands if want and want in c[1].lower()] or cands
+          print(picked[-1][2]); print(picked[-1][:2], file=sys.stderr)')
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
