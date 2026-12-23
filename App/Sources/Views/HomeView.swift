@@ -503,10 +503,12 @@ struct HomeView: View {
                 showTypedPlace = true
                 return
             }
-            // The whole pour plays before the camera takes the screen (until
+            // The pour plays before the camera takes the screen (until
             // 2026-12-23 the cover came after 0.35 s and cut a 1.4 s pour short:
-            // "nu gaat 't wel heel snel"). The sound is the same length.
-            try? await Task.sleep(for: .seconds(reduceMotion ? 0.18 : DrinkHeroView.pourDuration + 0.25))
+            // "nu gaat 't wel heel snel"). The cover starts 0.4 s before the
+            // brim so its slide lands as the glass fills, not after a pause
+            // (Tim, same day, on the full wait: "vind 'm nu langzaam").
+            try? await Task.sleep(for: .seconds(reduceMotion ? 0.18 : DrinkHeroView.pourDuration - 0.4))
             guard pendingDrink == drink, !showCamera else { return }
             showCamera = true
         }
