@@ -105,9 +105,10 @@ struct DrinkHeroView: View {
     /// The colour the disc washes to on the last pour.
     @State private var pourLiquid: Liquid = .amber
 
-    /// The pour: 1.4 s floor to rim on a curve that starts fast and eases
-    /// into the brim, `.timingCurve(0.2, 0.9, 0.3, 1.0, duration: 1.4)`.
-    static let pourDuration: Double = 1.4
+    /// The pour: 2.2 s floor to rim on a curve that starts fast and eases
+    /// into the brim (was 1.4 s; Tim and Gijs, 2026-12-23: "langzamer vullen",
+    /// and the camera used to cut it off after 0.35 s, see HomeView).
+    static let pourDuration: Double = 2.2
     static let pourCurve: UnitCurve = .bezier(startControlPoint: UnitPoint(x: 0.2, y: 0.9),
                                               endControlPoint: UnitPoint(x: 0.3, y: 1.0))
     /// The tall head sinking to the normal one after the pour.
