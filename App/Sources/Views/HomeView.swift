@@ -779,9 +779,10 @@ struct HomeView: View {
     // MARK: - Beers tab
 
     /// The Beers tab as one screen (Tim, 2026-12-23: "de map mag nu groter tot
-    /// onderaan"): the hero with the buttons in its top corners, the mates
-    /// strip, and the map taking every point that is left, down to the bottom
-    /// edge under the floating tab bar. Sized from the viewport, so it is the
+    /// onderaan"): the hero with the buttons in its top corners and the map
+    /// taking every point that is left, down to the bottom edge under the
+    /// floating tab bar. No mates strip since 23-12 ("moet dat er nog in?"):
+    /// the Feed tab's badge carries the count of photos to view. Sized from the viewport, so it is the
     /// same picture on a 375 pt phone and a 430 pt one: the coaster from the
     /// width, the map from what remains. Taller than the screen only on the
     /// smallest phones at large type, and then it scrolls. Pull to refresh.
@@ -795,15 +796,7 @@ struct HomeView: View {
                     .overlay(alignment: .top) { homeHeader }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
-                    .padding(.bottom, 6)
-                matesStrip(rows: rows, now: now) { beer in
-                    if isSealed(beer, now: now) {
-                        openPhoto(beer)
-                    } else {
-                        NotificationCenter.default.post(name: .pubDatesSwitchToFeed, object: beer.id)
-                    }
-                }
-                .padding(.bottom, 10)
+                    .padding(.bottom, 12)
                 HomeMapCard(beers: rows, myUid: profile.id, now: now)
                     .frame(minHeight: 150, maxHeight: .infinity)
             }
@@ -841,59 +834,6 @@ struct HomeView: View {
         .padding(.top, 8)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("feed.title")
-    }
-
-    // MARK: - Mates strip
-
-    /// Who is out right now, one disc per mate, newest first: the glass they are
-    /// drinking on a cream disc, an amber ring while their photo is still sealed,
-    /// and the name under it. The eyebrow counts the sealed ones. A tap opens a
-    /// sealed photo, or jumps the list to that mate's row. Answers "wie moet ik
-    /// nog bekijken" above the fold, where the feed rows cannot (Tim, 2026-12-23).
-    @ViewBuilder
-    private func matesStrip(rows: [BeerLog], now: Date, onTap: @escaping (BeerLog) -> Void) -> some View {
-        let mates = rows.filter { $0.ownerUid != profile.id }
-        if !mates.isEmpty {
-            let toView = mates.filter { isSealed($0, now: now) }.count
-            VStack(alignment: .leading, spacing: 8) {
-                Text(toView > 0 ? "MATES NOW · \(toView) TO VIEW" : "MATES NOW")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(Theme.labelSecondary)
-                    .padding(.horizontal, 16)
-                    .accessibilityIdentifier("home.strip.title")
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 16) {
-                        ForEach(mates) { beer in
-                            let sealed = isSealed(beer, now: now)
-                            Button {
-                                Haptics.light()
-                                onTap(beer)
-                            } label: {
-                                VStack(spacing: 6) {
-                                    DrinkGlassArt(drink: beer.served, level: beer.fillLevel(now: now), size: 40)
-                                        .frame(width: 56, height: 56)
-                                        .background(Theme.cream, in: Circle())
-                                        .padding(4)
-                                        .overlay(Circle().strokeBorder(sealed ? Theme.accent : .clear, lineWidth: 3))
-                                    Text(beer.ownerName)
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(Theme.label)
-                                        .lineLimit(1)
-                                        .frame(width: 76)
-                                }
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(sealed ? "\(beer.ownerName), photo to view" : "\(beer.ownerName), \(beer.served.label)")
-                            .accessibilityHint(sealed ? "Opens the photo once" : "Shows the drink in the feed")
-                            .accessibilityIdentifier("home.strip.\(beer.ownerUid)")
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                }
-            }
-            .accessibilityIdentifier("home.strip")
-        }
     }
 
     /// A mate's photo you can still open once.

@@ -30,10 +30,13 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(home, "home did not appear for the seeded account")
         sleep(2) // the feed and the map pins land
         snap("08-home-populated")
-        // The mates strip sits under the glass; the rows with cheers and
-        // replies are the Feed tab since 2026-12-23.
-        XCTAssertTrue(app.descendants(matching: .any)["home.strip"].waitForExistence(timeout: 10), "mates strip missing")
-        app.buttons["tab.feed"].tap()
+        // The rows with cheers and replies are the Feed tab since 2026-12-23;
+        // its badge counts the sealed photos (the mates strip on Home went the
+        // same day). The badge shows in 08-home-populated on the light run only:
+        // the dark run finds the view-once photo already used up.
+        let feedTab = app.buttons["tab.feed"]
+        XCTAssertTrue(feedTab.waitForExistence(timeout: 10), "feed tab missing")
+        feedTab.tap()
         XCTAssertTrue(app.staticTexts["joost"].waitForExistence(timeout: 15), "mate's drinks missing")
         snap("08a-feed-rows")
         app.buttons["tab.beers"].tap()
