@@ -1,10 +1,11 @@
 import AVFoundation
 import Foundation
 
-/// The pour you hear (Tim, 2026-12-19: "geluid bij inschenken"): 2.4 s cut
-/// from two public-domain recordings, a bottle glugging and then a glass
-/// filling with a splash (tools/sound/README.md; Tim, 2026-12-23: the
-/// synthesised version "gaat nergens over"), played the moment the disc pours.
+/// The pour you hear (Tim, 2026-12-19: "geluid bij inschenken"): 2.4 s of a
+/// real beer filling a glass to the brim (Freesound 390157, CC0; cut, ranked
+/// and chosen as described in tools/sound/README.md; Tim picked it on
+/// 2026-12-23), played the moment the disc pours. Its length matches
+/// `DrinkHeroView.pourDuration` plus the settle.
 ///
 /// Ambient category: it respects the silent switch and never ducks whatever is
 /// playing, which is what a sound in a bar app has to do. Failures are silent

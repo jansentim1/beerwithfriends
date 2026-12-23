@@ -1,20 +1,31 @@
 # Pour sound
 
-`App/Resources/pour.wav` (2.4 s, mono 44.1 kHz, RMS -18 dBFS) is cut from two
-public-domain field recordings on Wikimedia Commons, kept in `ref/`:
+`App/Resources/pour.wav` (2.4 s, mono 44.1 kHz, RMS -18 dBFS, 300 ms fade-out)
+is seconds 2.4-4.8 of "Beer Pouring Into Glass 170427_1448.wav" by megashroom,
+Freesound 390157, licence CC0 (no attribution required):
+https://freesound.org/people/megashroom/sounds/390157/ — the hq preview is kept
+in `ref/`. Tim picked it on 2026-12-23 out of three CC0 candidates ("doe 3").
 
-- `ref/water_bottles.ogg`: "Pouring water bottles" by stephan, public domain,
-  https://commons.wikimedia.org/wiki/File:Pouring_water_bottles.ogg
-- `ref/iced_tea.ogg`: "Pouring iced tea" by chocoholic, public domain,
-  https://commons.wikimedia.org/wiki/File:Pouring_iced_tea.ogg
+## How it was chosen
 
-Candidate C ("fles, dan glas"): the loud pour bursts of the bottle recording
-(0.15-0.95 s, 2.6-3.25 s), then the glass bursts of the iced-tea recording
-(0.4-0.95, 1.25-1.75, 2.55-3.1 s), stitched with 60 ms crossfades, 60-12000 Hz,
-300 ms fade-out. Candidate B is the bottle recording alone. The stitching code
-is in the 2026-12-23 session transcript; `pour_sound.py` is the earlier
-synthesiser (stream + glugs + rising note + fizz) that Tim rejected as "gaat
-nergens over": a flat noise band with clicks next to a real pour's spectrogram.
+Nobody on the tooling side can hear audio, so candidates are ranked by a local
+audio-text model and the person decides:
 
-Send audio to WhatsApp as .mp3 (lameenc), never .wav: a .wav arrives as a
-document WhatsApp cannot play.
+1. Candidates: Freesound search with the "Creative Commons 0" licence filter
+   (parse the search HTML for `/people/<user>/sounds/<id>/` and the
+   `cdn.freesound.org/previews/.../<id>_<n>-hq.mp3` links; check the licence on
+   each sound page), or Wikimedia Commons public-domain files.
+2. `clap_rank.py` (torch-cpu + transformers in /home/tim/espn/.venv, model
+   `laion/clap-htsat-unfused`): for every 2.4 s window of every clip, the
+   cosine similarity to "beer being poured into a glass, foam rising" minus
+   half the similarity to "someone slurping a drink". The model ranked the
+   clips Tim had already rejected (a bottle of water, my synthesis) last.
+3. Cut the best window, 15 ms fade-in, 300 ms fade-out, 60-14000 Hz band,
+   RMS -18 dBFS, peak <= 0.95, resample to 44.1 kHz.
+4. Send 2-3 cuts to Tim as WhatsApp voice notes: encode to .ogg Opus with the
+   ffmpeg from `imageio-ffmpeg` and use the MCP `send_audio_message`. Never
+   send .wav or .mp3 with `send_file`.
+
+`pour_sound.py` is the earlier synthesiser (noise + glugs + rising note); its
+spectrogram is a flat band with clicks next to a real pour, and Tim rejected
+it ("gaat nergens over"). Kept for reference only.
