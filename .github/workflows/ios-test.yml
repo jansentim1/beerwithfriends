@@ -9,6 +9,10 @@ on:
         description: "Simulator name to prefer (substring, e.g. 'iPhone SE' for a 375 pt screen); empty = newest iPhone"
         required: false
         default: ""
+      runner:
+        description: "Runner label (macos-latest, macos-26, macos-15); another pool when one is starved"
+        required: false
+        default: "macos-latest"
   schedule:
     - cron: '0 3 * * *'
 
@@ -18,7 +22,7 @@ concurrency:
 
 jobs:
   ui:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

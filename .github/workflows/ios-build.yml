@@ -5,6 +5,11 @@ name: ios-build
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "Runner label (macos-latest, macos-26, macos-15); another pool when one is starved"
+        required: false
+        default: "macos-latest"
   push:
     branches: [main]
     paths:
@@ -19,7 +24,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
