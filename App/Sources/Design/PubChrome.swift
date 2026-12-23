@@ -336,8 +336,12 @@ struct HomeMapCard: View {
         let minLat = lats.min()!, maxLat = lats.max()!, minLon = lons.min()!, maxLon = lons.max()!
         let span = MKCoordinateSpan(latitudeDelta: max((maxLat - minLat) * 2.2, 0.012),
                                     longitudeDelta: max((maxLon - minLon) * 2.2, 0.02))
+        // Centre a little south of the pins: the floating tab bar covers the
+        // bottom ~100 pt of the card, so the pins belong in its upper part
+        // (on a 390 pt phone only one of three showed above the bar).
         position = .region(MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2),
+            center: CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2 - span.latitudeDelta * 0.18,
+                                           longitude: (minLon + maxLon) / 2),
             span: span))
     }
 }
