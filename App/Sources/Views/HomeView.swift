@@ -135,7 +135,7 @@ struct HomeView: View {
                             heroRow(now: context.date, width: proxy.size.width)
                                 .padding(.top, 28)
                                 .overlay(alignment: .top) { homeHeader }
-                                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 4, trailing: 16))
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(Color.clear)
                             // Who is out right now, with a ring on the ones whose
@@ -150,14 +150,16 @@ struct HomeView: View {
                                     }
                                 }
                             }
-                            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
                             // The mockup's second half: the map of where the mates
-                            // are, under the strip. 160 pt, not 260, so the first
-                            // feed row is in view on a 6.7-inch phone: a visible
-                            // row is the cue that the list scrolls.
-                            HomeMapCard(beers: rows, myUid: profile.id, now: context.date, height: 160)
+                            // are, under the strip. 130 pt, not 260, so the first
+                            // feed row is in view above the tab bar on a 6.7-inch
+                            // phone (rig 51272982771 at 160 pt: only its top edge
+                            // showed under the bar): a visible row is the cue that
+                            // the list scrolls.
+                            HomeMapCard(beers: rows, myUid: profile.id, now: context.date, height: 130)
                                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(Color.clear)
@@ -437,7 +439,7 @@ struct HomeView: View {
                 .frame(minHeight: 32)
                 .background(Theme.pill, in: Capsule())
                 .frame(maxWidth: .infinity)
-                .padding(.top, 10)
+                .padding(.top, 6)
         }
         .disabled(viewModel.isUploadingPhoto)
     }

@@ -200,7 +200,9 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(testSignIn.waitForExistence(timeout: 10))
         testSignIn.tap()
         let log = app.descendants(matching: .any)["home.log"]
-        XCTAssertTrue(log.waitForExistence(timeout: 20), "home did not appear")
+        // 40 s, not 20: the relaunch on a cold CI simulator took longer than 20 s
+        // in rig 51272982771 (light run) while the dark run passed in 51 s total.
+        XCTAssertTrue(log.waitForExistence(timeout: 40), "home did not appear")
         log.tap()
         let use = app.buttons["Use photo"]
         XCTAssertTrue(use.waitForExistence(timeout: 15), "review screen did not appear")
