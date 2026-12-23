@@ -433,7 +433,9 @@ struct HomeView: View {
                 .frame(minHeight: 32)
                 .background(Theme.pill, in: Capsule())
                 .frame(maxWidth: .infinity)
-                .padding(.top, 6)
+                // 18 pt under the drink name (was 6; Tim, 2026-12-23: "tap to
+                // pour knopje iets lager", it sat tight against the title).
+                .padding(.top, 18)
         }
         .disabled(viewModel.isUploadingPhoto)
     }
