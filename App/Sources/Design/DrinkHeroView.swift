@@ -520,7 +520,7 @@ struct DrinkHeroView: View {
             return
         }
         Haptics.success()
-        PourSound.play()
+        PourSound.play(drink.family)
         remember(drink)
         pour(drink)
         selected = drink
