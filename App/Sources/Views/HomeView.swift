@@ -125,19 +125,39 @@ struct HomeView: View {
                     // on this tick; the hard expiry is re-checked here so a
                     // row cannot outlive it between ticks.
                     let rows = viewModel.feed.filter { $0.expiresAt > context.date }
+                    ScrollViewReader { scroller in
                     List {
                         Section {
-                            homeHeader
-                                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 12, trailing: 16))
-                                .listRowSeparator(.hidden)
-                                .listRowBackground(Color.clear)
+                            // No logo row any more (Tim, 2026-12-23: "haal logo weg
+                            // zodat er meer ruimte komt"): the plus and the
+                            // search/profile pill sit in the hero's top corners,
+                            // beside the disc's narrow top, and the glass moves up.
                             heroRow(now: context.date, width: proxy.size.width)
-                                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 12, trailing: 16))
+                                .padding(.top, 28)
+                                .overlay(alignment: .top) { homeHeader }
+                                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(Color.clear)
+                            // Who is out right now, with a ring on the ones whose
+                            // photo you have not seen yet (Tim, 2026-12-23: "je ziet
+                            // niet welke je nog open hebt staan aan mates").
+                            matesStrip(rows: rows, now: context.date) { beer in
+                                if isSealed(beer, now: context.date) {
+                                    openPhoto(beer)
+                                } else {
+                                    withAnimation(reduceMotion ? Theme.quick : Theme.spring) {
+                                        scroller.scrollTo(beer.id, anchor: .top)
+                                    }
+                                }
+                            }
+                            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
                             // The mockup's second half: the map of where the mates
-                            // are, right under the glass.
-                            HomeMapCard(beers: rows, myUid: profile.id, now: context.date, height: 260)
+                            // are, under the strip. 160 pt, not 260, so the first
+                            // feed row is in view on a 6.7-inch phone: a visible
+                            // row is the cue that the list scrolls.
+                            HomeMapCard(beers: rows, myUid: profile.id, now: context.date, height: 160)
                                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(Color.clear)
@@ -179,9 +199,10 @@ struct HomeView: View {
                     // Signature interaction: a new row springs in at the top. Reduce
                     // Motion downgrades it to a crossfade.
                     .animation(reduceMotion ? Theme.quick : Theme.spring, value: viewModel.feed.map(\.id))
+                    }  // ScrollViewReader
                 }
             }
-            // The header row carries the badge and the buttons instead.
+            // The hero's top corners carry the buttons instead.
             .toolbar(.hidden, for: .navigationBar)
             .alert("Oops", isPresented: errorBinding) {
                 Button("OK", role: .cancel) {}
@@ -316,8 +337,10 @@ struct HomeView: View {
 
     // MARK: - Header
 
-    /// The mockup's top row: a plus for every drink, the PUBDATES badge, search
-    /// (the Mates tab) and your profile (Settings, as a sheet).
+    /// The top corners: a plus for every drink on the left, search (the Mates
+    /// tab) and your profile (Settings, as a sheet) on the right. The PUBDATES
+    /// sticker between them went on 2026-12-23 to give the screen back to the
+    /// glass and the mates (Tim: "haal logo weg zodat er meer ruimte komt").
     private var homeHeader: some View {
         HStack(spacing: 10) {
             Button {
@@ -330,9 +353,6 @@ struct HomeView: View {
             .accessibilityLabel("All drinks")
             .accessibilityHint("Every drink, family by family")
             .accessibilityIdentifier("home.allDrinks")
-            Spacer(minLength: 2)
-            PubBadge()
-                .layoutPriority(1)
             Spacer(minLength: 2)
             // Search and profile share one pill, as in the mockup.
             HStack(spacing: 0) {
@@ -754,6 +774,64 @@ struct HomeView: View {
 
     /// The glass that stands in for an avatar: what they are drinking, draining
     /// from full at the tap to empty 15 minutes later.
+    // MARK: - Mates strip
+
+    /// Who is out right now, one disc per mate, newest first: the glass they are
+    /// drinking on a cream disc, an amber ring while their photo is still sealed,
+    /// and the name under it. The eyebrow counts the sealed ones. A tap opens a
+    /// sealed photo, or jumps the list to that mate's row. Answers "wie moet ik
+    /// nog bekijken" above the fold, where the feed rows cannot (Tim, 2026-12-23).
+    @ViewBuilder
+    private func matesStrip(rows: [BeerLog], now: Date, onTap: @escaping (BeerLog) -> Void) -> some View {
+        let mates = rows.filter { $0.ownerUid != profile.id }
+        if !mates.isEmpty {
+            let toView = mates.filter { isSealed($0, now: now) }.count
+            VStack(alignment: .leading, spacing: 8) {
+                Text(toView > 0 ? "MATES NOW · \(toView) TO VIEW" : "MATES NOW")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.labelSecondary)
+                    .padding(.horizontal, 16)
+                    .accessibilityIdentifier("home.strip.title")
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 16) {
+                        ForEach(mates) { beer in
+                            let sealed = isSealed(beer, now: now)
+                            Button {
+                                Haptics.light()
+                                onTap(beer)
+                            } label: {
+                                VStack(spacing: 6) {
+                                    DrinkGlassArt(drink: beer.served, level: beer.fillLevel(now: now), size: 40)
+                                        .frame(width: 56, height: 56)
+                                        .background(Theme.cream, in: Circle())
+                                        .padding(4)
+                                        .overlay(Circle().strokeBorder(sealed ? Theme.accent : .clear, lineWidth: 3))
+                                    Text(beer.ownerName)
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(Theme.label)
+                                        .lineLimit(1)
+                                        .frame(width: 76)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(sealed ? "\(beer.ownerName), photo to view" : "\(beer.ownerName), \(beer.served.label)")
+                            .accessibilityHint(sealed ? "Opens the photo once" : "Shows the drink in the feed")
+                            .accessibilityIdentifier("home.strip.\(beer.ownerUid)")
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+            }
+            .accessibilityIdentifier("home.strip")
+        }
+    }
+
+    /// A mate's photo you can still open once.
+    private func isSealed(_ beer: BeerLog, now: Date) -> Bool {
+        beer.photoChipState(viewedByMe: viewModel.viewedBeerIds.contains(beer.id), now: now) == .sealed
+    }
+
     private func drinkGlass(for beer: BeerLog, name: String, now: Date) -> some View {
         let level = beer.fillLevel(now: now)
         return DrinkGlassArt(drink: beer.served, level: level, size: 44)
