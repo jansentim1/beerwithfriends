@@ -277,10 +277,13 @@ struct HomeMapCard: View {
                         .overlay(Circle().strokeBorder(Theme.paper, lineWidth: 3))
                         .position(me)
                 }
-                ForEach(pins) { pin in
+                // Sealed pins above the others: in the rig joost's ringed pin hid
+                // behind menno's at the same bar.
+                ForEach(pins.sorted { sealedIds.contains($0.id) && !sealedIds.contains($1.id) ? false : true }) { pin in
                     if pin.beer.ownerUid != myUid, let point = proxy.convert(pin.coordinate, to: .local) {
                         pinView(pin.beer)
                             .position(x: point.x, y: point.y + 18)
+                            .zIndex(sealedIds.contains(pin.id) ? 1 : 0)
                     }
                 }
                 if pins.isEmpty {
@@ -370,11 +373,12 @@ struct HomeMapCard: View {
         let minLat = lats.min()!, maxLat = lats.max()!, minLon = lons.min()!, maxLon = lons.max()!
         let span = MKCoordinateSpan(latitudeDelta: max((maxLat - minLat) * 2.2, 0.012),
                                     longitudeDelta: max((maxLon - minLon) * 2.2, 0.02))
-        // Centre a little south of the pins: the floating tab bar covers the
-        // bottom ~100 pt of the card, so the pins belong in its upper part
-        // (on a 390 pt phone only one of three showed above the bar).
+        // Centre south of the pins: the floating tab bar covers the bottom
+        // ~100 pt of the card and a pin hangs 70 pt under its coordinate (disc
+        // and label), so the pins belong in the card's upper part. At 0.18 the
+        // lowest label still touched the bar on the iPhone 16e rig.
         position = .region(MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2 - span.latitudeDelta * 0.18,
+            center: CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2 - span.latitudeDelta * 0.26,
                                            longitude: (minLon + maxLon) / 2),
             span: span))
     }
