@@ -1,11 +1,10 @@
 import AVFoundation
 import Foundation
 
-/// The pour you hear (Tim, 2026-12-19: "geluid bij inschenken"): 2.4 s of a
-/// drink filling a glass — the stream, the glugs, the rising note of a glass
-/// filling up, a little fizz — synthesised by tools/sound/pour_sound.py into
-/// App/Resources/pour.wav (Tim, 2026-12-23: "iets leukers" than the old
-/// half-second hiss), played the moment the disc pours.
+/// The pour you hear (Tim, 2026-12-19: "geluid bij inschenken"): 2.4 s cut
+/// from two public-domain recordings, a bottle glugging and then a glass
+/// filling with a splash (tools/sound/README.md; Tim, 2026-12-23: the
+/// synthesised version "gaat nergens over"), played the moment the disc pours.
 ///
 /// Ambient category: it respects the silent switch and never ducks whatever is
 /// playing, which is what a sound in a bar app has to do. Failures are silent
