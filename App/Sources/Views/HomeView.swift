@@ -468,8 +468,11 @@ struct HomeView: View {
             // the typed-place sheet when location is refused (that sheet used
             // to come up at once and cut the pour short). Until 2026-12-23 the
             // camera came after 0.35 s over a 1.4 s pour ("nu gaat 't wel heel
-            // snel"); now the cover starts as the glass reaches the brim.
-            try? await Task.sleep(for: .seconds(reduceMotion ? 0.18 : DrinkHeroView.pourDuration))
+            // snel"); then as the glass reached the brim, which still covered
+            // the sound's last 0.2 s plus its fade (Tim, 2026-12-24: "de camera
+            // is open voordat het geluid klaar is"). Now the glass fills, the
+            // sound finishes (pour + 0.2 s), and 0.3 s later the cover starts.
+            try? await Task.sleep(for: .seconds(reduceMotion ? 0.18 : DrinkHeroView.pourDuration(for: drink) + 0.5))
             // A second pick during the pour wins; only the drink still
             // pending gets a camera.
             guard pendingDrink == drink, !showCamera else { return }

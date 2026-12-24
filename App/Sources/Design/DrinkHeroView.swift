@@ -105,17 +105,21 @@ struct DrinkHeroView: View {
     /// The colour the disc washes to on the last pour.
     @State private var pourLiquid: Liquid = .amber
 
-    /// The pour: 2.2 s floor to rim on a curve that starts fast and eases
-    /// into the brim (was 1.4 s; Tim and Gijs, 2026-12-23: "langzamer vullen",
-    /// and the camera used to cut it off after 0.35 s, see HomeView).
-    static let pourDuration: Double = 2.2
-    /// The curve used to be (0.2, 0.9)-(0.3, 1.0): nine tenths of the glass in
-    /// the first fifth of the time, so a 2.2 s pour still looked instant (Tim,
-    /// 2026-12-23: "glas vult nog wel heel snel"). Now a steady rise that eases
-    /// only into the brim: about a quarter full at a quarter of the time, three
-    /// quarters at 60 %.
-    static let pourCurve: UnitCurve = .bezier(startControlPoint: UnitPoint(x: 0.35, y: 0.25),
-                                              endControlPoint: UnitPoint(x: 0.5, y: 1.0))
+    /// The pour: 3.2 s floor to rim (a shot 2.2 s), the sound 0.2 s longer,
+    /// the camera after both. Was 1.4 s, then 2.2 s (Tim and Gijs, 2026-12-23:
+    /// "langzamer vullen"; Tim, 2026-12-24: "het glas vult zich nog steeds heel
+    /// snel, sneller dan het geluid, en de camera is open voordat het geluid
+    /// klaar is"). `pourDuration` is the longest; HomeView waits per drink.
+    static let pourDuration: Double = 3.2
+    static func pourDuration(for drink: Drink) -> Double {
+        drink.family == .shots ? 2.2 : pourDuration
+    }
+    /// A near-steady rise that eases only into the brim: half full at half
+    /// time, nine tenths at 80 %. The earlier curves front-loaded the pour
+    /// ((0.2, 0.9) put nine tenths in the first fifth; (0.35, 0.25) still had
+    /// three quarters by 60 %), so the glass looked full long before the sound ended.
+    static let pourCurve: UnitCurve = .bezier(startControlPoint: UnitPoint(x: 0.4, y: 0.38),
+                                              endControlPoint: UnitPoint(x: 0.75, y: 1.0))
     /// The tall head sinking to the normal one after the pour.
     static let settleDuration: Double = 1.8
 
@@ -317,7 +321,7 @@ struct DrinkHeroView: View {
     private func drinkPage(_ drink: Drink, diameter: CGFloat) -> some View {
         let settleScale: CGFloat = reduceMotion ? 1 : 1.04
         let headPeak: CGFloat = reduceMotion ? 1 : 1.5
-        let fill = reduceMotion ? 0.18 : Self.pourDuration
+        let fill = reduceMotion ? 0.18 : Self.pourDuration(for: drink)
         let sink = reduceMotion ? 0.18 : Self.settleDuration
         // Only the poured page's trigger moves; -1 elsewhere.
         let trigger = beatDrinkID == drink.id ? pourBeat : -1
