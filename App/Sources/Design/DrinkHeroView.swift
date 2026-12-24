@@ -258,6 +258,13 @@ struct DrinkHeroView: View {
             .scrollPosition(id: $familyPosition, anchor: .center)
             .scrollIndicators(.hidden)
             .frame(width: diameter, height: diameter)
+            // The glasses live on the paper centre (0.70 of the disc) and
+            // leave and arrive through its edge: a page sliding in or out is
+            // clipped just outside the paper, inside the dashed ring, so a
+            // glass never crosses the lettered ring (Tim, 2026-12-24: "het
+            // glas mag het witte vlak niet verlaten, nu gaat het door die
+            // ring heen").
+            .clipShape(Circle().inset(by: diameter * 0.14))
 
             if !reduceMotion {
                 PourDrops(liquid: pourLiquid, diameter: diameter, trigger: pourBeat)
