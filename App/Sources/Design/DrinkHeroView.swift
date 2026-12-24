@@ -225,8 +225,8 @@ struct DrinkHeroView: View {
     private func disc(drinks: [Drink], index: Int) -> some View {
         let diameter = discDiameter
         // The wash builds over the whole pour and lets go after it.
-        let washIn = reduceMotion ? 0.09 : Self.pourDuration
-        let washOut = reduceMotion ? 0.09 : 0.6
+        let washIn = Self.pourDuration
+        let washOut = 0.6
 
         return ZStack {
             // The cream beer mat of Gijs's mockup: words round the edge, a
@@ -321,7 +321,12 @@ struct DrinkHeroView: View {
     private func drinkPage(_ drink: Drink, diameter: CGFloat) -> some View {
         let settleScale: CGFloat = reduceMotion ? 1 : 1.04
         let headPeak: CGFloat = reduceMotion ? 1 : 1.5
-        let fill = reduceMotion ? 0.18 : Self.pourDuration(for: drink)
+        // The fill keeps its full length under Reduce Motion too (until
+        // 2026-12-24 it was 0.18 s there: a glass full in the blink of an eye
+        // with the sound still running, and the camera straight over it). A
+        // rising level is a crossfade, not the movement that setting is for;
+        // the settle, the foam, the stretch and the drops do stay off.
+        let fill = Self.pourDuration(for: drink)
         let sink = reduceMotion ? 0.18 : Self.settleDuration
         // Only the poured page's trigger moves; -1 elsewhere.
         let trigger = beatDrinkID == drink.id ? pourBeat : -1
@@ -335,7 +340,7 @@ struct DrinkHeroView: View {
             // brim like a real pour slowing as the glass fills.
             KeyframeTrack(\.reveal) {
                 MoveKeyframe(0)
-                LinearKeyframe(1, duration: fill, timingCurve: reduceMotion ? .linear : Self.pourCurve)
+                LinearKeyframe(1, duration: fill, timingCurve: Self.pourCurve)
             }
             // Then the tall head sinks to the normal one.
             KeyframeTrack(\.settle) {

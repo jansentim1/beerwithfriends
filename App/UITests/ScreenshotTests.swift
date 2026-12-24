@@ -253,7 +253,12 @@ final class ScreenshotTests: XCTestCase {
         // With -UITestLogWithoutPhoto, Cancel logs the drink anyway (simulator has
         // no camera).
         log.tap()
-        sleep(2) // pour + camera permission / unavailable state on the simulator
+        // The pour, frame by frame: screenshots as fast as the simulator takes
+        // them for 4.5 s, named by the milliseconds since the tap, so the fill
+        // can be read off the PNGs (Tim, 2026-12-24: "het glas gaat HEEL snel
+        // vol als je er op klikt, waarom zie je dat niet?"). The pour is 3.2 s
+        // and the camera comes at 3.7 s.
+        burst("03p-pour", seconds: 4.5)
         snap("07-camera")
         let cancel = app.buttons["Cancel"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 5), "camera did not open after the pour")
@@ -297,6 +302,21 @@ final class ScreenshotTests: XCTestCase {
     // `home.log` is the hero disc: a button that is also adjustable (VoiceOver
     // swipes through the drinks), so it is looked up by identifier across all
     // element types rather than under `app.buttons`.
+    /// Screenshots back to back, without the settle sleep, each named with
+    /// the milliseconds since the call: `03p-pour-0412`.
+    private func burst(_ name: String, seconds: Double) {
+        let start = Date()
+        guard let dir = env["SCREENSHOT_DIR"] else { return }
+        let suffix = env["SCREENSHOT_SUFFIX"] ?? ""
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        while Date().timeIntervalSince(start) < seconds {
+            let ms = Int(Date().timeIntervalSince(start) * 1000)
+            let shot = XCUIScreen.main.screenshot()
+            let url = URL(fileURLWithPath: dir).appendingPathComponent("\(name)-\(String(format: "%04d", ms))\(suffix).png")
+            try? shot.pngRepresentation.write(to: url)
+        }
+    }
+
     private func snap(_ name: String) {
         sleep(1) // let animations settle
         let shot = XCUIScreen.main.screenshot()
