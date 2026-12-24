@@ -105,14 +105,17 @@ struct DrinkHeroView: View {
     /// The colour the disc washes to on the last pour.
     @State private var pourLiquid: Liquid = .amber
 
-    /// The pour: 2.6 s floor to rim (a shot 2.0 s), the sound 0.2 s longer,
-    /// the camera after both. Was 1.4 s, 2.2 s, then 3.2 s (Tim and Gijs,
-    /// 2026-12-23: "langzamer vullen"; Tim, 2026-12-24, once Reduce Motion was
-    /// found to have hidden every change: 3.2 s "nu vind ik 'm weer iets te
-    /// langzaam"). `pourDuration` is the longest; HomeView waits per drink.
-    static let pourDuration: Double = 2.6
+    /// The pour: 2.2 s floor to rim (a shot 1.7 s); the sound (2.8 s) runs on
+    /// under the camera, which opens 0.2 s after the glass is full. Was 1.4 s,
+    /// 2.2 s, then 3.2 s (Tim and Gijs, 2026-12-23: "langzamer vullen"; Tim,
+    /// 2026-12-24, once Reduce Motion was found to have hidden every change:
+    /// 3.2 s "nu vind ik 'm weer iets te langzaam"), then 2.6 s (with the
+    /// linear frame blend of build 91: "glas mag wat sneller vullen", and "het
+    /// schenkgeluid mag doorgaan als camera al open is"). `pourDuration` is
+    /// the longest; HomeView waits per drink.
+    static let pourDuration: Double = 2.2
     static func pourDuration(for drink: Drink) -> Double {
-        drink.family == .shots ? 2.0 : pourDuration
+        drink.family == .shots ? 1.7 : pourDuration
     }
     /// A near-steady rise that eases only into the brim: half full at half
     /// time, nine tenths at 80 %. The earlier curves front-loaded the pour
