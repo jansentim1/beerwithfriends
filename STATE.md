@@ -131,3 +131,5 @@
 - Open: Menno's sign-up error (text unknown); rig seed (mate + photo + located drink) for photo viewer, chips, map pin, username sheet captures; app icon still a placeholder. run tools/reset-prod.sh himself (classifier blocks Claude from wiping prod). APNs key. rename the App Store Connect record to PubDates (App Information, Name) so the title is reserved and matches the next build. APNs key (RUNBOOK step 3.1, upload the .p8 to tim-server and give me the Key ID). Then step 5 (external testers).
 - Next code work: fix review findings 1-5 + CameraView crash (see session 2026-09-04 review), then item 6-10.
 - Mac note (historical): the Mac's Command Line Tools are corrupted (see README). No longer on the critical path; nothing requires a Mac.
+
+- 2026-12-24 11:32Z: build 91 VALID in TestFlight (de60eb3): pour blend linear instead of smoothstep (Tim on 90: "je ziet echt de frames"). MacBook asleep over Tailscale (SSH timeout), Xcode not installed yet.
