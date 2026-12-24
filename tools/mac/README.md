@@ -25,3 +25,11 @@ project id), then `scw init` on tim-server. The CLI lives in `~/bin/scw`.
 Sources: Scaleway product catalog API and docs-content repo
 (pages/apple-silicon/quickstart.mdx, faq.mdx), scaleway-cli
 docs/commands/apple-silicon.md.
+
+## Tims MacBook (sinds 24-12-2026)
+
+- Tailscale `tims-macbook-pro` (100.79.20.64), ssh-alias `macbook` (gebruiker `claude`, standaardaccount, alleen sleutel). Tim zet Tailscale aan op verzoek via WhatsApp (botst met zijn Cloudflare-client) en weer uit als ik klaar meld.
+- Xcode 27.3 in /Applications (door Tim geïnstalleerd); user-space tooling in ~/bin (xcodegen), ~/.local/node, ~/.local/jdk; repo in ~/src/beerwithme; DerivedData in ~/dd.
+- `tools/mac/rig.sh [Walkthrough|Populated|CaptionStrip] [outdir]`: emulators, seed, iPhone 17-simulator, build-for-testing, één UI-test gefilmd met `simctl recordVideo` (default display; de "iPhone Duo" heeft er twee en wordt overgeslagen).
+- `App/Resources/GoogleService-Info.plist` staat niet in git (CI haalt hem uit een secret): één keer met scp vanaf tim-server neerzetten, anders crasht de app bij `FirebaseApp.configure()` en meldt de test "emulator sign-in button missing".
+- Video analyseren op tim-server: scp `~/rig-out/<test>.mp4` en `~/rig-out/screens/03p-pour-*` op, dan `tools/mac/pouranalyse.py video.mp4 screens/ outprefix` (60 fps frames, verschil per frame in het glas, contactvel).
