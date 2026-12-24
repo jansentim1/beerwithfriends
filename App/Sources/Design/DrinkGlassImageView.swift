@@ -26,9 +26,10 @@ import UIKit
 ///
 /// A pour is not the six frames stepping (Tim on build 54: "de animatie moet
 /// smoother, het is nu te houterig, en je wilt meer schuim dat het langzamer
-/// vult alsof het echt gebeurt"). While `reveal` runs 0 to 1 the empty frame
-/// sits underneath and the full frame is revealed from the liquid's floor up
-/// to its rim, a band of foam riding the edge on beers. Then `settle` runs 0
+/// vult alsof het echt gebeurt"). While `reveal` runs 0 to 1 the 21 fill
+/// frames play in order, each with its own surface ellipse and head (a flat
+/// mask over the full frame was tried first and cut straight through the
+/// perspective; Tim, 2026-12-24). Then `settle` runs 0
 /// to 1 and the tall-head frame (`glass-<id>-head`, beers only) fades into
 /// the normal full frame, so the head visibly sinks. At rest both are 1.
 struct DrinkGlassImageView: View, Animatable {
@@ -97,35 +98,23 @@ struct DrinkGlassImageView: View, Animatable {
         }
     }
 
-    /// The pour: empty glass under, full glass revealed from the floor up.
+    /// The pour: the drawn fills in order, floor to rim. Until 2026-12-24 the
+    /// full frame was revealed under a flat horizontal mask, which cut a
+    /// straight line through liquid drawn in perspective (Tim: "de animatie
+    /// van glas vullen is matig, je houdt geen rekening met dat de tekening 3d
+    /// is"). Every 5 % frame has its own surface ellipse, head, ice and ticks,
+    /// so the pour walks those 21 frames instead, each held and then switched
+    /// on a smoothstep so the crossfade is short and the surface reads as one
+    /// ellipse rising, not two ghosts.
     private var pouring: some View {
-        let cavity = Self.cavity(drink.glass)
-        let progress = CGFloat(min(max(reveal, 0), 1))
-        // The edge, as a fraction of the frame from the top.
-        let edge = cavity.floor - (cavity.floor - cavity.rim) * progress
-        let full = Self.assetName(drink, fill: 100)
-        // Twice the drawn head (0.07 of the glass, 0.12 on a stout's tulip).
-        let foam = size * (cavity.floor - cavity.rim) * (drink.glass == .tulip ? 0.24 : 0.14)
+        let frames = Self.frames(for: min(max(reveal, 0), 1))
+        let b = frames.blend
+        let snap = b * b * (3 - 2 * b)
         return ZStack {
-            image(Self.assetName(drink, fill: 0))
-            image(full)
-                .mask(alignment: .top) {
-                    VStack(spacing: 0) {
-                        Color.clear.frame(height: size * edge)
-                        Rectangle()
-                    }
-                }
-            if drink.hasHead, progress > 0.01 {
-                // The head riding the rising surface, shaped by the full
-                // frame's own alpha so it is exactly as wide as the glass.
-                LinearGradient(colors: [DrinkGlassPalette.foam, DrinkGlassPalette.foam.opacity(0.85)],
-                               startPoint: .top, endPoint: .bottom)
-                    .clipShape(RoundedRectangle(cornerRadius: foam * 0.4, style: .continuous))
-                    .frame(height: foam)
-                    .offset(y: size * edge - foam)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .mask { image(full) }
-                    .opacity(min(Double(progress) / 0.06, 1))
+            image(Self.assetName(drink, fill: frames.lower))
+            if frames.upper != frames.lower, snap > 0.001 {
+                image(Self.assetName(drink, fill: frames.upper))
+                    .opacity(snap)
             }
         }
     }
