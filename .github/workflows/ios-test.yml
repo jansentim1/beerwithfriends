@@ -127,11 +127,21 @@ jobs:
         run: |
           set -o pipefail
           xcrun simctl ui "${{ steps.sim.outputs.udid }}" appearance light
+          # A screen recording of the whole light pass (30 fps): the pour and
+          # every other animation can be read frame by frame with ffmpeg,
+          # which the screenshot bursts cannot give (Tim, 2026-12-24: "kan je
+          # niet lokaal developen?" - no Mac here, so the runner films it).
+          mkdir -p screens
+          xcrun simctl io "${{ steps.sim.outputs.udid }}" recordVideo --codec h264 --force screens/walkthrough-light.mp4 &
+          REC=$!
+          sleep 2
           xcodebuild test-without-building \
             -project BeerWithFriends.xcodeproj -scheme BeerWithFriends \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -resultBundlePath results-light.xcresult \
             CODE_SIGNING_REQUIRED=NO 2>&1 | tee test-light.log | grep -E 'Test Case|error:|failed|passed' || true
+          kill -INT $REC || true; wait $REC || true
+          ls -la screens/walkthrough-light.mp4 || true
           grep -q 'TEST EXECUTE SUCCEEDED\|\*\* TEST SUCCEEDED \*\*' test-light.log
 
       - name: Re-seed (fresh view-once photo for the dark pass)
