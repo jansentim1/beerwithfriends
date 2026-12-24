@@ -16,8 +16,10 @@ on:
   schedule:
     - cron: '0 3 * * *'
 
+# One run per trigger kind: a dispatched rig is never cancelled by the
+# nightly schedule (it was, 2026-12-24, with the pour recording half done).
 concurrency:
-  group: ios-test
+  group: ios-test-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
