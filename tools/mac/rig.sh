@@ -3,7 +3,7 @@
 # .github/workflows/ios-test.yml: Firebase emulators, seed, a booted iPhone
 # simulator, build-for-testing, then one UI test filmed with simctl recordVideo.
 #
-#   tools/mac/rig.sh [test] [outdir]      test: Walkthrough (default) | Populated | CaptionStrip
+#   [DEVICE="iPhone 17"] tools/mac/rig.sh [test] [outdir]   test: Walkthrough (default) | Populated | CaptionStrip
 #
 # Leaves <outdir>/<test>.mp4 and the screenshots the test saved. Emulators are
 # left running for the next call (kill with `pkill -f firebase`).
@@ -31,12 +31,16 @@ echo "== seed"; node tools/rig/seed.mjs
 for i in 1 2 3; do curl -s -m 60 -o /dev/null -X POST -H 'Content-Type: application/json' -d '{"data":{}}' \
   http://127.0.0.1:5001/demo-pubdates/europe-west4/getPhotoOnce && break; sleep 5; done
 
-UDID=$(xcrun simctl list devices available -j | python3 -c '
-import sys, json
+# The device: DEVICE (default "iPhone 17"), newest iOS runtime that has it. Never
+# the alphabetical last one: on Xcode 27 that is the two-screen "iPhone Duo",
+# where recordVideo needs --display and the walkthrough's layout differs.
+UDID=$(xcrun simctl list devices available -j | DEVICE="${DEVICE:-iPhone 17}" python3 -c '
+import sys, json, os
+want = os.environ["DEVICE"]
 d = json.load(sys.stdin)["devices"]; c = []
 for rt, devs in d.items():
     if "iOS" not in rt: continue
-    c += [(rt, x["name"], x["udid"]) for x in devs if x["name"].startswith("iPhone") and x["isAvailable"] and "e" not in x["name"].split()[-1]]
+    c += [(rt, x["name"], x["udid"]) for x in devs if x["name"] == want and x["isAvailable"]]
 c.sort(); print(c[-1][2]); print(c[-1][:2], file=sys.stderr)')
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b
