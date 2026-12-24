@@ -14,15 +14,27 @@ for f in glob.glob(fr + "/*.png"): os.remove(f)
 info = subprocess.run([FF.replace("ffmpeg", "ffprobe") if os.path.exists(FF.replace("ffmpeg", "ffprobe")) else FF, "-i", video], capture_output=True, text=True).stderr
 m = re.search(r"(\d+(?:\.\d+)?) fps", info); print("source:", m.group(0) if m else "?", re.search(r"Duration: ([\d:.]+)", info).group(1))
 W = 390
-subprocess.run([FF, "-loglevel", "error", "-i", video, "-vf", f"fps=60,scale={W}:-1", f"{fr}/f%05d.png"], check=True)
+# Pass 1: the whole recording at 10 fps, small, to find the tap (the frame most like the
+# burst's 0 ms shot). Pass 2: 60 fps from 1 s before it to 4 s after.
+burst = sorted(glob.glob(os.path.join(shots, "03p-pour-*light*.png")) or glob.glob(os.path.join(shots, "03p-pour-*.png")),
+               key=lambda p: int(re.search(r"03p-pour-(\d+)", os.path.basename(p)).group(1)))
+def load(path, w, h): return np.asarray(Image.open(path).convert("L").resize((w, h)), dtype=np.float32)
+subprocess.run([FF, "-loglevel", "error", "-i", video, "-vf", f"fps=10,scale={W // 3}:-1", f"{fr}/s%05d.png"], check=True)
+small = sorted(glob.glob(fr + "/s*.png")); h0 = Image.open(small[0]).size[1]
+sm = np.stack([np.asarray(Image.open(f).convert("L"), dtype=np.float32) for f in small])
+b0 = load(burst[0], W // 3, h0)
+dist = np.abs(sm - b0[None]).mean(axis=(1, 2)); t_tap = int(np.argmin(dist)) / 10.0
+print("tap at %.1fs in the recording (match %.1f)" % (t_tap, dist.min()))
+start = max(0, t_tap - 1.0)
+# Output-side seek: input-side -ss lands minutes off in a simctl recording (sparse keyframes, 600 tbn).
+subprocess.run([FF, "-loglevel", "error", "-i", video, "-ss", "%.3f" % start, "-t", "5", "-vf", f"fps=60,scale={W}:-1", f"{fr}/f%05d.png"], check=True)
 files = sorted(glob.glob(fr + "/f*.png")); print("frames at 60 fps:", len(files))
 arr = np.stack([np.asarray(Image.open(f).convert("L"), dtype=np.float32) for f in files])  # N,H,W
 H = arr.shape[1]
 full = np.abs(np.diff(arr, axis=0)).mean(axis=(1, 2))  # per frame change
 # glass region from the burst shots: where 0 ms and the last shot differ
-burst = sorted(glob.glob(os.path.join(shots, "03p-pour-*ms*.png")), key=lambda p: int(re.search(r"-(\d+)ms", p).group(1)))
-a0 = np.asarray(Image.open(burst[0]).convert("L").resize((W, H)), dtype=np.float32)
-a1 = np.asarray(Image.open(burst[-1]).convert("L").resize((W, H)), dtype=np.float32)
+pre = [b for b in burst if int(re.search(r"03p-pour-(\d+)", os.path.basename(b)).group(1)) < 2200] or burst[:1]
+a0 = load(burst[0], W, H); a1 = load(pre[-1], W, H); print("glass from", os.path.basename(pre[-1]))
 d = np.abs(a1 - a0) > 25
 ys, xs = np.where(d); y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max(); print("glass box (px @%d wide):" % W, x0, y0, x1, y1)
 # tap frame: the frame most like the 0 ms shot, searched where the home screen is on
