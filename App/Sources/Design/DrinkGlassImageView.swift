@@ -103,18 +103,18 @@ struct DrinkGlassImageView: View, Animatable {
     /// straight line through liquid drawn in perspective (Tim: "de animatie
     /// van glas vullen is matig, je houdt geen rekening met dat de tekening 3d
     /// is"). Every 5 % frame has its own surface ellipse, head, ice and ticks,
-    /// so the pour walks those 21 frames instead, each held and then switched
-    /// on a smoothstep so the crossfade is short and the surface reads as one
-    /// ellipse rising, not two ghosts.
+    /// so the pour walks those 21 frames instead. The blend between two
+    /// frames is linear: a smoothstep (build 90) held each drawing for most of
+    /// its 0.12 s and Tim saw the steps ("je ziet echt de frames"). Linear
+    /// never holds, so at 60 fps two surfaces a few points apart read as a
+    /// blur moving up, not as frames.
     private var pouring: some View {
         let frames = Self.frames(for: min(max(reveal, 0), 1))
-        let b = frames.blend
-        let snap = b * b * (3 - 2 * b)
         return ZStack {
             image(Self.assetName(drink, fill: frames.lower))
-            if frames.upper != frames.lower, snap > 0.001 {
+            if frames.upper != frames.lower, frames.blend > 0.001 {
                 image(Self.assetName(drink, fill: frames.upper))
-                    .opacity(snap)
+                    .opacity(frames.blend)
             }
         }
     }
