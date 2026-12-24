@@ -256,9 +256,9 @@ final class ScreenshotTests: XCTestCase {
         // The pour, frame by frame: screenshots as fast as the simulator takes
         // them for 4.5 s, named by the milliseconds since the tap, so the fill
         // can be read off the PNGs (Tim, 2026-12-24: "het glas gaat HEEL snel
-        // vol als je er op klikt, waarom zie je dat niet?"). The pour is 3.2 s
-        // and the camera comes at 3.7 s.
-        burst("03p-pour", seconds: 4.5)
+        // vol als je er op klikt, waarom zie je dat niet?"). The pour is 2.6 s
+        // and the camera comes at 3.0 s.
+        burst("03p-pour", seconds: 4.0)
         snap("07-camera")
         let cancel = app.buttons["Cancel"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 5), "camera did not open after the pour")

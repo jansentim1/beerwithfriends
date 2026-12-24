@@ -471,10 +471,10 @@ struct HomeView: View {
             // snel"); then as the glass reached the brim, which still covered
             // the sound's last 0.2 s plus its fade (Tim, 2026-12-24: "de camera
             // is open voordat het geluid klaar is"). Now the glass fills, the
-            // sound finishes (pour + 0.2 s), and 0.3 s later the cover starts.
+            // sound finishes (pour + 0.2 s), and 0.2 s later the cover starts.
             // Reduce Motion no longer shortens this: the pour and its sound
             // run full length there as well (see DrinkHeroView.drinkPage).
-            try? await Task.sleep(for: .seconds(DrinkHeroView.pourDuration(for: drink) + 0.5))
+            try? await Task.sleep(for: .seconds(DrinkHeroView.pourDuration(for: drink) + 0.4))
             // A second pick during the pour wins; only the drink still
             // pending gets a camera.
             guard pendingDrink == drink, !showCamera else { return }

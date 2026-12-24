@@ -5,9 +5,9 @@ import Foundation
 /// The pour you hear (Tim, 2026-12-19: "geluid bij inschenken"), one per
 /// family since 2026-12-23 (Tim: "great for beer, what about the rest?"):
 /// `pour-beer.wav`, `pour-wine.wav`, `pour-spirits.wav`, `pour-cocktails.wav`,
-/// `pour-shots.wav`, each 3.4 s (the shot 2.4 s) to match
-/// `DrinkHeroView.pourDuration(for:)` plus 0.2 s of tail (since 2026-12-24;
-/// 2.4 s before). All are cuts of CC0 Freesound recordings, ranked by a
+/// `pour-shots.wav`, each 2.8 s (the shot 2.4 s) to match
+/// `DrinkHeroView.pourDuration(for:)` plus 0.2 s of tail (2.4 s, then 3.4 s
+/// before; 2.8 s since 2026-12-24). All are cuts of CC0 Freesound recordings, ranked by a
 /// local audio-text model and picked by Tim (tools/sound/README.md). A family
 /// without its own file falls back to the beer, and `pour.wav` is the beer.
 ///
