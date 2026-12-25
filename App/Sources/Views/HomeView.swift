@@ -29,8 +29,11 @@ struct HomeView: View {
 
     private let profile: UserProfile
     private let friendService: any FriendServicing
-    /// nil until known; drives which empty state shows. Refreshed with the feed.
-    @State private var hasMates: Bool?
+    /// nil until known; drives which empty state shows and, under three, the
+    /// invite card at the top of the feed (1.0.9). Refreshed with the feed.
+    @State private var mateCount: Int?
+    /// The drink whose share card is open (my own rows only).
+    @State private var shareBeer: BeerLog?
     private let screenshotReporter: @Sendable (String) async -> Void
 
     /// True while the camera owns the screen. It is opened by a glass tap, never
@@ -140,6 +143,16 @@ struct HomeView: View {
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(Color.clear)
                         }
+                        // Fewer than three mates and rows to read: the invite
+                        // sits above them (the empty states carry it themselves).
+                        if !rows.isEmpty, let count = mateCount, count < 3 {
+                            Section {
+                                inviteCard(mateCount: count)
+                                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                                    .listRowSeparator(.hidden)
+                                    .listRowBackground(Color.clear)
+                            }
+                        }
                         }
 
                         // The empty states ("Quiet round", "Nobody to hear you yet")
@@ -215,7 +228,7 @@ struct HomeView: View {
         // Which silence to show. Refreshed with the feed (pull, foreground), so
         // adding a mate on the Mates tab flips the empty state when you come back.
         .task(id: feedEpoch) {
-            if let mates = try? await friendService.friends() { hasMates = !mates.isEmpty }
+            if let mates = try? await friendService.friends() { mateCount = mates.count }
         }
         .onChange(of: scenePhase) { oldPhase, newPhase in
             // Coming back to the foreground restarts the stream (re-snapshots the
@@ -283,6 +296,10 @@ struct HomeView: View {
             if let beer = viewModel.feed.first(where: { $0.id == reactionsBeerId }) {
                 ReactionsSheet(beer: beer, ownerLabel: beer.ownerUid == profile.id ? "You" : beer.ownerName)
             }
+        }
+        .sheet(item: $shareBeer) { beer in
+            ShareCardSheet(beer: beer, profile: profile)
+                .presentationDetents([.large])
         }
         .fullScreenCover(item: $photoViewer) { item in
             PhotoViewerView(
@@ -618,7 +635,7 @@ struct HomeView: View {
     /// not drinking right now. Only the first one asks you to add someone.
     @ViewBuilder
     private var emptyState: some View {
-        if hasMates == true {
+        if let count = mateCount, count > 0 {
             VStack(spacing: 10) {
                 Text("Quiet round")
                     .font(Theme.displayTitle2)
@@ -626,12 +643,58 @@ struct HomeView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                // One or two mates is a quiet round most nights: the invite
+                // stays until there are three (1.0.9).
+                if count < 3 {
+                    inviteLink(emphasis: .tinted)
+                        .padding(.top, 6)
+                }
             }
             .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .combine)
         } else {
             noMatesState
         }
+    }
+
+    /// Your mate link in the share sheet, as a pill. The same link the Mates
+    /// tab and the QR sheet hand out, so a mate lands in the same place.
+    private func inviteLink(emphasis: PillButtonStyle.Emphasis) -> some View {
+        ShareLink(item: URL(string: MateLink.link(for: profile.username))!,
+                  subject: Text("Add me on PubDates"),
+                  message: Text("Add me on PubDates. Tap the link and it opens the app and adds me, or gets you the app first.")) {
+            Label("Invite mates", systemImage: "square.and.arrow.up")
+        }
+        .buttonStyle(PillButtonStyle(emphasis: emphasis))
+        .frame(minHeight: 44)
+        .accessibilityLabel("Invite mates")
+        .accessibilityHint("Opens the share sheet with your link")
+        .accessibilityIdentifier("home.invite")
+    }
+
+    /// The card above the rows while there are fewer than three mates: who
+    /// hears you now, and the link that changes it. A card like a row, so it
+    /// reads as part of the feed rather than a banner.
+    private func inviteCard(mateCount: Int) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+        return layout {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(mateCount == 1 ? "One mate hears you" : "Two mates hear you")
+                    .font(.system(.headline, design: .rounded, weight: .bold))
+                    .foregroundStyle(Theme.label)
+                Text("A round needs a crew. Send your link.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            inviteLink(emphasis: .filled)
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.surface))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("feed.inviteCard")
     }
 
     private var noMatesState: some View {
@@ -643,18 +706,23 @@ struct HomeView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
 
-            Button {
-                Haptics.light()
-                NotificationCenter.default.post(name: .pubDatesSwitchToFriends, object: nil)
-            } label: {
-                Text("Add a mate")
+            // The link first: sending it is the one move that fills this
+            // screen (1.0.9). Typing a username stays for the mate already here.
+            HStack(spacing: 10) {
+                inviteLink(emphasis: .filled)
+                Button {
+                    Haptics.light()
+                    NotificationCenter.default.post(name: .pubDatesSwitchToFriends, object: nil)
+                } label: {
+                    Text("Add a mate")
+                }
+                .buttonStyle(PillButtonStyle(emphasis: .tinted))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .accessibilityLabel("Add a mate")
+                .accessibilityHint("Opens the Friends tab")
+                .accessibilityIdentifier("home.addMate")
             }
-            .buttonStyle(PillButtonStyle(emphasis: .tinted))
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-            .accessibilityLabel("Add a mate")
-            .accessibilityHint("Opens the Friends tab")
-            .accessibilityIdentifier("home.addMate")
             .padding(.top, 6)
         }
         .frame(maxWidth: .infinity)
@@ -722,7 +790,13 @@ struct HomeView: View {
             }
         }
         .contextMenu {
-            if !isMine {
+            if isMine {
+                Button {
+                    shareBeer = beer
+                } label: {
+                    Label("Share card", systemImage: "square.and.arrow.up")
+                }
+            } else {
                 // Quick replies first: the everyday actions, above the reporting
                 // ones (long-press is the only place they live on a row — the row
                 // itself stays a two-control affair).
@@ -932,6 +1006,20 @@ struct HomeView: View {
     @ViewBuilder
     private func reactionControl(for beer: BeerLog, isMine: Bool) -> some View {
         if isMine {
+            // Your drink as a story-sized card with the link on it (1.0.9):
+            // the one place the app asks you to show it outside the app.
+            Button {
+                Haptics.light()
+                shareBeer = beer
+            } label: {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.subheadline.weight(.semibold))
+            }
+            .buttonStyle(PillButtonStyle(emphasis: .tinted))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+            .accessibilityLabel("Share this \(beer.served.label.lowercased()) as a card")
+            .accessibilityIdentifier("home.share")
             if beer.cheersCount > 0 {
                 // The tally is the way in to the names.
                 Button {

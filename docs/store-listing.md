@@ -1,4 +1,4 @@
-# App Store listing copy (version 1.0.6)
+# App Store listing copy (version 1.0.9)
 
 Edit here first, then apply to App Store Connect with the `asc` calls in
 docs/app-store-checklist.md section B.
@@ -6,7 +6,8 @@ docs/app-store-checklist.md section B.
 - Name: PubDates
 - Subtitle (30 max): Tap when you're having one
 - Primary category: Social Networking. Secondary: Food & Drink.
-- Keywords (100 max): beer,pub,mates,friends,drink,cheers,round,bar,pint,social,out,tonight
+- Keywords (100 max, set on 1.0.9): bier,borrel,proost,kroeg,vrienden,maten,pub,beer,mates,cheers,drinks,pint,bar,social,terras
+  (Dutch first since 25-12-2026: the app is sold in the Netherlands, the store search is in Dutch; the English words stay for the mates abroad.)
 - Support URL: https://pubdates.web.app/
 - Privacy policy URL: https://pubdates.web.app/privacy
 - Promotional text (170 max): One tap when you crack one open. Your mates hear it, cheers you back, and know where to find you.
@@ -29,6 +30,14 @@ WHO SEES WHAT
 Nobody outside your mates can find you, and the only way to look someone up is a username they gave you. A drink leaves the feed a couple of hours after a mate sees it, and a photo can be seen once per mate. There are no analytics and no ads. Your location is read only when you log a drink, and you can type where you are instead.
 
 PubDates is for adults of legal drinking age. Drink responsibly and look after your mates.
+
+## What's new (1.0.9)
+
+Get your mates in: your invite link is the first thing a new account sees, and the feed keeps offering it until three mates hear you.
+
+Share your drink as a story-sized card with the link on it, from your own row.
+
+Groups nudge you to fill them, and invite links now live on pubdates.web.app.
 
 ## What's new (1.0.6)
 

@@ -152,6 +152,7 @@ private struct MainTabView: View {
 /// single feed stream and one seen clock (Tim, 2026-12-23: the list view got
 /// its own tab).
 private struct TabShell: View {
+    @EnvironmentObject private var appState: AppState
     let profile: UserProfile
     let beerService: any BeerServicing
     let friendService: any FriendServicing
@@ -228,6 +229,11 @@ private struct TabShell: View {
         .tint(Theme.accent)
         // One scheme: dark green by day and by night, so system labels are light.
         .preferredColorScheme(.dark)
+        // A fresh account's first sight: the invite, over the empty feed (1.0.9).
+        .sheet(isPresented: $appState.showInviteIntro) {
+            InviteMatesSheet(profile: profile)
+                .presentationDetents([.large])
+        }
         // Home's empty state offers "Add a mate"; it posts this to switch tabs.
         .onReceive(NotificationCenter.default.publisher(for: .pubDatesSwitchToFriends)) { _ in
             selectedTab = .friends

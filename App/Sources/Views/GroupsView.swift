@@ -42,6 +42,10 @@ struct GroupsView: View {
     @State private var showCreateSheet = false
     @State private var showJoinSheet = false
     @State private var detailGroup: GroupSummary?
+    /// The name of the group just created in the sheet: when the sheet is gone
+    /// its detail opens, so the code and the invite link are the next thing on
+    /// screen (1.0.9: a group of one is no group).
+    @State private var createdGroupName: String?
     @State private var infoMessage: String?
 
     init(profile: UserProfile, groupService: any GroupServicing) {
@@ -87,8 +91,8 @@ struct GroupsView: View {
             }
             .navigationTitle("Groups")
             .navigationBarTitleDisplayMode(.large)
-            .sheet(isPresented: $showCreateSheet) {
-                CreateGroupSheet(viewModel: viewModel)
+            .sheet(isPresented: $showCreateSheet, onDismiss: openCreatedGroup) {
+                CreateGroupSheet(viewModel: viewModel) { name in createdGroupName = name }
                     .presentationDetents([.medium, .large])
             }
             .sheet(isPresented: $showJoinSheet) {
@@ -255,7 +259,11 @@ struct GroupsView: View {
     }
 
     private func subtitle(for group: GroupSummary) -> String {
-        "\(mates(group.memberCount)) · \(group.totalCount) total"
+        // Under three the tally is beside the point; the row says what to do.
+        if group.memberCount < 3 {
+            return group.memberCount == 1 ? "Just you so far · invite the crew" : "Two of you · invite the crew"
+        }
+        return "\(mates(group.memberCount)) · \(group.totalCount) total"
     }
 
     private func mates(_ count: Int) -> String {
@@ -279,6 +287,22 @@ struct GroupsView: View {
     }
 
     // MARK: - Actions
+
+    /// The create sheet closed. If it made a group, its detail opens as soon
+    /// as the stream carries the new row (usually at once; up to 3 s).
+    private func openCreatedGroup() {
+        guard let name = createdGroupName else { return }
+        createdGroupName = nil
+        Task { @MainActor in
+            for _ in 0..<15 {
+                if let group = viewModel.groups.first(where: { $0.isMine && $0.name == name }) {
+                    detailGroup = group
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+        }
+    }
 
     /// `https://pubdates.web.app/join/<code>`: AppState holds the code
     /// until this screen exists (cold launch, or a launch into onboarding).
@@ -475,9 +499,11 @@ private struct GroupDetailSheet: View {
     }
 
     /// Only for a group I'm in: the code is what a mate types, the link is what
-    /// they tap. Both carry the same six characters.
+    /// they tap. Both carry the same six characters. Under three members the
+    /// section says so and the link is the filled pill (1.0.9).
     private func inviteSection(code: String) -> some View {
-        Section {
+        let few = live.memberCount < 3
+        return Section {
             VStack(alignment: .leading, spacing: 12) {
                 // Tapping the code copies it: the pill is the receipt, and it
                 // retires itself a beat later.
@@ -503,7 +529,9 @@ private struct GroupDetailSheet: View {
                 .accessibilityLabel("Join code, \(code.map { String($0) }.joined(separator: " "))")
                 .accessibilityHint("Copies the code")
                 .accessibilityIdentifier("groups.detail.code")
-                Text("Read the code out or send the link. The link opens the app and drops them in.")
+                Text(few
+                     ? "A group is a crew. Send the link to the rest: it opens the app and drops them in, or gets them the app first."
+                     : "Read the code out or send the link. The link opens the app and drops them in.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -515,13 +543,13 @@ private struct GroupDetailSheet: View {
                     Label("Invite to group", systemImage: "square.and.arrow.up")
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(PillButtonStyle(emphasis: .tinted))
+                .buttonStyle(PillButtonStyle(emphasis: few ? .filled : .tinted))
                 .accessibilityLabel("Invite a mate to this group")
                 .accessibilityIdentifier("groups.detail.invite")
             }
             .padding(.vertical, 4)
         } header: {
-            Eyebrow(text: "Join code")
+            Eyebrow(text: few ? (live.memberCount == 1 ? "Just you so far" : "Just the two of you") : "Join code")
         }
         .listRowBackground(Theme.surface)
     }
@@ -941,6 +969,8 @@ private struct GroupDetailSheet: View {
 
 private struct CreateGroupSheet: View {
     @ObservedObject var viewModel: LeaderboardViewModel
+    /// The trimmed name of the group this sheet created, for GroupsView to open.
+    var onCreated: (String) -> Void = { _ in }
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var isWorking = false
@@ -1046,6 +1076,7 @@ private struct CreateGroupSheet: View {
             isWorking = false
             if created {
                 Haptics.success()
+                onCreated(trimmedName)
                 dismiss()
             }
         }

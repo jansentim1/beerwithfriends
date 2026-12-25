@@ -28,6 +28,10 @@ final class AppState: ObservableObject {
     @Published var pendingMateUsername: String?
     /// One-shot error copy for the active flow (sign-in / username claim / account).
     @Published var errorMessage: String?
+    /// True once, right after a new account claims its username: the tab shell
+    /// shows `InviteMatesSheet` over the empty feed (1.0.9). A username change
+    /// or a plain sign-in never sets it.
+    @Published var showInviteIntro = false
     /// True while the account is device-only (no Apple ID behind it). Settings
     /// shows the "add your Apple ID" row and warns before sign-out.
     @Published private(set) var isAnonymous = false
@@ -145,6 +149,7 @@ final class AppState: ObservableObject {
             let profile = try await authService.claimUsername(
                 username, displayName: trimmedName.isEmpty ? username : trimmedName)
             becomeReady(profile)
+            showInviteIntro = true
         } catch UsernameClaimError.taken {
             errorMessage = "@\(username) is already taken. Pick another."
         } catch {

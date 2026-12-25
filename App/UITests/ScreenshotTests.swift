@@ -245,6 +245,13 @@ final class ScreenshotTests: XCTestCase {
         snap("02-username")
         claim.tap()
 
+        // A fresh account's first screen is the invite (1.0.9): your link,
+        // ready to send. Later lands on the empty feed.
+        let invite = app.buttons["invite.share"]
+        XCTAssertTrue(invite.waitForExistence(timeout: 20), "invite sheet did not appear after the claim")
+        snap("02b-invite-mates")
+        app.buttons["invite.later"].tap()
+
         let log = app.descendants(matching: .any)["home.log"]
         XCTAssertTrue(log.waitForExistence(timeout: 20), "home screen did not appear")
         snap("03-home-empty")
@@ -269,6 +276,14 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["tab.feed"].tap()
         XCTAssertTrue(app.staticTexts["You"].waitForExistence(timeout: 10), "logged beer row missing")
         snap("04a-feed-beer")
+        // Your own row carries Share (1.0.9): the drink as a story-sized card.
+        let share = app.buttons["home.share"].firstMatch
+        XCTAssertTrue(share.waitForExistence(timeout: 5), "share button missing on own row")
+        share.tap()
+        XCTAssertTrue(app.buttons["share.send"].waitForExistence(timeout: 15), "share card did not render")
+        snap("04b-share-card")
+        app.buttons["share.done"].tap()
+        sleep(1)
 
         app.buttons["tab.mates"].tap()
         XCTAssertTrue(app.navigationBars.element.waitForExistence(timeout: 5))
