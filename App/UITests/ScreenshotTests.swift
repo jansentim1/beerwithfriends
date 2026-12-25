@@ -250,7 +250,40 @@ final class ScreenshotTests: XCTestCase {
         let invite = app.buttons["invite.share"]
         XCTAssertTrue(invite.waitForExistence(timeout: 20), "invite sheet did not appear after the claim")
         snap("02b-invite-mates")
-        app.buttons["invite.later"].tap()
+        // The hero button really opens the system share sheet with the link.
+        invite.tap()
+        XCTAssertTrue(waitForShareSheet(), "share sheet did not open from the invite screen")
+        snap("02c-invite-share-sheet")
+        closeShareSheet()
+        XCTAssertTrue(app.buttons["invite.group"].waitForExistence(timeout: 5), "invite sheet gone after the share sheet")
+        // "Make a group for the crew" lands on Groups; a new group opens its
+        // own detail with the code, the eyebrow saying it is just you, and
+        // the invite as the filled pill.
+        app.buttons["invite.group"].tap()
+        let createGroup = app.buttons["groups.create"]
+        XCTAssertTrue(createGroup.waitForExistence(timeout: 10), "Groups tab did not come up from the invite screen")
+        snap("02d-groups-from-invite")
+        createGroup.tap()
+        let nameField = app.textFields["groups.name"]
+        XCTAssertTrue(nameField.waitForExistence(timeout: 5), "create-group sheet missing")
+        nameField.tap()
+        nameField.typeText("De Crew")
+        app.buttons["groups.createConfirm"].tap()
+        let justYou = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "just you so far")).firstMatch
+        XCTAssertTrue(justYou.waitForExistence(timeout: 15), "new group's detail did not open with 'Just you so far'")
+        XCTAssertTrue(app.buttons["groups.detail.code"].exists, "join code missing in the new group's detail")
+        snap("02e-new-group-detail")
+        app.buttons["groups.detail.invite"].tap()
+        XCTAssertTrue(waitForShareSheet(), "share sheet did not open from the group detail")
+        closeShareSheet()
+        XCTAssertTrue(app.buttons["groups.detail.done"].waitForExistence(timeout: 5))
+        app.buttons["groups.detail.done"].tap()
+        // The row of a group of one says what to do.
+        let crewRow = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS[c] %@", "invite the crew")).firstMatch
+        XCTAssertTrue(crewRow.waitForExistence(timeout: 10), "group row does not say 'invite the crew'")
+        snap("02f-groups-one-member")
+        app.buttons["tab.beers"].tap()
 
         let log = app.descendants(matching: .any)["home.log"]
         XCTAssertTrue(log.waitForExistence(timeout: 20), "home screen did not appear")
@@ -282,6 +315,12 @@ final class ScreenshotTests: XCTestCase {
         share.tap()
         XCTAssertTrue(app.buttons["share.send"].waitForExistence(timeout: 15), "share card did not render")
         snap("04b-share-card")
+        // Share really hands the image to the system sheet.
+        app.buttons["share.send"].tap()
+        XCTAssertTrue(waitForShareSheet(), "share sheet did not open from the share card")
+        snap("04c-share-card-sheet")
+        closeShareSheet()
+        XCTAssertTrue(app.buttons["share.done"].waitForExistence(timeout: 5), "share card sheet gone after the share sheet")
         app.buttons["share.done"].tap()
         sleep(1)
 
@@ -330,6 +369,25 @@ final class ScreenshotTests: XCTestCase {
             let url = URL(fileURLWithPath: dir).appendingPathComponent("\(name)-\(String(format: "%04d", ms))\(suffix).png")
             try? shot.pngRepresentation.write(to: url)
         }
+    }
+
+    /// The system share sheet (UIActivityViewController) is a remote view, so
+    /// it is found by its list container, or failing that by its Close button.
+    private func waitForShareSheet(timeout: TimeInterval = 15) -> Bool {
+        let list = app.otherElements["ActivityListView"]
+        let close = app.buttons["Close"]
+        return wait(until: { list.exists || close.exists }, timeout: timeout)
+    }
+
+    private func closeShareSheet() {
+        let close = app.buttons["Close"]
+        if close.waitForExistence(timeout: 3) {
+            close.tap()
+        } else {
+            // Older sheets have no Close: a drag down dismisses them.
+            app.swipeDown()
+        }
+        sleep(1)
     }
 
     private func snap(_ name: String) {
