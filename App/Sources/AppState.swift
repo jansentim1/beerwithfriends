@@ -37,7 +37,7 @@ final class AppState: ObservableObject {
     private(set) var beerService: (any BeerServicing)?
     private(set) var friendService: (any FriendServicing)?
     private(set) var groupService: (any GroupServicing)?
-    /// Group code from a `https://beerwithme-prod.web.app/join/<code>` link, waiting
+    /// Group code from a `https://pubdates.web.app/join/<code>` link, waiting
     /// for the Groups screen to consume it.
     @Published var pendingGroupCode: String?
 

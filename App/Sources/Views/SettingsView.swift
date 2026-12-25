@@ -49,7 +49,7 @@ struct SettingsView: View {
     private var locationStateText: String { locationAuthorized ? "On" : "Off, you type the place" }
 
     /// Served from Firebase Hosting (site/privacy.html, same text as docs/privacy-policy.md).
-    private let privacyPolicyURL = URL(string: "https://beerwithme-prod.web.app/privacy")!
+    private let privacyPolicyURL = URL(string: "https://pubdates.web.app/privacy")!
     /// Support contact (App Review 1.2 and 1.5: an easy way to reach us).
     private let contactURL = URL(string: "mailto:twj.jansen@gmail.com")!
 

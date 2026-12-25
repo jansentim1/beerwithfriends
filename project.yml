@@ -20,7 +20,7 @@ targets:
         products: [FirebaseAuth, FirebaseFirestore, FirebaseStorage, FirebaseMessaging, FirebaseFunctions]
     settings:
       base:
-        MARKETING_VERSION: "1.0.8"
+        MARKETING_VERSION: "1.0.9"
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1"   # iPhone only
         INFOPLIST_KEY_CFBundleDisplayName: "PubDates"
@@ -42,8 +42,9 @@ targets:
       properties:
         com.apple.developer.applesignin: [Default]
         aps-environment: production
-        # Universal links: https://beerwithme-prod.web.app/add/<username> opens the app.
-        com.apple.developer.associated-domains: ["applinks:beerwithme-prod.web.app"]
+        # Universal links: https://pubdates.web.app/add/<username> opens the app. The old
+        # beerwithme-prod.web.app stays listed so links and QR codes shared before 1.0.9 keep opening it.
+        com.apple.developer.associated-domains: ["applinks:pubdates.web.app", "applinks:beerwithme-prod.web.app"]
     scheme:
       testTargets: [PubDatesUITests]
     info:

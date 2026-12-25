@@ -280,7 +280,7 @@ struct GroupsView: View {
 
     // MARK: - Actions
 
-    /// `https://beerwithme-prod.web.app/join/<code>`: AppState holds the code
+    /// `https://pubdates.web.app/join/<code>`: AppState holds the code
     /// until this screen exists (cold launch, or a launch into onboarding).
     private func consumePendingGroupCode() {
         guard let code = appState.pendingGroupCode else { return }

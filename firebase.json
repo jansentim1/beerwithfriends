@@ -29,33 +29,66 @@
       "port": 5001
     }
   },
-  "hosting": {
-    "public": "site",
-    "ignore": [
-      "firebase.json",
-      "**/node_modules/**"
-    ],
-    "rewrites": [
-      {
-        "source": "/add/**",
-        "destination": "/add.html"
-      },
-      {
-        "source": "/join/**",
-        "destination": "/join.html"
-      }
-    ],
-    "headers": [
-      {
-        "source": "/.well-known/apple-app-site-association",
-        "headers": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ]
-      }
-    ],
-    "cleanUrls": true
-  }
+  "hosting": [
+    {
+      "public": "site",
+      "ignore": [
+        "firebase.json",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        {
+          "source": "/add/**",
+          "destination": "/add.html"
+        },
+        {
+          "source": "/join/**",
+          "destination": "/join.html"
+        }
+      ],
+      "headers": [
+        {
+          "source": "/.well-known/apple-app-site-association",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      ],
+      "cleanUrls": true,
+      "site": "pubdates"
+    },
+    {
+      "public": "site",
+      "ignore": [
+        "firebase.json",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        {
+          "source": "/add/**",
+          "destination": "/add.html"
+        },
+        {
+          "source": "/join/**",
+          "destination": "/join.html"
+        }
+      ],
+      "headers": [
+        {
+          "source": "/.well-known/apple-app-site-association",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      ],
+      "cleanUrls": true,
+      "site": "beerwithme-prod"
+    }
+  ]
 }

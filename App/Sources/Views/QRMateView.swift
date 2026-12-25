@@ -11,13 +11,13 @@ import UIKit
 
 /// The mate link, minted and parsed in one place so the QR code, the ShareLink
 /// and the app shell can never drift. Two shapes are accepted:
-///   https://beerwithme-prod.web.app/add/<username>   (universal link: opens the
+///   https://pubdates.web.app/add/<username>   (universal link: opens the
 ///       app when installed, a web page with the TestFlight link otherwise)
 ///   pubdates://add/<username>                          (custom scheme, legacy QR)
 enum MateLink {
     static let scheme = "pubdates"
     static let host = "add"
-    static let webHost = "beerwithme-prod.web.app"
+    static let webHost = "pubdates.web.app"
 
     /// The text encoded in the QR and shared by the ShareLink.
     static func link(for username: String) -> String {

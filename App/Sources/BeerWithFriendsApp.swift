@@ -247,7 +247,7 @@ private struct TabShell: View {
 }
 
 extension Notification.Name {
-    /// Posted by the app shell when a `https://beerwithme-prod.web.app/join/<code>`
+    /// Posted by the app shell when a `https://pubdates.web.app/join/<code>`
     /// link opens the app; MainTabView selects the Groups tab and GroupsView
     /// drains `AppState.pendingGroupCode`.
     /// (`.pubDatesSwitchToFriends` lives in HomeView.swift, next to the button
