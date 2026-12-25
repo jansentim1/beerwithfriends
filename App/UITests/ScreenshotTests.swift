@@ -269,9 +269,12 @@ final class ScreenshotTests: XCTestCase {
         nameField.tap()
         nameField.typeText("De Crew")
         app.buttons["groups.createConfirm"].tap()
-        let justYou = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "just you so far")).firstMatch
-        XCTAssertTrue(justYou.waitForExistence(timeout: 15), "new group's detail did not open with 'Just you so far'")
-        XCTAssertTrue(app.buttons["groups.detail.code"].exists, "join code missing in the new group's detail")
+        // The detail opens as soon as the stream carries the new row; the code
+        // button is the sign it is up (the row behind it also says "just you",
+        // so the text alone is not: light run of rig 51834640167).
+        XCTAssertTrue(app.buttons["groups.detail.code"].waitForExistence(timeout: 15), "new group's detail did not open")
+        let justYou = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "JUST YOU SO FAR")).firstMatch
+        XCTAssertTrue(justYou.waitForExistence(timeout: 5), "new group's detail does not say 'Just you so far'")
         snap("02e-new-group-detail")
         app.buttons["groups.detail.invite"].tap()
         XCTAssertTrue(waitForShareSheet(), "share sheet did not open from the group detail")
