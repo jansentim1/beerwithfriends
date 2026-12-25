@@ -662,7 +662,10 @@ struct HomeView: View {
         ShareLink(item: URL(string: MateLink.link(for: profile.username))!,
                   subject: Text("Add me on PubDates"),
                   message: Text("Add me on PubDates. Tap the link and it opens the app and adds me, or gets you the app first.")) {
+            // Spelled out: in the feed card the row's width made the system
+            // drop to the icon alone (rig 51821552663).
             Label("Invite mates", systemImage: "square.and.arrow.up")
+                .labelStyle(.titleAndIcon)
         }
         .buttonStyle(PillButtonStyle(emphasis: emphasis))
         .frame(minHeight: 44)
@@ -680,7 +683,7 @@ struct HomeView: View {
             : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         return layout {
             VStack(alignment: .leading, spacing: 2) {
-                Text(mateCount == 1 ? "One mate hears you" : "Two mates hear you")
+                Text(mateCount == 0 ? "Nobody hears you yet" : mateCount == 1 ? "One mate hears you" : "Two mates hear you")
                     .font(.system(.headline, design: .rounded, weight: .bold))
                     .foregroundStyle(Theme.label)
                 Text("A round needs a crew. Send your link.")
