@@ -279,7 +279,7 @@ struct HomeView: View {
             ReactionPickerSheet(
                 ownerName: beer.ownerUid == profile.id ? "You" : beer.ownerName,
                 hasCheersed: viewModel.cheersedBeerIds.contains(beer.id),
-                alreadyReacted: beer.replies[profile.id] != nil,
+                currentReaction: beer.replies[profile.id],
                 onSend: { raw in
                     if raw == Reaction.cheers {
                         Task { await viewModel.cheers(beer) }

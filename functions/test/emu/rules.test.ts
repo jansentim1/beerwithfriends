@@ -98,16 +98,20 @@ describe("firestore rules: beers", () => {
     await assertFails(setDoc(doc(me, "beers/b3"), validBeer("someone-else")));
   });
 
-  it("replies: a mate replies once with a known kind, never on own beer", async () => {
+  it("replies: a mate reacts, may switch, never deletes, never on own beer", async () => {
     // b1 is seeded by admin with owner "owner" and friend "friend".
     const friend = fs("friend");
-    // Free-form, but bounded: check the refusals before the one create the
-    // rules allow (replies are create-only, so "friend" gets one shot).
+    // Free-form, but bounded: the refusals first, then the create, then the
+    // switch (allowed since 25-12-2026) and the switches that stay refused.
     await assertFails(setDoc(doc(friend, "beers/b1/replies/friend"), { uid: "friend", reaction: "", at: Timestamp.now() }));
     await assertFails(setDoc(doc(friend, "beers/b1/replies/friend"), { uid: "friend", reaction: "x".repeat(25), at: Timestamp.now() }));
     await assertFails(setDoc(doc(friend, "beers/b1/replies/friend"), { uid: "friend", reaction: 42, at: Timestamp.now() }));
     await assertSucceeds(setDoc(doc(friend, "beers/b1/replies/friend"), { uid: "friend", reaction: "kom janne", at: Timestamp.now() }));
-    await assertFails(setDoc(doc(friend, "beers/b1/replies/friend"), { uid: "friend", reaction: "😂", at: Timestamp.now() })); // create-only
+    await assertSucceeds(setDoc(doc(friend, "beers/b1/replies/friend"), { uid: "friend", reaction: "😂", at: Timestamp.now() })); // switch
+    await assertFails(setDoc(doc(friend, "beers/b1/replies/friend"), { uid: "friend", reaction: "x".repeat(25), at: Timestamp.now() })); // bad switch
+    await assertFails(setDoc(doc(friend, "beers/b1/replies/friend"), { uid: "friend", kind: "jealous", at: Timestamp.now() })); // legacy shape only on create
+    await assertFails(setDoc(doc(fs("stranger"), "beers/b1/replies/friend"), { uid: "friend", reaction: "🔥", at: Timestamp.now() })); // not yours
+    await assertFails(deleteDoc(doc(friend, "beers/b1/replies/friend")));
     await assertFails(setDoc(doc(fs("stranger"), "beers/b1/replies/stranger"), { uid: "stranger", reaction: "🔥", at: Timestamp.now() }));
     await assertFails(setDoc(doc(fs("owner"), "beers/b1/replies/owner"), { uid: "owner", reaction: "🔥", at: Timestamp.now() }));
     await assertFails(setDoc(doc(fs("friend"), "beers/b1/replies/friend"), { uid: "friend", kind: "wave", at: Timestamp.now() }));

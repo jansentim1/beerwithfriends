@@ -3,17 +3,18 @@ import SwiftUI
 
 /// Sending a reaction back on a mate's drink: six presets, any other emoji, or a
 /// few words of your own (Tim, 2026-09-18: "emojis for custom should be free but
-/// text then custom"). One per mate per drink, which is what the rules enforce,
-/// so this closes as soon as something is sent.
+/// text then custom"). One per mate per drink; since 2026-12-25 it can be
+/// switched (Tim: "ik kan niet wisselen als ik heb gereageerd, dat moet
+/// kunnen"), so the tile you chose is marked and any other tile replaces it.
+/// Cheers stays a one-off. Closes as soon as something is sent.
 struct ReactionPickerSheet: View {
     let ownerName: String
     /// True once you have cheersed this drink: the 🍻 tile goes quiet rather
     /// than disappearing, so the row of options keeps its shape.
     let hasCheersed: Bool
-    /// True once you have sent a reaction to this drink. The server allows one
-    /// per mate per drink, so everything but 🍻 goes quiet the same way — before
-    /// this the tiles stayed live, buzzed, and sent nothing.
-    let alreadyReacted: Bool
+    /// The reaction you already sent on this drink, if any: its tile is marked
+    /// and quiet, the others switch to themselves.
+    let currentReaction: String?
     /// Called with the raw text, or "🍻" for a cheers; the parent routes it.
     let onSend: (String) -> Void
     /// Opens the list of who already reacted.
@@ -39,14 +40,12 @@ struct ReactionPickerSheet: View {
                             .font(Theme.displayTitle2)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
-                        // Quiet tiles with no reason given read as broken.
-                        if alreadyReacted {
-                            Text(hasCheersed
-                                 ? "You already reacted and cheersed this one. One of each is the limit."
-                                 : "You already reacted to this one. You can still cheers it.")
+                        if let currentReaction {
+                            Text("You reacted \(currentReaction). Tap another to switch.")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("reaction.current")
                         }
                     }
 
@@ -55,7 +54,10 @@ struct ReactionPickerSheet: View {
                               spacing: 10) {
                         ForEach(tiles, id: \.self) { emoji in
                             let isCheers = emoji == Reaction.cheers
-                            let spent = isCheers ? hasCheersed : alreadyReacted
+                            // Cheers is spent once given; a reaction tile is
+                            // spent only when it is the one you already sent.
+                            let spent = isCheers ? hasCheersed : currentReaction == emoji
+                            let isMine = !isCheers && currentReaction == emoji
                             Button {
                                 send(emoji)
                             } label: {
@@ -64,17 +66,19 @@ struct ReactionPickerSheet: View {
                                     .frame(maxWidth: .infinity)
                                     .frame(height: 60)
                                     .background(
-                                        spent ? AnyShapeStyle(Color(.tertiarySystemFill))
-                                              : AnyShapeStyle(Theme.accentSoft),
+                                        isMine ? AnyShapeStyle(Theme.accent)
+                                            : spent ? AnyShapeStyle(Color(.tertiarySystemFill))
+                                            : AnyShapeStyle(Theme.accentSoft),
                                         in: RoundedRectangle(cornerRadius: Theme.cardRadius,
                                                              style: .continuous))
-                                    .opacity(spent ? 0.5 : 1)
+                                    .opacity(spent && !isMine ? 0.5 : 1)
                             }
                             .buttonStyle(.plain)
                             .disabled(spent)
-                            .accessibilityLabel(spent
-                                                ? (isCheers ? "Already cheersed" : "Already reacted")
-                                                : "React with \(emoji)")
+                            .accessibilityLabel(isMine ? "Your reaction, \(emoji)"
+                                                : spent ? "Already cheersed"
+                                                : currentReaction == nil ? "React with \(emoji)"
+                                                : "Switch to \(emoji)")
                             .accessibilityIdentifier("reaction.preset.\(emoji)")
                         }
                     }
@@ -93,18 +97,14 @@ struct ReactionPickerSheet: View {
                                                          style: .continuous).fill(Theme.surface))
                             .accessibilityIdentifier("reaction.custom")
                             .accessibilityLabel("Custom reaction")
-                            .disabled(alreadyReacted)
-                            .opacity(alreadyReacted ? 0.5 : 1)
-                        if !alreadyReacted {
-                            Text("Up to \(Reaction.maxLength) characters. \(ownerName) sees it on their drink.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.horizontal, 4)
-                        }
+                        Text("Up to \(Reaction.maxLength) characters. \(ownerName) sees it on their drink.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 4)
                     }
 
-                    let sendDisabled = trimmed == nil || alreadyReacted
+                    let sendDisabled = trimmed == nil || trimmed == currentReaction
                     Button {
                         if let trimmed { send(trimmed) }
                     } label: {
@@ -153,7 +153,7 @@ struct ReactionPickerSheet: View {
     private func send(_ raw: String) {
         // The quiet controls are the signal; this is the belt that stops a stale
         // keyboard submit from buzzing success and sending nothing.
-        let spent = raw == Reaction.cheers ? hasCheersed : alreadyReacted
+        let spent = raw == Reaction.cheers ? hasCheersed : raw == currentReaction
         guard !spent else { return }
         Haptics.light()
         onSend(raw)

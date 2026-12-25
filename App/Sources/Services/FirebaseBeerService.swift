@@ -201,8 +201,9 @@ final class FirebaseBeerService: BeerServicing, @unchecked Sendable {
             let nsError = error as NSError
             if nsError.domain == FirestoreErrorDomain,
                nsError.code == FirestoreErrorCode.permissionDenied.rawValue {
-                // Reply docs are create-only: a rejected write means it exists.
-                // (Same signal as cheers, so the view model reuses the case.)
+                // Since 2026-12-25 the rules allow a switch, so a refusal here
+                // is a rules mismatch (an old rules deploy), not "already sent".
+                // Kept as the same signal; the view model shows the retry copy.
                 throw CheersError.alreadyCheersed
             }
             throw error

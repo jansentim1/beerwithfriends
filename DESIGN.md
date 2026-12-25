@@ -394,6 +394,9 @@ A 48 pt surface disc with an Amber Wash overlay and the newest drink's glass at 
 ### Eyebrow (`Eyebrow`)
 The section header above groups in the Mates list: caption semibold, 0.6 pt tracking, uppercase, secondary ("ADD A MATE", "REQUESTS", "MATES"). Used only as a grouped-list section header, never as a kicker above a headline. Settings uses system `Section` headers, which iOS 17 renders in title case; both are in the build.
 
+### Reaction picker: switching (1.0.9)
+One reaction per mate per drink, but it can be changed (Tim, 25-12-2026: "ik kan niet wisselen als ik heb gereageerd, dat moet kunnen"). The tile you sent is filled accent and quiet, the footnote says "You reacted 😂. Tap another to switch.", every other tile and the custom field stay live and replace it. Cheers stays a one-off. Rules allow `update` on `replies/{uid}` in the `reaction` shape, never delete; `onReplyUpdated` mirrors the change without a push.
+
 ### Invite (1.0.9)
 Growth is invites, not search (25-12-2026: 24 downloads, 23 accounts, one group). Three places hand out the same mate link (`MateLink.link`): `InviteMatesSheet` once, right after the username claim (two full glasses on the coaster, the link in a pill, a hero "Invite mates" ShareLink, a tinted "Make a group for the crew", a quiet "Later"); the Feed's empty states, where "Invite mates" is the filled pill and "Add a mate" the tinted one; and a row-shaped card above the feed while there are fewer than three mates ("One mate hears you · A round needs a crew"). Groups under three members say "Just you so far" / "Just the two of you" in the row and in the detail's eyebrow, with the invite as the filled pill; a group you just created opens its detail at once. Phone-number matching was considered and dropped: nobody in PubDates has a phone number.
 

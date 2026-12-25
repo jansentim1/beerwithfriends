@@ -1,5 +1,5 @@
 import { onCall, HttpsError, FunctionsErrorCode } from "firebase-functions/v2/https";
-import { onDocumentCreated } from "firebase-functions/v2/firestore";
+import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { initializeApp } from "firebase-admin/app";
@@ -210,6 +210,15 @@ export const onReplyCreated = onDocumentCreated("beers/{beerId}/replies/{uid}", 
     .catch((e) => console.error("reply name mirror failed", e));
   const beer = await beerRef.get();
   if (beer.exists) await notifyReply(db, push, beer.get("ownerUid"), event.params.uid, reaction);
+});
+
+/// A mate switched their reaction (allowed since 2026-12-25): the mirror in
+/// the beer doc follows, the owner gets no second push for it.
+export const onReplyUpdated = onDocumentUpdated("beers/{beerId}/replies/{uid}", async (event) => {
+  const reaction = reactionValue(event.data?.after.data() ?? {});
+  if (!reaction) return;
+  await getFirestore().doc(`beers/${event.params.beerId}`)
+    .update({ [`replies.${event.params.uid}`]: reaction });
 });
 
 const storagePhotoDeleter: PhotoDeleter = async (path) => {

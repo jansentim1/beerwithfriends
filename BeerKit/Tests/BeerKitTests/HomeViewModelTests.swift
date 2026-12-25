@@ -296,17 +296,31 @@ final class FakePlaces: PlaceProviding, @unchecked Sendable {
 }
 
 @Suite struct ReplyTests {
-    @Test @MainActor func replyIsOptimisticAndOncePerUser() async {
+    @Test @MainActor func replyIsOptimisticAndSwitches() async {
         let svc = FakeBeerService()
         let vm = HomeViewModel(service: svc, now: { Date(timeIntervalSince1970: 500) })
         let running = await startAndWaitForSubscription(vm, svc)
         svc.feedContinuation?.yield([makeBeer("b1", createdAt: 400)])
         await waitForFeed(vm)
         await vm.reply(vm.feed[0], reaction: "🔥", myUid: "me")
-        await vm.reply(vm.feed[0], reaction: "lekker", myUid: "me")  // second reaction ignored
+        await vm.reply(vm.feed[0], reaction: "🔥", myUid: "me")     // same again: nothing sent
+        await vm.reply(vm.feed[0], reaction: "lekker", myUid: "me") // a switch (since 25-12-2026)
+        #expect(vm.feed[0].replies["me"] == "lekker")
+        #expect(svc.replies.map(\.1) == ["🔥", "lekker"])
+        #expect(vm.feed[0].reactionTallies.map(\.reaction) == ["lekker"])
+        running.cancel(); await running.value
+    }
+    @Test @MainActor func failedSwitchKeepsThePreviousReaction() async {
+        let svc = FakeBeerService()
+        let vm = HomeViewModel(service: svc, now: { Date(timeIntervalSince1970: 500) })
+        let running = await startAndWaitForSubscription(vm, svc)
+        svc.feedContinuation?.yield([makeBeer("b1", createdAt: 400)])
+        await waitForFeed(vm)
+        await vm.reply(vm.feed[0], reaction: "🔥", myUid: "me")
+        svc.replyError = PhotoFetchError.notFound
+        await vm.reply(vm.feed[0], reaction: "😂", myUid: "me")
         #expect(vm.feed[0].replies["me"] == "🔥")
-        #expect(svc.replies.map(\.1) == ["🔥"])
-        #expect(vm.feed[0].reactionTallies.map(\.reaction) == ["🔥"])
+        #expect(vm.errorMessage != nil)
         running.cancel(); await running.value
     }
     @Test @MainActor func replyFailureRollsBack() async {

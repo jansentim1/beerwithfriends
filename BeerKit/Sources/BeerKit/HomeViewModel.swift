@@ -233,15 +233,20 @@ public final class HomeViewModel: ObservableObject {
 
     /// Optimistic like cheers; the server echoes the reaction into
     /// `beer.replies`. One per mate per drink, as the rules enforce.
+    /// Sends or switches your reaction on a mate's drink. One per mate per
+    /// drink, but since 2026-12-25 it can be changed (Tim: "ik kan niet
+    /// wisselen als ik heb gereageerd, dat moet kunnen"); the same reaction
+    /// again is a no-op. Optimistic: the pill changes at once and goes back to
+    /// what it was if the write fails.
     public func reply(_ beer: BeerLog, reaction raw: String, myUid: String) async {
-        guard beer.replies[myUid] == nil, let reaction = Reaction.normalize(raw) else { return }
+        guard let reaction = Reaction.normalize(raw) else { return }
+        let previous = beer.replies[myUid]
+        guard previous != reaction else { return }
         if let i = feed.firstIndex(where: { $0.id == beer.id }) { feed[i].replies[myUid] = reaction }
         do {
             try await service.reply(beerId: beer.id, reaction: reaction)
-        } catch CheersError.alreadyCheersed {
-            // Already replied earlier (create-only): keep whatever the server has.
         } catch {
-            if let i = feed.firstIndex(where: { $0.id == beer.id }) { feed[i].replies[myUid] = nil }
+            if let i = feed.firstIndex(where: { $0.id == beer.id }) { feed[i].replies[myUid] = previous }
             errorMessage = "Couldn't send your reply. Try again."
         }
     }
