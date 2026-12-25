@@ -541,6 +541,7 @@ private struct GroupDetailSheet: View {
                     message: Text("@\(profile.username) wants you in \(live.name) on PubDates. Tap the link, or use code \(code).")
                 ) {
                     Label("Invite to group", systemImage: "square.and.arrow.up")
+                        .labelStyle(.titleAndIcon)
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(PillButtonStyle(emphasis: few ? .filled : .tinted))

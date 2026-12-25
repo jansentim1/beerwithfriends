@@ -325,6 +325,7 @@ struct FriendsView: View {
                       subject: Text("Add me on PubDates"),
                       message: Text("Add me on PubDates. Tap the link and it opens the app and adds me, or gets you the app first.")) {
                 Label("Invite a mate", systemImage: "square.and.arrow.up")
+                    .labelStyle(.titleAndIcon)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(PillButtonStyle(emphasis: .tinted))

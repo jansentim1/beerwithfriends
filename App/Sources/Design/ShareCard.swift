@@ -135,6 +135,7 @@ struct ShareCardSheet: View {
                               preview: SharePreview("\(profile.displayName) is having \(beer.served.pushPhrase)",
                                                     image: Image(uiImage: image))) {
                         Label("Share", systemImage: "square.and.arrow.up")
+                            .labelStyle(.titleAndIcon)
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(HeroButtonStyle())

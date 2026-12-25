@@ -149,6 +149,7 @@ struct QRMateView: View {
 
                 ShareLink(item: myLink) {
                     Label("Share your link", systemImage: "square.and.arrow.up")
+                        .labelStyle(.titleAndIcon)
                         .frame(minHeight: 44)
                 }
                 .buttonStyle(PillButtonStyle(emphasis: .tinted))
