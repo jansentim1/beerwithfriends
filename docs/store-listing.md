@@ -7,8 +7,8 @@ docs/app-store-checklist.md section B.
 - Subtitle (30 max): Tap when you're having one
 - Primary category: Social Networking. Secondary: Food & Drink.
 - Keywords (100 max): beer,pub,mates,friends,drink,cheers,round,bar,pint,social,out,tonight
-- Support URL: https://beerwithme-prod.web.app/
-- Privacy policy URL: https://beerwithme-prod.web.app/privacy
+- Support URL: https://pubdates.web.app/
+- Privacy policy URL: https://pubdates.web.app/privacy
 - Promotional text (170 max): One tap when you crack one open. Your mates hear it, cheers you back, and know where to find you.
 - Release: manual after approval.
 

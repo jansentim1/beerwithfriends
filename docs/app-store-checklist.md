@@ -19,7 +19,7 @@ copyright, contentRightsDeclaration, a price schedule (Free, base NLD) and
 
 | # | Risk | Guideline | Evidence | Fix |
 |---|---|---|---|---|
-| 1 | Privacy policy link in Settings points at `https://example.com/beerwithme/privacy` (dead placeholder) | 5.1.1(i) link must be in-app; 2.1(a) no placeholder content | `App/Sources/Views/SettingsView.swift:45` | Point it at https://beerwithme-prod.web.app/privacy |
+| 1 | Privacy policy link in Settings points at `https://example.com/beerwithme/privacy` (dead placeholder) | 5.1.1(i) link must be in-app; 2.1(a) no placeholder content | `App/Sources/Views/SettingsView.swift:45` | Point it at https://pubdates.web.app/privacy |
 | 2 | Location is required to log a drink; refusal gives a dead end ("Open Settings" alert) | 5.1.2(i): "may not require users to enable system functionalities (e.g. push notifications, location services) in order to access functionality"; 5.1.1(iv): "if a user declines to share Location, offer the ability to manually enter an address" | `HomeView.swift` location alert; build 37 decision | Product decision for Tim: (a) allow logging without location (no pin, no place) or (b) a manual place field when denied. Keep the ask, drop the wall. |
 | 3 | Location purpose string says "when you turn that on" | 5.1.1(ii): purpose strings must "clearly and completely describe your use" | `project.yml` NSLocationWhenInUseUsageDescription | "Puts the address you're drinking at on the drink you log, so your mates can find you. Only read when you log." |
 | 4 | Forced-upgrade screen sends people to TestFlight | 2.1 / 2.3: store build must not reference TestFlight | `UpdateRequiredView.swift` | Link to the App Store page (id 6809410863) once live; copy "Grab the update from the App Store" |
@@ -45,8 +45,8 @@ URL or review notes. Version 1.0 is in PREPARE_FOR_SUBMISSION with no build atta
 | Subtitle | "Tell your mates you're having one" | API |
 | Primary category | Social Networking; secondary Food & Drink | API `appInfos` PATCH |
 | Age rating | Answer: alcohol references **Frequent** (gives 18+), user-generated content Yes, messaging/chat Yes (group notes, reactions), social media **Yes** (feed with reactions; minimum 13+, we are 18+ anyway), unrestricted web access No, contests No | API `ageRatingDeclarations` PATCH. Social-media answers are mandatory for new submissions since September 2026. |
-| Privacy policy URL | https://beerwithme-prod.web.app/privacy | API |
-| Support URL | https://beerwithme-prod.web.app/ with a contact line added (A8) | API |
+| Privacy policy URL | https://pubdates.web.app/privacy | API |
+| Support URL | https://pubdates.web.app/ with a contact line added (A8) | API |
 | Description, keywords, what's new | from docs/store-listing.md (to write) | API |
 | Screenshots | iPhone 6.9" set, 1320 x 2868 portrait, 3 to 6 images, no alpha. Apple scales the rest. Must be 4+ appropriate (2.3.8): a pint is fine, no drunkenness. Capture on the rig with an iPhone 17 Pro Max simulator, seeded frames. | API `appScreenshotSets` upload |
 | App Privacy labels | No public API. Tim in the browser: Collected, linked to user, not for tracking: Name (display name), User ID, Photos, Other user content, Precise Location (the address and coordinate on a drink), Coarse Location. Nothing used for tracking. | Browser only |
