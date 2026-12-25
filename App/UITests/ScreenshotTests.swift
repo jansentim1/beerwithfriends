@@ -379,15 +379,24 @@ final class ScreenshotTests: XCTestCase {
         return wait(until: { list.exists || close.exists }, timeout: timeout)
     }
 
+    /// iOS 26's compact share sheet has no Close button, and `app.swipeDown()`
+    /// from the screen's centre lands on the sheet underneath and drags that
+    /// away instead (rig 51830842829 lost the invite screen that way). A tap
+    /// in the dimmed strip at the very top dismisses only the share sheet.
     private func closeShareSheet() {
         let close = app.buttons["Close"]
-        if close.waitForExistence(timeout: 3) {
+        let list = app.otherElements["ActivityListView"]
+        if close.waitForExistence(timeout: 2) {
             close.tap()
         } else {
-            // Older sheets have no Close: a drag down dismisses them.
-            app.swipeDown()
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
         }
         sleep(1)
+        if list.exists {
+            // Still up: a drag down on the sheet's own list, never on the screen.
+            list.swipeDown()
+            sleep(1)
+        }
     }
 
     private func snap(_ name: String) {
