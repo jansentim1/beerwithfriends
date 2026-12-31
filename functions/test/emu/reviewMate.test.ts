@@ -152,7 +152,7 @@ describe("autoAcceptReviewRequest", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0].targets.map((t) => t.fcm)).toEqual(["tok-reviewer"]);
     expect(sent[0].title).toBe(`PubDates is having a pint 🍺 at ${REVIEW_PLACE}`);
-    expect(sent[0].data).toEqual({ beerId: drink.id });
+    expect(sent[0].data).toEqual({ beerId: drink.id, ownerUid: REVIEW_UID, ownerName: "PubDates" });
   });
 
   it("accepts quietly when there is no live drink", async () => {
