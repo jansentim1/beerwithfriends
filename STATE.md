@@ -155,3 +155,9 @@
 - TestFlight build 102 (commit f8a362e, 1.0.10) VALID in ASC om 15:52Z (build-id 0ee7e0db-0b00-4e64-b3f8-508c1514ea31, run 52992200329 macos-latest, 15 stappen groen). Eerste compile van de Swift-wijzigingen (ReactionTarget, liveBeers, sayDrinkIsGone) geslaagd.
 - Eerste dispatch via tf-retry102.sh faalde stil en volgde de oude run van build 101; les in memory (run-id uit de dispatch-URL). Vervanger: scratchpad tf-watch102.sh.
 - Open: Tim test de reacties op meldingen in 102; daarna besluit over 1.0.10-storesubmissie (nieuwe ASC-versie nodig).
+
+## 2026-12-31 16:35Z
+- 1.0.10 ingediend bij App Review (Tim: "dien in"). ASC-versie 6d0411d8-f06f-4cf7-8ece-bfbe91abe94b, loc 13f72108-e6a5-4155-8ff3-5a694b76ecaf, build 102, submission 3157f923-cf61-4f9f-b93f-c3e01fcd3093 → WAITING_FOR_REVIEW 16:33Z.
+- What's new (296 tekens): één melding per maat; reactie landt op het open drankje; reactie wisselen. Screenshots: de 7 van 1.0.9 meegekomen (COMPLETE), niet opnieuw geüpload.
+- reviewMate true, keep-alive geforceerd, review-pint leeft tot 1-1 16:30Z met foto. Geen deploy nodig (backend stond al live sinds 14:25Z).
+- Watchers: poll-review.sh (~/.pubdates-review-1.0.10.log) en reviewmate-off.sh (~/.pubdates-golive-1.0.10.log); bij live zet die reviewMate uit, minBuild blijft 69.
