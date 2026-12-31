@@ -62,7 +62,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        let beerId = response.notification.request.content.userInfo["beerId"] as? String
+        let userInfo = response.notification.request.content.userInfo
+        let beerId = userInfo["beerId"] as? String
         let action: ReactionAction?
         switch response.actionIdentifier {
         case "CHEERS": action = .cheers
@@ -71,7 +72,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         default: action = nil // plain tap (opens the app) or dismiss: nothing to write
         }
         if let beerId, let action {
-            ReactionInbox.shared.enqueue(ReactionInbox.Item(beerId: beerId, action: action))
+            ReactionInbox.shared.enqueue(ReactionInbox.Item(
+                beerId: beerId, action: action,
+                ownerUid: userInfo["ownerUid"] as? String,
+                ownerName: userInfo["ownerName"] as? String))
         }
         completionHandler()
     }

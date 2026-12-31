@@ -27,12 +27,16 @@ export function buildApnsJwt(privateKeyPem: string, keyId: string, teamId: strin
   return `${header}.${claims}.${base64url(signature)}`;
 }
 
-export function buildApnsPayload(title: string, body: string, data: Record<string, string>) {
+export function buildApnsPayload(title: string, body: string, data: Record<string, string>, threadId?: string) {
   // A beer push (has beerId) gets the BEER category → Cheers / On my way / Jealous buttons.
   const aps: Record<string, unknown> = { alert: { title, body }, sound: "default" };
   if (data.beerId) aps.category = "BEER";
+  if (threadId) aps["thread-id"] = threadId;
   return { aps, ...data };
 }
+
+/** Delivery hints, mirrored from pushes.ts so this file stays free of Firestore. */
+export type ApnsOptions = { collapseId?: string; threadId?: string };
 
 export type ApnsResult = { token: string; status: number; reason?: string };
 
@@ -48,10 +52,14 @@ function jwtFor(privateKeyPem: string): string {
 /** Sends one alert to each device token; never throws for per-token failures. */
 export async function sendApns(
   privateKeyPem: string, tokens: string[], title: string, body: string, data: Record<string, string>,
+  opts: ApnsOptions = {},
 ): Promise<ApnsResult[]> {
   if (tokens.length === 0) return [];
   const jwt = jwtFor(privateKeyPem);
-  const payload = JSON.stringify(buildApnsPayload(title, body, data));
+  const payload = JSON.stringify(buildApnsPayload(title, body, data, opts.threadId));
+  // apns-collapse-id: a newer push with the same id replaces the older one on
+  // the device, so a drinker's second round does not leave the first behind.
+  const collapse: Record<string, string> = opts.collapseId ? { "apns-collapse-id": opts.collapseId } : {};
   const client = http2.connect(APNS_HOST);
   try {
     return await Promise.all(tokens.map((token) => new Promise<ApnsResult>((resolve) => {
@@ -64,6 +72,7 @@ export async function sendApns(
         "apns-priority": "10",
         "apns-expiration": String(Math.floor(Date.now() / 1000) + 60 * 60),
         "content-type": "application/json",
+        ...collapse,
       });
       let status = 0; let chunks = "";
       req.on("response", (headers) => { status = Number(headers[":status"] ?? 0); });

@@ -25,6 +25,12 @@ describe("apns", () => {
       aps: { alert: { title: "T", body: "B" }, sound: "default" },
     });
   });
+  it("a thread id lands in aps.thread-id so one drinker's pushes group", () => {
+    expect(buildApnsPayload("T", "B", { beerId: "x", ownerUid: "u1" }, "beer-u1")).toEqual({
+      aps: { alert: { title: "T", body: "B" }, sound: "default", category: "BEER", "thread-id": "beer-u1" },
+      beerId: "x", ownerUid: "u1",
+    });
+  });
   it("dead tokens are 410 or BadDeviceToken", () => {
     expect(deadTokens([
       { token: "a", status: 200 }, { token: "b", status: 410, reason: "Unregistered" },

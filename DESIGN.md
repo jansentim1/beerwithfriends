@@ -429,3 +429,11 @@ Black, status bar hidden. Header: 36 pt avatar, headline name in white, "👀 Vi
 - **Don't** use the Eyebrow as a kicker above a title or outside a list section header.
 
 <!-- Not canonized: the app icon is a generated placeholder (two pints on amber) and is not part of this system; the map pin, its callout sheet and the change-username sheet have no simulator capture yet, so their values above are from code; the review screenshots predate the picker's scrollTransition fade and the camera caption's baseline fix, which are recorded from code; the QR plate's drop shadow is the one shadow in the build and is left as that plate's exception rather than a vocabulary; Settings' title-case system section headers and Mates' uppercase Eyebrow are both in the build and the split is left open rather than recorded as a rule; Amber Ink on Amber Wash is recorded at its measured 4.6:1 with the thin headroom stated, not rounded up. -->
+
+## Drink pushes: one per drinker (1.0.10)
+
+The server keeps one live drink per person and deletes the older ones when they log again, but every log pushed every mate, and the pushes stacked: three rounds in an evening left three "Gijs is having a pils" on the lock screen, two of them pointing at drinks that no longer existed. Cheers or On my way on those wrote nowhere and said nothing (Tim, 2026-12-31: "als je meerdere open hebt van iemand, meerdere updates, dan gaat er wat fout").
+
+- Every drink push carries `apns-collapse-id` and `thread-id` `beer-<ownerUid>` (also on the FCM path): a newer round replaces the older notification instead of joining it.
+- The push data names the drinker (`ownerUid`, `ownerName`) next to `beerId`. A notification action looks up that person's live drinks first (`FirebaseBeerService.liveBeers`), then `ReactionTarget.resolve`: the named drink when still live, else their newest, else `.gone`.
+- `.gone` posts a local notification, "<name>'s drink is gone · Too late for that one. You'll hear about the next.", because the tap came from the lock screen and the app may never come forward. Pushes from before 1.0.10 carry no owner and write blind, as they did.

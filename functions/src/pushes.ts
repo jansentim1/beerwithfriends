@@ -3,7 +3,27 @@ import { phraseFor } from "./drinks";
 
 /** One recipient device: an APNs device token (direct delivery) and/or an FCM token. */
 export type PushTarget = { uid: string; apns?: string; fcm?: string };
-export type Pusher = (targets: PushTarget[], title: string, body: string, data: Record<string, string>) => Promise<void>;
+/**
+ * Delivery hints. `collapseId` makes a newer push replace an older one with the
+ * same id on the lock screen (APNs apns-collapse-id, 64 bytes max); `threadId`
+ * groups what is left. Both are per drinker for drink pushes: someone who logs
+ * three rounds in an evening leaves one notification, not three stale ones
+ * (Tim, 2026-12-31: "als je meerdere open hebt van iemand ... dan gaat er wat
+ * fout" — the older ones pointed at drinks the server had already deleted).
+ */
+export type PushOptions = { collapseId?: string; threadId?: string };
+export type Pusher = (targets: PushTarget[], title: string, body: string, data: Record<string, string>, opts?: PushOptions) => Promise<void>;
+
+/** The per-drinker thread and collapse id of a drink push. */
+export function drinkThread(ownerUid: string): string {
+  return `beer-${ownerUid}`.slice(0, 64);
+}
+
+/** The data on a drink push: the drink, and who is drinking so a tap on a
+ * stale notification can still land on that person's current drink. */
+export function drinkPushData(beerId: string, beer: BeerDoc): Record<string, string> {
+  return { beerId, ownerUid: beer.ownerUid, ownerName: beer.ownerName };
+}
 
 async function targetFor(db: Firestore, uid: string): Promise<PushTarget | undefined> {
   const doc = await db.doc(`users/${uid}/private/push`).get();
@@ -30,7 +50,8 @@ export async function fanoutBeerCreated(db: Firestore, push: Pusher, beerId: str
   }
   if (targets.length === 0) return;
   const { title, body } = beerPushCopy(beer);
-  await push(targets, title, body, { beerId });
+  const thread = drinkThread(beer.ownerUid);
+  await push(targets, title, body, drinkPushData(beerId, beer), { collapseId: thread, threadId: thread });
 }
 
 /** The "X is having a pint at Y" title and body, shared by the fanout and notifyBeerTo. */
@@ -52,7 +73,8 @@ export async function notifyBeerTo(db: Firestore, push: Pusher, uid: string, bee
   const target = await targetFor(db, uid);
   if (!target) return;
   const { title, body } = beerPushCopy(beer);
-  await push([target], title, body, { beerId });
+  const thread = drinkThread(beer.ownerUid);
+  await push([target], title, body, drinkPushData(beerId, beer), { collapseId: thread, threadId: thread });
 }
 
 /**

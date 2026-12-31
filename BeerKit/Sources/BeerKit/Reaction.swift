@@ -41,6 +41,27 @@ public enum Reaction {
     }
 }
 
+/// Where a reaction tapped on a notification goes. A drink push names one
+/// drink, but the server keeps one live drink per person and deletes the
+/// rest, so the notification on the lock screen can outlive its drink (Tim,
+/// 2026-12-31: a cheers from an older notification silently went nowhere).
+public enum ReactionTarget: Equatable, Sendable {
+    /// Write on this drink: the one named, when still live, else the person's
+    /// newest live drink.
+    case beer(id: String)
+    /// Nothing of theirs is live any more.
+    case gone
+
+    /// `requested` is the drink on the notification; `live` is what the person
+    /// has live right now (any order). The named drink wins when it is still
+    /// there, so a reaction never jumps rounds behind your back.
+    public static func resolve(requested: String, live: [BeerLog]) -> ReactionTarget {
+        if live.contains(where: { $0.id == requested }) { return .beer(id: requested) }
+        if let newest = live.max(by: { $0.createdAt < $1.createdAt }) { return .beer(id: newest.id) }
+        return .gone
+    }
+}
+
 extension Character {
     /// A character that presents as emoji: either it is emoji by default, or it
     /// carries the variation selector that makes it so (❤️ against ❤).

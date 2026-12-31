@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { Timestamp } from "firebase-admin/firestore";
 import { initTestDb, seedUser, seedFriends, clearDb } from "./helpers";
-import { fanoutBeerCreated, fanoutGroupNote, notifyCheers, notifyFriendRequest, notifyReply, reactionValue, Pusher, PushTarget } from "../../src/pushes";
+import { fanoutBeerCreated, fanoutGroupNote, notifyBeerTo, notifyCheers, notifyFriendRequest, notifyReply, reactionValue, drinkThread, Pusher, PushOptions, PushTarget } from "../../src/pushes";
 
 const db = initTestDb();
-type Sent = { tokens: string[]; targets: PushTarget[]; title: string; body: string };
+type Sent = { tokens: string[]; targets: PushTarget[]; title: string; body: string; data: Record<string, string>; opts?: PushOptions };
 let sent: Sent[] = [];
-const push: Pusher = async (targets, title, body) => {
-  sent.push({ tokens: targets.map((t) => t.fcm ?? t.apns ?? ""), targets, title, body });
+const push: Pusher = async (targets, title, body, data, opts) => {
+  sent.push({ tokens: targets.map((t) => t.fcm ?? t.apns ?? ""), targets, title, body, data, opts });
 };
 
 beforeEach(async () => {
@@ -41,6 +41,20 @@ describe("fanoutBeerCreated", () => {
   it("no photo → plain copy", async () => {
     await fanoutBeerCreated(db, push, "b1", { ...beer, hasPhoto: false });
     expect(sent[0].body).not.toContain("one look");
+  });
+  it("one drinker, one notification: collapse + thread per owner, owner in the data", async () => {
+    await fanoutBeerCreated(db, push, "b1", beer);
+    await fanoutBeerCreated(db, push, "b2", beer);
+    expect(sent).toHaveLength(2);
+    expect(sent[0].data).toEqual({ beerId: "b1", ownerUid: "owner", ownerName: "Tim" });
+    expect(sent[1].data.beerId).toBe("b2");
+    expect(sent[0].opts).toEqual({ collapseId: "beer-owner", threadId: "beer-owner" });
+    expect(sent[1].opts).toEqual(sent[0].opts);
+    expect(drinkThread("x".repeat(100))).toHaveLength(64);
+    sent = [];
+    await notifyBeerTo(db, push, "friend", "b3", beer);
+    expect(sent[0].data).toEqual({ beerId: "b3", ownerUid: "owner", ownerName: "Tim" });
+    expect(sent[0].opts?.collapseId).toBe("beer-owner");
   });
   it("skips friends the owner has blocked", async () => {
     await seedUser(db, "outcast", "piet", "tok-outcast");

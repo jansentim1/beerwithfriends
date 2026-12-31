@@ -22,6 +22,11 @@ final class ReactionInbox: @unchecked Sendable {
     struct Item: Equatable, Sendable {
         let beerId: String
         let action: ReactionAction
+        /// Who was drinking, from the push data (since the 2026-12-31 server):
+        /// lets a reaction on a stale notification land on that person's
+        /// current drink. Nil on pushes from before; those write blind.
+        var ownerUid: String? = nil
+        var ownerName: String? = nil
     }
 
     typealias Handler = @Sendable ([Item]) async -> Void

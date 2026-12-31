@@ -3,6 +3,7 @@ import Combine
 import FirebaseAuth
 import FirebaseFirestore
 import Foundation
+import UserNotifications
 
 // COMPILE-PARKED (Task 9): no Xcode on this machine — written against
 // Firebase iOS SDK 11 + BeerKit protocol signatures, not yet compiled.
@@ -295,6 +296,19 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// The answer to a reaction on a drink that is no longer there: a local
+    /// notification, because the tap came from the lock screen and the app may
+    /// never come forward. Silent when notifications are off (then the tap
+    /// could not have happened).
+    private static func sayDrinkIsGone(ownerName: String) async {
+        let content = UNMutableNotificationContent()
+        content.title = "\(ownerName)'s drink is gone"
+        content.body = "Too late for that one. You'll hear about the next."
+        content.sound = nil
+        let request = UNNotificationRequest(identifier: "drink-gone-\(UUID().uuidString)", content: content, trigger: nil)
+        try? await UNUserNotificationCenter.current().add(request)
+    }
+
     private func becomeReady(_ profile: UserProfile) {
         let service = FirebaseBeerService(uid: profile.id, ownerName: profile.displayName)
         beerService = service
@@ -302,14 +316,27 @@ final class AppState: ObservableObject {
         groupService = FirebaseGroupService(uid: profile.id)
         // Quick replies tapped on a notification (possibly before this user was
         // even signed in) are written now, best effort: a failed one is not worth
-        // an alert on a screen the user may never have opened.
+        // an alert on a screen the user may never have opened. The notification
+        // can outlive its drink (the server keeps one live drink per person), so
+        // with the owner on the push the reaction goes to that person's current
+        // drink, and when nothing of theirs is live a local notification says so
+        // instead of silence (Tim, 2026-12-31).
         ReactionInbox.shared.setHandler { items in
             for item in items {
+                var beerId = item.beerId
+                if let ownerUid = item.ownerUid, let live = try? await service.liveBeers(ownerUid: ownerUid) {
+                    switch ReactionTarget.resolve(requested: item.beerId, live: live) {
+                    case .beer(let id): beerId = id
+                    case .gone:
+                        await Self.sayDrinkIsGone(ownerName: item.ownerName ?? "Your mate")
+                        continue
+                    }
+                }
                 switch item.action {
                 case .cheers:
-                    try? await service.cheers(beerId: item.beerId)
+                    try? await service.cheers(beerId: beerId)
                 case .reply(let kind):
-                    try? await service.reply(beerId: item.beerId, reaction: kind.emoji)
+                    try? await service.reply(beerId: beerId, reaction: kind.emoji)
                 }
             }
         }

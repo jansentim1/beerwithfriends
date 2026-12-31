@@ -179,6 +179,20 @@ import Testing
         #expect(Reaction.normalize("   ") == nil)
         #expect(Reaction.normalize(String(repeating: "x", count: 40))?.count == 24)
         #expect(Reaction.isAllEmoji("🔥🎉"))
+    }
+
+    @Test func notificationReactionLandsOnTheLiveDrink() {
+        let t0 = Date(timeIntervalSince1970: 1_000)
+        func beer(_ id: String, _ offset: TimeInterval) -> BeerLog {
+            BeerLog(id: id, ownerUid: "gijs", ownerName: "Gijs", createdAt: t0 + offset,
+                    expiresAt: t0 + 7200, hasPhoto: false)
+        }
+        // Named drink still live: stays on it, even when a newer one exists.
+        #expect(ReactionTarget.resolve(requested: "a", live: [beer("a", 0), beer("b", 60)]) == .beer(id: "a"))
+        // Named drink superseded: the newest live one of that person.
+        #expect(ReactionTarget.resolve(requested: "a", live: [beer("c", 120), beer("b", 60)]) == .beer(id: "c"))
+        // Nothing live: gone.
+        #expect(ReactionTarget.resolve(requested: "a", live: []) == .gone)
         #expect(!Reaction.isAllEmoji("lekker"))
         // Emoji stay whole; words are clipped so a row cannot be pushed apart.
         #expect(Reaction.short("🔥") == "🔥")

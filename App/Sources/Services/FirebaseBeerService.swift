@@ -210,6 +210,18 @@ final class FirebaseBeerService: BeerServicing, @unchecked Sendable {
         }
     }
 
+    /// One person's live drinks (normally one: the server deletes the rest
+    /// when they log again). Same query shape as the feed, so the rules and
+    /// the index already cover it. Used to land a notification reaction on the
+    /// drink that is actually there.
+    func liveBeers(ownerUid: String) async throws -> [BeerLog] {
+        let snapshot = try await db.collection("beers")
+            .whereField("ownerUid", isEqualTo: ownerUid)
+            .whereField("expiresAt", isGreaterThan: Timestamp(date: Date()))
+            .getDocuments()
+        return snapshot.documents.compactMap(Self.beerLog(from:))
+    }
+
     /// Per-beer `cheers/{me}` gets (readable via the rules' canReactTo clause).
     func cheersedBeerIds(among beerIds: [String]) async throws -> Set<String> {
         let mine = beerIds

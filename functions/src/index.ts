@@ -61,14 +61,14 @@ export const getPhotoOnce = onCall({ minInstances: 1 }, async (req) => {
 
 // Delivery: APNs directly for every device that registered an APNs token; FCM for
 // the rest (only useful once the APNs key is also uploaded in the Firebase console).
-const push: Pusher = async (targets, title, body, data) => {
+const push: Pusher = async (targets, title, body, data, opts = {}) => {
   const db = getFirestore();
   const apnsTargets = targets.filter((t) => t.apns);
   const fcmTokens = targets.filter((t) => !t.apns && t.fcm).map((t) => t.fcm!);
   const work: Promise<unknown>[] = [];
   if (apnsTargets.length > 0) {
     work.push((async () => {
-      const results = await sendApns(await loadApnsKey(), apnsTargets.map((t) => t.apns!), title, body, data);
+      const results = await sendApns(await loadApnsKey(), apnsTargets.map((t) => t.apns!), title, body, data, opts);
       for (const r of results) {
         if (r.status !== 200) console.warn(`apns ${r.status} ${r.reason ?? ""} for ${r.token.slice(0, 8)}…`);
       }
@@ -78,7 +78,13 @@ const push: Pusher = async (targets, title, body, data) => {
     })());
   }
   if (fcmTokens.length > 0) {
-    work.push(getMessaging().sendEachForMulticast({ tokens: fcmTokens, notification: { title, body }, data }));
+    work.push(getMessaging().sendEachForMulticast({
+      tokens: fcmTokens, notification: { title, body }, data,
+      apns: {
+        headers: opts.collapseId ? { "apns-collapse-id": opts.collapseId } : {},
+        payload: { aps: { threadId: opts.threadId, category: data.beerId ? "BEER" : undefined, sound: "default" } },
+      },
+    }));
   }
   await Promise.all(work);
 };
