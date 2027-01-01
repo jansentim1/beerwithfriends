@@ -161,3 +161,7 @@
 - What's new (296 tekens): één melding per maat; reactie landt op het open drankje; reactie wisselen. Screenshots: de 7 van 1.0.9 meegekomen (COMPLETE), niet opnieuw geüpload.
 - reviewMate true, keep-alive geforceerd, review-pint leeft tot 1-1 16:30Z met foto. Geen deploy nodig (backend stond al live sinds 14:25Z).
 - Watchers: poll-review.sh (~/.pubdates-review-1.0.10.log) en reviewmate-off.sh (~/.pubdates-golive-1.0.10.log); bij live zet die reviewMate uit, minBuild blijft 69.
+
+## 2027-01-01 18:05Z
+- 1.0.10 (build 102) goedgekeurd: IN_REVIEW 17:53Z, READY_FOR_SALE 18:01Z (ruim 25 u wachtrij over nieuwjaar). reviewmate-off.sh zette reviewMate op false; minBuild blijft 69. Store-link naar Tim en Gijs.
+- Open: HERA 13 downloadcijfers (vendor-nummer), MacBook-pourvideo 60 fps (Tailscale).
